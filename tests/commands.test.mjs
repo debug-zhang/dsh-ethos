@@ -135,6 +135,23 @@ test('/ethos-plan selects plan mode and starts the skill turn', () => {
   }
 })
 
+test('/ethos-plan follow-up message satisfies the DSH user-message contract', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+    harness.commands.get('ethos-plan').handler({ agent: harness.agent, rawInput: 'add a cache' })
+    const [message] = harness.messages
+    // Agent#followup and the DeepSeek adapter require an explicit user role;
+    // a role-less message crashes the request serializer before any HTTP call.
+    assert.equal(message.role, 'user')
+    assert.equal(message.source.kind, 'user')
+    assert.equal(message.content[0].type, 'text')
+    assert.match(message.content[0].text, /ethos-plan/)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
 test('/ethos-autopilot creates a goal and records the mode', () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
   try {

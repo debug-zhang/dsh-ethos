@@ -27,7 +27,7 @@ function readJson(relative) {
 
 const manifest = readJson('package.json')
 check(manifest.name === 'dsh-ethos', 'package name', manifest.name)
-check(manifest.version === '0.1.1', 'package version', manifest.version)
+check(manifest.version === '0.1.2', 'package version', manifest.version)
 check(manifest.type === 'module', 'ESM package')
 check(manifest.engines?.dsh === '>=0.2.2-rc.5 <0.3.0', 'engines.dsh', manifest.engines?.dsh)
 check(manifest.dependencies === undefined, 'no runtime dependencies')

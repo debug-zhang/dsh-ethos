@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- Fix: command follow-ups now carry an explicit `role: "user"`. Without it the DeepSeek Messages adapter crashed inside its request serializer before any HTTP call, so every workflow command (`/ethos-plan`, `/ethos-execute`, `/ethos-review`, `/ethos-verify`, `/ethos-team`, `/ethos-autopilot`, `/ethos-ralph`, `/ethos-ralplan`, `/ethos-interview`, `/ethos-remember`) failed with a misleading `TRANSPORT` error that retries could never recover.
+- Test: assert the delivered follow-up message matches the DSH user-message contract.
+
 ## 0.1.1
 
 - Fix: resolve preset-isolated services through the Agent context, so `/ethos-plan`, `/ethos-cancel`, and the `ethos:state` context see the Session's `planMode` instance instead of the host-level absence.
