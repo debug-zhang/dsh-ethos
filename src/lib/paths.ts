@@ -5,7 +5,8 @@
  * module sits exactly one directory below the package root; any layout change
  * makes it point at a wrong-but-existing directory, and a failed skill scan
  * only logs a warning. Walking up to the package manifest removes the depth
- * assumption and turns a bad layout into a loud error instead of zero skills.
+ * assumption: a missing manifest throws instead of resolving a wrong root.
+ * A missing skills directory stays a warning, which `/ethos-doctor` reports.
  */
 
 import { existsSync } from 'node:fs'

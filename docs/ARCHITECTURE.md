@@ -46,7 +46,7 @@ dsh-ethos/
 └─ docs/                 # parity, architecture, install, detail
 ```
 
-`scripts/check.ts` asserts that `dist/` matches `src/` file for file, so a stale artifact fails the repository check instead of shipping.
+`scripts/check.ts` asserts that `dist/` matches `src/` file for file. CI additionally rebuilds `dist/` and fails on any `git status` diff, so a stale artifact cannot ship.
 
 ## Host plugin
 

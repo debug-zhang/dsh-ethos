@@ -271,13 +271,13 @@ DSH 生态里已经有 `oh-my-dsh`、`dsh-crew`、`dsh-ensemble`、`dsh-orchestr
 支持。preset 在 Windows 上提供 `pwsh`，其他平台提供 `bash`，二者按平台互斥。
 
 **能固定版本吗？**
-可以：`dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.1.3`（或 commit SHA）。改 pin 时先 remove 再 add。
+可以：`dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.1.4`（或 commit SHA）。改 pin 时先 remove 再 add。
 
 **会改我的全局配置吗？**
 不会。它在 profile 里注册技能、命令、preset 与状态服务；项目产物写入 `.ethos/`。
 
 **有 npm 包吗？**
-0.1.3 还没有。请从 GitHub 安装；仓库是唯一事实来源。
+0.1.4 还没有。请从 GitHub 安装；仓库是唯一事实来源。
 
 <a id="troubleshooting" name="troubleshooting"></a>
 
@@ -297,7 +297,7 @@ DSH 生态里已经有 `oh-my-dsh`、`dsh-crew`、`dsh-ensemble`、`dsh-orchestr
 - **DSH**：`>=0.2.2-rc.5 <0.3.0`（`engines.dsh`）。不兼容的范围会拒绝安装与启动。
 - **Profile**：任何提供 `commands` 与 `skills` 服务的 profile，例如 Web、Desktop、Standard。
 - **平台**：macOS 与 Linux 用 `bash`，Windows 用 `pwsh`。
-- **Node**：无运行时依赖；包内是预编译 JavaScript。开发需要 Node `>=22.18`（原生 TypeScript 类型擦除）并用 `npm install` 安装 TypeScript 工具链。
+- **Node**：无运行时依赖；包内是预编译 JavaScript，凡能跑 DSH 的环境都能加载。开发（直接执行 TypeScript 的测试与 `scripts/check.ts`）需要 Node `>=22.18`，源码安装时以 `engines.node` 声明。
 
 <a id="development" name="development"></a>
 

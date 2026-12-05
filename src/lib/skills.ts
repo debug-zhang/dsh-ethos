@@ -63,8 +63,8 @@ export function loadSkillDefinitions(root: string = SKILLS_ROOT): LoadedSkills {
 }
 
 /** Register every packaged skill; return one disposer for the whole set. */
-export function registerSkills(ctx: HostContext): Disposer {
-  const { definitions, error } = loadSkillDefinitions()
+export function registerSkills(ctx: HostContext, root: string = SKILLS_ROOT): Disposer {
+  const { definitions, error } = loadSkillDefinitions(root)
   if (error !== undefined) {
     ctx.logger?.warn?.('dsh-ethos: cannot read the skills directory: %o', error)
     return () => {}

@@ -10,8 +10,8 @@
 /** Scalar values the frontmatter reader recognises. */
 export type FrontmatterValue = string | boolean
 
-/** Parsed frontmatter keys, in file order. */
-export type SkillMeta = Record<string, FrontmatterValue>
+/** Parsed frontmatter keys; absent keys stay absent. */
+export type SkillMeta = Partial<Record<string, FrontmatterValue>>
 
 /** One parsed SKILL.md document: frontmatter plus body. */
 export interface SkillDocument {

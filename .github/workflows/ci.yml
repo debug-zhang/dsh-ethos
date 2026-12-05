@@ -16,8 +16,12 @@ jobs:
           node-version: 24
       - name: Unit tests on native TypeScript
         run: |
+          set -o pipefail
           node --test --test-reporter=tap tests/*.test.ts | tee /tmp/tap.txt
-          test "$(grep -c '^ok ' /tmp/tap.txt)" -ge 41
+          ok=$(grep -c '^ok ' /tmp/tap.txt || true)
+          not_ok=$(grep -c '^not ok ' /tmp/tap.txt || true)
+          test "$ok" -ge 41
+          test "$not_ok" -eq 0
       - name: Repository check
         run: node scripts/check.ts
 
@@ -39,6 +43,8 @@ jobs:
           test -z "$(git status --porcelain -- dist)"
       - name: Unit tests
         run: node --test tests/*.test.ts
+      - name: Compiled artifact tests
+        run: npm run test:dist
       - name: Repository check
         run: node scripts/check.ts
       - name: Packaging

@@ -271,13 +271,13 @@ A smaller catalog keeps routing cheap and each skill sharp. The parity matrix ex
 Yes. The presets provide `pwsh` on Windows and `bash` elsewhere; the two are mutually exclusive by platform.
 
 **Can I pin a version?**
-Yes: `dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.1.3` (or a commit SHA). Remove and re-add to change the pin.
+Yes: `dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.1.4` (or a commit SHA). Remove and re-add to change the pin.
 
 **Does it touch my global configuration?**
 No. It registers skills, commands, presets, and a state service in the profile; project artifacts go under `.ethos/`.
 
 **Is there an npm package?**
-Not for 0.1.3. Install from GitHub; the repository is the source of truth.
+Not for 0.1.4. Install from GitHub; the repository is the source of truth.
 
 <a id="troubleshooting" name="troubleshooting"></a>
 
@@ -297,7 +297,7 @@ More in [docs/INSTALL.md](docs/INSTALL.md#troubleshooting).
 - **DSH**: `>=0.2.2-rc.5 <0.3.0` (`engines.dsh`). An incompatible range refuses to install and start.
 - **Profiles**: any profile that provides the `commands` and `skills` services, such as Web, Desktop, and Standard.
 - **Platforms**: macOS and Linux use `bash`; Windows uses `pwsh`.
-- **Node**: no runtime dependency; the package ships compiled JavaScript. Development needs Node `>=22.18` (native TypeScript type stripping) and `npm install` for the TypeScript toolchain.
+- **Node**: no runtime dependency; the package ships compiled JavaScript that runs wherever DSH runs. Development (tests and `scripts/check.ts`, which execute TypeScript directly) needs Node `>=22.18`, which `engines.node` records for source installs.
 
 <a id="development" name="development"></a>
 

@@ -8,6 +8,7 @@
  * stripping, which is why `engines.node` sets a floor of 22.18.
  */
 
+import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -163,12 +164,12 @@ for (const surface of documentationSurfaces) {
 
 // --- TypeScript 100% invariants -------------------------------------------
 
-/** Walk the working tree; top-level generated or vendored roots are skipped. */
+/** Walk the working tree; generated, vendored, and artifact roots are skipped. */
 function walk(directory: string, relative = ''): string[] {
   const files: string[] = []
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const child = relative === '' ? entry.name : `${relative}/${entry.name}`
-    if (relative === '' && SKIPPED_ROOTS.has(entry.name)) continue
+    if (SKIPPED_ROOTS.has(entry.name)) continue
     if (entry.isDirectory()) files.push(...walk(join(directory, entry.name), child))
     else files.push(child)
   }
@@ -213,6 +214,48 @@ check(devDependencies.typescript === '5.9.3', 'typescript is pinned exactly', de
 
 const productionSources = tree.filter(path => /^(?:src|scripts)\//.test(path) && path.endsWith('.ts'))
 const testSources = tree.filter(path => path.startsWith('tests/') && path.endsWith('.ts'))
+
+const distCheck = spawnSync('git', ['check-ignore', '-v', 'dist/index.js'], { cwd: ROOT, encoding: 'utf8' })
+check(
+  distCheck.error !== undefined || distCheck.status !== 0,
+  'dist is not gitignored',
+  distCheck.error === undefined ? (distCheck.stdout.trim() || 'not ignored') : 'git unavailable',
+)
+
+/** Every remaining `as` cast in shipped code, with the budget each file may use. */
+const CAST_BUDGET: Record<string, number> = {
+  'src/lib/doctor.ts': 1,
+  'src/lib/errors.ts': 1,
+  'src/lib/services.ts': 1,
+  'src/lib/state.ts': 2,
+  'scripts/check-pack.ts': 1,
+  'scripts/check.ts': 1,
+  'scripts/release-check.ts': 2,
+}
+for (const file of productionSources) {
+  const text = readFileSync(join(ROOT, file), 'utf8')
+  const casts = (text.match(/\bas\s+(?:[A-Z]|\{|readonly\b)/g) ?? []).length
+  const budget = CAST_BUDGET[file] ?? 0
+  check(casts <= budget, 'cast budget', `${file}: ${casts}/${budget}`)
+}
+
+const lockfile = readJson<{
+  version?: string
+  packages?: Record<string, { version?: string; devDependencies?: Record<string, string>; engines?: Record<string, string> }>
+}>('package-lock.json')
+const lockRoot = lockfile.packages?.[''] ?? {}
+check(lockfile.version === manifest.version && lockRoot.version === manifest.version, 'lockfile version matches package.json', `${lockfile.version ?? ''} / ${lockRoot.version ?? ''}`)
+check(
+  JSON.stringify(lockRoot.devDependencies ?? {}) === JSON.stringify(devDependencies),
+  'lockfile devDependencies match package.json',
+  JSON.stringify(lockRoot.devDependencies ?? {}),
+)
+check(
+  JSON.stringify(lockRoot.engines ?? {}) === JSON.stringify(manifest.engines ?? {}),
+  'lockfile engines match package.json',
+  JSON.stringify(lockRoot.engines ?? {}),
+)
+
 const escapes = { ignore: [] as string[], any: [] as string[], productionUnknown: [] as string[], testUnknown: [] as string[] }
 for (const file of [...productionSources, ...testSources]) {
   const text = readFileSync(join(ROOT, file), 'utf8')

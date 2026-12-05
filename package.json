@@ -67,7 +67,7 @@
     "skills"
   ],
   "devDependencies": {
-    "@types/node": "^24.19.4",
+    "@types/node": "24.19.4",
     "typescript": "5.9.3"
   }
 }

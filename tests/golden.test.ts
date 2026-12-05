@@ -12,10 +12,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 
+import { apply } from '../src/index.ts'
 import { registerCommands } from '../src/lib/commands.ts'
 import { describeError } from '../src/lib/errors.ts'
 import { runDoctor } from '../src/lib/doctor.ts'
 import { registerPrompt } from '../src/lib/prompt.ts'
+import { registerSkills } from '../src/lib/skills.ts'
 import type { StateService } from '../src/lib/state.ts'
 import { createStateService } from '../src/lib/state.ts'
 import type { AgentRef, Disposer, HostContext } from '../src/types/dsh.ts'
@@ -208,6 +210,93 @@ test('doctor rows keep the four-character status column', async () => {
     for (const line of report.lines) {
       assert.match(line, /^(PASS|WARN|FAIL) \S/)
     }
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('state JSON bytes are pinned under a frozen clock', (t) => {
+  t.mock.timers.enable({ apis: ['Date'] })
+  t.mock.timers.setTime(1_800_000_000_000)
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-golden-'))
+  try {
+    const state = createStateService(fakeContext(directory))
+    const agent = fakeAgent(directory)
+    state.write(agent, { mode: 'plan', phase: 'planning', task: 'oracle' })
+    const raw = readFileSync(state.paths(agent).statePath, 'utf8')
+    assert.equal(raw, `${JSON.stringify({
+      version: 1,
+      sessionId: 'session-golden',
+      mode: 'plan',
+      phase: 'planning',
+      task: 'oracle',
+      goalId: null,
+      startedAt: 1_800_000_000_000,
+      updatedAt: 1_800_000_000_000,
+      notes: [],
+    }, null, 2)}\n`)
+  } finally {
+    t.mock.timers.reset()
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('registerSkills logs the read failure and still returns a disposer', () => {
+  const warnings: unknown[][] = []
+  const ctx = {
+    logger: { warn: (...args: unknown[]) => warnings.push(args) },
+    skills: { register: () => () => {}, list: async () => [] },
+  } as unknown as HostContext
+  const dispose = registerSkills(ctx, join(tmpdir(), 'ethos-missing-skills-directory'))
+  assert.equal(typeof dispose, 'function')
+  dispose()
+  assert.equal(warnings.length, 1)
+  assert.equal(warnings[0][0], 'dsh-ethos: cannot read the skills directory: %o')
+  assert.ok(warnings[0][1] instanceof Error)
+})
+
+test('apply wires skills, commands, and the prompt listener through ctx.effect', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-golden-'))
+  try {
+    const registeredSkills: string[] = []
+    const registeredCommands: string[] = []
+    let effects = 0
+    let listeners = 0
+    const ctx = {
+      logger: { info() {}, warn() {} },
+      effect(callback: () => () => void): () => void {
+        effects += 1
+        return callback()
+      },
+      on(): () => void {
+        listeners += 1
+        return () => {}
+      },
+      get(name: string): unknown {
+        if (name === 'workingDirectory') return { get: () => directory }
+        return undefined
+      },
+      commands: {
+        register(definition: { name: string }): () => void {
+          registeredCommands.push(definition.name)
+          return () => {}
+        },
+        find: () => undefined,
+      },
+      skills: {
+        register(definition: { name: string }): () => void {
+          registeredSkills.push(definition.name)
+          return () => {}
+        },
+        list: async () => [],
+      },
+    } as unknown as HostContext
+
+    apply(ctx, { root: join(directory, '.ethos-test') })
+    assert.equal(effects, 3)
+    assert.equal(listeners, 1)
+    assert.equal(registeredSkills.length, 22)
+    assert.equal(registeredCommands.length, 14)
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }

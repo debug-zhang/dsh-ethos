@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The bundle is now TypeScript.** Every hand-written executable file lives in `src/`, `tests/`, or `scripts/` as `.ts`; `tsc` compiles `src/` into a committed `dist/`, and `package.json` points its entry at `dist/index.js`. Installation still runs no build: `dist/` ships in the tarball and there is no `prepare` or `prepack` hook.
 - Packaging layout: `files` ships `dist/` instead of `index.js` + `lib/`. This changes what the npm tarball contains and how a source checkout is built, not the `/ethos-*` command, skill, or preset surface.
-- The packaged skills root is no longer derived from a fixed directory depth; it is found by walking up to `package.json`, so a wrong layout fails loudly instead of silently registering zero skills.
+- The packaged skills root is no longer derived from a fixed directory depth: it is found by walking up to `package.json`. A missing package manifest now throws instead of resolving a wrong directory; a missing `skills/` directory is still a logged warning that `/ethos-doctor` reports as `0/22`.
 
 ### Added
 
@@ -79,7 +79,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `.ethos/` artifact workspace for plans, handoffs, specs, verification, research, memory, and wiki.
 - Build-free, dependency-free GitHub installation for DSH `0.2.2-rc.5`.
 
-[Unreleased]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.4...HEAD
 [0.1.4]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.1...v0.1.2

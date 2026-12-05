@@ -436,3 +436,18 @@ test('a follow-up failure reports the error instead of claiming work started', (
     rmSync(directory, { recursive: true, force: true })
   }
 })
+
+test('/ethos-plan reports a queued plan-mode selection', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+    harness.services.planMode = {
+      get: () => ({ active: false }),
+      set: (): string => 'queued',
+    }
+    harness.call('ethos-plan', { agent: harness.agent, rawInput: 'later' })
+    assert.match(harness.messages[0].content[0].text, /Plan mode is queued for the next accepted step/)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
