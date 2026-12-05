@@ -3,6 +3,19 @@
 # Five capability-scoped presets for delegation. Tool composition is the
 # enforcement: read-only presets do not receive write/edit or a shell, so a role
 # boundary is not merely a sentence in a prompt.
+#
+# A description is one plain string, written for the picker: state when to pick
+# this preset, not which tools it carries. `name` and `description` have no
+# locale lookup for a third-party bundle — DSH localizes only its own shipped
+# presets, from client-package copy — so the declarations carry Chinese, the UI
+# language of the users this bundle targets. English counterparts, kept here so
+# a switch is a copy-paste rather than a rewrite:
+#
+#   ethos-explore  Find out how the code actually works — call chains, conventions, and what depends on it. Read-only.
+#   ethos-plan     Get a plan you can implement as written — what changes, how it proves out, what was rejected. Read-only.
+#   ethos-exec     The plan is settled: make the change — edit files, run commands, fix what breaks.
+#   ethos-review   A finished change, picked apart — correctness first, then risk and simpler alternatives. Read-only, runs nothing.
+#   ethos-verify   Prove the change still works — run the checks, report exact commands and exit codes.
 
 - insert:
     - id: preset-ethos-explore
@@ -10,7 +23,7 @@
       config:
         id: ethos-explore
         name: Ethos Explore
-        description: Read-only codebase discovery and symbol mapping.
+        description: 先摸清代码现状：调用链、约定、影响范围。只读。
         order: 110
         plugins:
           - id: persona
@@ -59,7 +72,7 @@
       config:
         id: ethos-plan
         name: Ethos Plan
-        description: Read-only analysis and decision-complete planning.
+        description: 要一份能照着做的方案：改什么、怎么验、放弃了什么。只读。
         order: 120
         plugins:
           - id: persona
@@ -117,7 +130,7 @@
       config:
         id: ethos-exec
         name: Ethos Exec
-        description: Implementation with shell, filesystem, jobs, and todo.
+        description: 方案已定，开始动手：读写文件、跑命令、坏了就地修。
         order: 130
         plugins:
           - id: persona
@@ -180,7 +193,7 @@
       config:
         id: ethos-review
         name: Ethos Review
-        description: Read-only review of correctness, risk, reuse, and simplification.
+        description: 写完代码来挑毛病：正确性、风险、有没有更简单的写法。只读，不跑代码。
         order: 140
         plugins:
           - id: persona
@@ -230,7 +243,7 @@
       config:
         id: ethos-verify
         name: Ethos Verify
-        description: Run checks and produce an evidence matrix with exit codes.
+        description: 证明改动真的没坏：真跑检查，交原样命令和退出码。
         order: 150
         plugins:
           - id: persona

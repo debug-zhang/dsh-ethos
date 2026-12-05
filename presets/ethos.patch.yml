@@ -4,6 +4,12 @@
 # DSH-native primitives. The bundle's host row already registered the global
 # ethos-* skills and /ethos-* commands; this patch adds the persona, tools,
 # plan/goal/compaction/delegation groups, and the child preset allowlist.
+#
+# `description` is the row the mode picker shows, and it is one plain string with
+# no locale lookup for a third-party bundle, so it carries the Chinese the
+# bundle's interface uses. English counterpart, kept for a copy-paste switch:
+#
+#   DSH Ethos  Multi-agent orchestration: enforced roles, verification gates, and auditable state.
 
 - insert:
     - id: preset-ethos
@@ -11,7 +17,7 @@
       config:
         id: ethos
         name: DSH Ethos
-        description: Multi-agent orchestration with enforced roles, verification gates, and auditable state.
+        description: 多智能体编排：角色边界、验证关卡、可审计状态。
         order: 5
         plugins:
           - id: persona

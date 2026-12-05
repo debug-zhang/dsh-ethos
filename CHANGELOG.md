@@ -4,7 +4,11 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.1.5] - 2026-12-05
+
+### Changed
+
+- Mode-picker copy for all six presets is Chinese, and each row states when to choose that preset instead of which tools it mounts. A preset `name` and `description` are single plain strings — `@deepseek-ai/dsh-agent-preset` declares both as `z.string()` — and DSH resolves no locale for a third-party bundle, so the shipped strings are Chinese and the English originals stay as comment blocks in `presets/ethos.patch.yml` and `presets/agents.patch.yml`.
 
 ## [0.1.4] - 2026-12-05
 
