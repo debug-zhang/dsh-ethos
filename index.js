@@ -9,7 +9,7 @@
 import { registerCommands } from './lib/commands.js'
 import { registerPrompt } from './lib/prompt.js'
 import { registerSkills } from './lib/skills.js'
-import { createStateService } from './lib/state.js'
+import { createStateService } from './src/lib/state.ts'
 
 export const name = 'ethos-host'
 export const inject = ['commands', 'skills']

@@ -6,7 +6,7 @@ import test from 'node:test'
 
 import { EXPECTED_COMMANDS, EXPECTED_PRESETS } from '../lib/doctor.js'
 import { registerCommands } from '../lib/commands.js'
-import { createStateService } from '../lib/state.js'
+import { createStateService } from '../src/lib/state.ts'
 
 function createHarness(directory) {
   const commands = new Map()

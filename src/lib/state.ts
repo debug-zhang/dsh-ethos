@@ -19,7 +19,8 @@ import {
 } from 'node:fs'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 
-import { resolveService } from '../src/lib/services.ts'
+import type { AgentRef, EthosConfig, GoalHandle, ServiceResolver } from '../types/dsh.ts'
+import { resolveService } from './services.ts'
 
 const STATE_VERSION = 1
 const SAFE_SESSION = /[^A-Za-z0-9_-]/g
@@ -30,7 +31,7 @@ const SAFE_SESSION = /[^A-Za-z0-9_-]/g
  * Exported so tests, `/ethos-doctor`, and the repository check share one list
  * instead of re-declaring it in prose that drifts.
  */
-export const SCAFFOLD_DIRECTORIES = Object.freeze([
+export const SCAFFOLD_DIRECTORIES: readonly string[] = Object.freeze([
   'state',
   'plans',
   'handoffs',
@@ -40,12 +41,77 @@ export const SCAFFOLD_DIRECTORIES = Object.freeze([
   'wiki',
 ])
 
-function safeSessionId(agent) {
+/** Persisted session state. Unknown keys survive a round trip unchanged. */
+export interface EthosState {
+  version: number
+  sessionId: string
+  mode: string
+  phase: string | null
+  task: string | null
+  goalId: string | null
+  startedAt: number | null
+  updatedAt: number | null
+  notes: string[]
+  [extra: string]: unknown
+}
+
+/** Partial state update accepted by `write`. */
+export type StatePatch = Partial<EthosState>
+
+/** Resolved artifact paths for one session. */
+export interface Layout {
+  workspace: string
+  root: string
+  stateDirectory: string
+  statePath: string
+  sessionId: string
+}
+
+/** Layout plus the paths `ensureScaffold` actually created. */
+export interface ScaffoldLayout extends Layout {
+  created: string[]
+}
+
+/** The goal summary rendered by `/ethos` and the prompt context. */
+export interface GoalView {
+  id: string
+  phase: string
+  roundsStarted: number
+  maxGoalRounds: number
+  objective: string
+}
+
+/** Combined view used by `/ethos` and the prompt context. */
+export interface StatusView extends EthosState {
+  goal: GoalView | null
+  planActive: boolean
+  teamActive: boolean
+  workspace: string
+  root: string
+  statePath: string
+}
+
+/** Public surface of the state service. */
+export interface StateService {
+  paths(agent: AgentRef): Layout
+  read(agent: AgentRef): EthosState
+  write(agent: AgentRef, patch?: StatePatch): EthosState
+  clear(agent: AgentRef): EthosState
+  ensureScaffold(agent: AgentRef): ScaffoldLayout
+  describe(agent: AgentRef): string
+  status(agent: AgentRef): StatusView
+  goalOf(agent: AgentRef): GoalHandle | null | undefined
+  planOf(agent: AgentRef): { active?: boolean } | null | undefined
+  teamOf(agent: AgentRef): boolean | undefined
+  defaults(agent: AgentRef): EthosState
+}
+
+function safeSessionId(agent: AgentRef | undefined): string {
   const raw = String(agent?.session?.id ?? 'unknown')
   return raw.replace(SAFE_SESSION, '_') || 'unknown'
 }
 
-function workspaceRoot(ctx, agent) {
+function workspaceRoot(ctx: ServiceResolver, agent: AgentRef): string {
   try {
     const workingDirectory = ctx.get('workingDirectory')
     if (workingDirectory !== undefined) {
@@ -59,15 +125,15 @@ function workspaceRoot(ctx, agent) {
   return typeof cwd === 'string' && cwd !== '' ? cwd : process.cwd()
 }
 
-function truncate(text, limit = 120) {
+function truncate(text: unknown, limit = 120): string {
   const value = String(text ?? '')
   return value.length <= limit ? value : `${value.slice(0, limit - 1)}…`
 }
 
-export function createStateService(ctx, config = {}) {
+export function createStateService(ctx: ServiceResolver, config: EthosConfig = {}): StateService {
   const configuredRoot = typeof config.root === 'string' && config.root !== '' ? config.root : undefined
 
-  function paths(agent) {
+  function paths(agent: AgentRef): Layout {
     const workspace = workspaceRoot(ctx, agent)
     const override = process.env.ETHOS_STATE_DIR ?? configuredRoot
     const root = override === undefined
@@ -85,7 +151,7 @@ export function createStateService(ctx, config = {}) {
     }
   }
 
-  function defaults(agent) {
+  function defaults(agent: AgentRef): EthosState {
     return {
       version: STATE_VERSION,
       sessionId: safeSessionId(agent),
@@ -99,12 +165,12 @@ export function createStateService(ctx, config = {}) {
     }
   }
 
-  function read(agent) {
+  function read(agent: AgentRef): EthosState {
     const { statePath } = paths(agent)
     try {
-      const parsed = JSON.parse(readFileSync(statePath, 'utf8'))
-      if (parsed !== null && typeof parsed === 'object' && parsed.version === STATE_VERSION) {
-        return { ...defaults(agent), ...parsed }
+      const parsed: unknown = JSON.parse(readFileSync(statePath, 'utf8'))
+      if (parsed !== null && typeof parsed === 'object' && (parsed as { version?: unknown }).version === STATE_VERSION) {
+        return { ...defaults(agent), ...(parsed as StatePatch) }
       }
     } catch {
       // Missing or malformed state is treated as idle; the next write repairs it.
@@ -112,10 +178,10 @@ export function createStateService(ctx, config = {}) {
     return defaults(agent)
   }
 
-  function write(agent, patch = {}) {
+  function write(agent: AgentRef, patch: StatePatch = {}): EthosState {
     const current = read(agent)
     const now = Date.now()
-    const next = {
+    const next: EthosState = {
       ...current,
       ...patch,
       version: STATE_VERSION,
@@ -138,7 +204,7 @@ export function createStateService(ctx, config = {}) {
     return next
   }
 
-  function clear(agent) {
+  function clear(agent: AgentRef): EthosState {
     const { statePath } = paths(agent)
     try {
       unlinkSync(statePath)
@@ -148,9 +214,9 @@ export function createStateService(ctx, config = {}) {
     return defaults(agent)
   }
 
-  function ensureScaffold(agent) {
+  function ensureScaffold(agent: AgentRef): ScaffoldLayout {
     const layout = paths(agent)
-    const created = []
+    const created: string[] = []
     for (const directory of [
       layout.root,
       ...SCAFFOLD_DIRECTORIES.map(name => join(layout.root, name)),
@@ -190,7 +256,7 @@ export function createStateService(ctx, config = {}) {
     return { ...layout, created }
   }
 
-  function goalOf(agent) {
+  function goalOf(agent: AgentRef): GoalHandle | null | undefined {
     try {
       return resolveService(ctx, agent, 'goals')?.get(agent)
     } catch {
@@ -198,7 +264,7 @@ export function createStateService(ctx, config = {}) {
     }
   }
 
-  function planOf(agent) {
+  function planOf(agent: AgentRef): { active?: boolean } | null | undefined {
     try {
       return resolveService(ctx, agent, 'planMode')?.get(agent)
     } catch {
@@ -206,7 +272,7 @@ export function createStateService(ctx, config = {}) {
     }
   }
 
-  function teamOf(agent) {
+  function teamOf(agent: AgentRef): boolean | undefined {
     try {
       return resolveService(ctx, agent, 'agentTeams')?.isEnabled(agent)
     } catch {
@@ -214,7 +280,7 @@ export function createStateService(ctx, config = {}) {
     }
   }
 
-  function status(agent) {
+  function status(agent: AgentRef): StatusView {
     const state = read(agent)
     const goal = goalOf(agent)
     const plan = planOf(agent)
@@ -237,7 +303,7 @@ export function createStateService(ctx, config = {}) {
     }
   }
 
-  function describe(agent) {
+  function describe(agent: AgentRef): string {
     const current = status(agent)
     const goal = current.goal === null
       ? 'none'

@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { loadSkillDefinitions } from '../lib/skills.js'
-import { SCAFFOLD_DIRECTORIES } from '../lib/state.js'
+import { SCAFFOLD_DIRECTORIES } from '../src/lib/state.ts'
 import { lintPresetPatches } from './preset-lint.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))

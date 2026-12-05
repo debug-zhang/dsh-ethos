@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import test from 'node:test'
 
-import { createStateService } from '../lib/state.js'
+import { createStateService } from '../src/lib/state.ts'
 
 function fakeContext(directory, services = {}) {
   return {
@@ -115,6 +115,50 @@ test('describe includes mode, goal, plan, team, and state path', () => {
     assert.match(text, /plan=on/)
     assert.match(text, /team=off/)
     assert.match(text, /state=/)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('unknown state keys and modes survive a read/write round trip', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-state-'))
+  try {
+    const state = createStateService(fakeContext(directory))
+    const agent = fakeAgent(directory)
+    const layout = state.paths(agent)
+    mkdirSync(dirname(layout.statePath), { recursive: true })
+    writeFileSync(layout.statePath, `${JSON.stringify({
+      version: 1,
+      sessionId: 'session-1',
+      mode: 'custom-mode',
+      notes: ['keep'],
+      legacy: { nested: true },
+    }, null, 2)}\n`, 'utf8')
+
+    const read = state.read(agent)
+    assert.equal(read.mode, 'custom-mode')
+    assert.deepEqual(read.legacy, { nested: true })
+
+    state.write(agent, { task: 'keep it' })
+    const persisted = JSON.parse(readFileSync(layout.statePath, 'utf8'))
+    assert.equal(persisted.mode, 'custom-mode')
+    assert.deepEqual(persisted.notes, ['keep'])
+    assert.deepEqual(persisted.legacy, { nested: true })
+    assert.equal(persisted.task, 'keep it')
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('state files keep the two-space JSON format with a trailing newline', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-state-'))
+  try {
+    const state = createStateService(fakeContext(directory))
+    const agent = fakeAgent(directory)
+    state.write(agent, { mode: 'plan', phase: 'planning', task: 'shape' })
+    const raw = readFileSync(state.paths(agent).statePath, 'utf8')
+    assert.equal(raw, `${JSON.stringify(JSON.parse(raw), null, 2)}\n`)
+    assert.equal(raw.endsWith('\n'), true)
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }
