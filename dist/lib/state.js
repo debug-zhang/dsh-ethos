@@ -26,6 +26,44 @@ export const SCAFFOLD_DIRECTORIES = Object.freeze([
     'research',
     'wiki',
 ]);
+/**
+ * Skeleton files `/ethos-setup` guarantees under the artifact root.
+ *
+ * `memory.md` and `wiki/` are meant to be committed; `notepad.md` is local and
+ * stays ignored by the scaffold `.gitignore`. Exported so `/ethos-doctor` and
+ * the tests read the same contract instead of hard-coding names.
+ */
+export const SCAFFOLD_FILES = Object.freeze([
+    'memory.md',
+    'notepad.md',
+    'wiki/index.md',
+]);
+/** Initial contents for `SCAFFOLD_FILES`, written only while the file is absent. */
+const SCAFFOLD_CONTENT = Object.freeze({
+    'memory.md': [
+        '# Project memory',
+        '',
+        'Durable decisions, conventions, and context a future session would otherwise',
+        'have to rediscover. Keep working notes in `notepad.md` and reusable',
+        'knowledge in `wiki/`.',
+        '',
+    ].join('\n'),
+    'notepad.md': [
+        '# Notepad',
+        '',
+        'Working notes and open threads for the current effort. This file is local',
+        '(git-ignored); promote anything durable to `memory.md` or a page under',
+        '`wiki/`.',
+        '',
+    ].join('\n'),
+    'wiki/index.md': [
+        '# Wiki',
+        '',
+        'Reusable project knowledge. One page per topic under `wiki/`; link it from',
+        'this index so a later session can find it.',
+        '',
+    ].join('\n'),
+});
 function safeSessionId(agent) {
     const raw = String(agent?.session?.id ?? 'unknown');
     return raw.replace(SAFE_SESSION, '_') || 'unknown';
@@ -141,6 +179,13 @@ export function createStateService(ctx, config = {}) {
                 created.push(directory);
             }
         }
+        for (const file of SCAFFOLD_FILES) {
+            const filePath = join(layout.root, file);
+            if (!existsSync(filePath)) {
+                writeFileSync(filePath, SCAFFOLD_CONTENT[file], 'utf8');
+                created.push(filePath);
+            }
+        }
         const ignorePath = join(layout.root, '.gitignore');
         if (!existsSync(ignorePath)) {
             writeFileSync(ignorePath, [
@@ -149,7 +194,9 @@ export function createStateService(ctx, config = {}) {
                 'handoffs/',
                 'verification/',
                 'research/',
+                'notepad.md',
                 'prd.json',
+                'prd-baseline.json',
                 'config.json',
                 '',
             ].join('\n'), 'utf8');

@@ -55,6 +55,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "build": "tsc -p tsconfig.build.json",
     "check:pack": "node scripts/check-pack.ts",
+    "verify:install": "node scripts/verify-install.ts",
     "test:dist": "node --test tests/dist.test.ts"
   },
   "keywords": [

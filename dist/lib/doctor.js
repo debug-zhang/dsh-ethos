@@ -5,10 +5,47 @@
  * A missing optional capability is a WARN, not a failure; a missing preset or
  * skill registration is a FAIL because the bundle would be half-installed.
  */
-import { accessSync, constants, existsSync, readFileSync } from 'node:fs';
+import { accessSync, constants, existsSync, readdirSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { describeError } from "./errors.js";
+import { loadSkillDefinitions } from "./skills.js";
+import { SCAFFOLD_FILES } from "./state.js";
+/** A session state file untouched for longer than this is reported as stale. */
+const STALE_SESSION_MS = 7 * 24 * 60 * 60 * 1000;
+function isPersistedSession(value) {
+    return value !== null && typeof value === 'object';
+}
+/** Count non-idle session files older than a week. Reporting only; never deletes. */
+function countStaleSessions(stateDirectory, now) {
+    let names;
+    try {
+        names = readdirSync(stateDirectory);
+    }
+    catch {
+        return 0;
+    }
+    let stale = 0;
+    for (const name of names) {
+        if (!name.endsWith('.json'))
+            continue;
+        try {
+            const parsed = JSON.parse(readFileSync(join(stateDirectory, name), 'utf8'));
+            if (!isPersistedSession(parsed))
+                continue;
+            if (typeof parsed.mode !== 'string' || parsed.mode === 'idle')
+                continue;
+            if (typeof parsed.updatedAt !== 'number')
+                continue;
+            if (now - parsed.updatedAt > STALE_SESSION_MS)
+                stale += 1;
+        }
+        catch {
+            // A malformed session file is not evidence of abandoned work.
+        }
+    }
+    return stale;
+}
 export const EXPECTED_PRESETS = Object.freeze([
     'ethos',
     'ethos-explore',
@@ -62,8 +99,15 @@ export async function runDoctor(ctx, state, agent) {
     try {
         const layout = state.paths(agent);
         const skills = await ctx.skills.list({ cwd: layout.workspace });
-        const owned = skills.filter(skill => skill.name.startsWith('ethos-'));
-        add(owned.length === 22 ? 'PASS' : 'FAIL', 'ethos skills', `${owned.length}/22 registered`);
+        const registered = skills.filter(skill => skill.name.startsWith('ethos-')).length;
+        const shipped = loadSkillDefinitions();
+        if (shipped.error !== undefined) {
+            add('FAIL', 'ethos skills', describeError(shipped.error));
+        }
+        else {
+            const shippedCount = shipped.definitions.length;
+            add(shippedCount > 0 && registered === shippedCount ? 'PASS' : 'FAIL', 'ethos skills', `shipped ${shippedCount} / registered ${registered}`);
+        }
     }
     catch (error) {
         add('WARN', 'ethos skills', describeError(error));
@@ -75,6 +119,10 @@ export async function runDoctor(ctx, state, agent) {
     catch (error) {
         add('WARN', 'ethos commands', describeError(error));
     }
+    // Sample the scaffold contract before ensureScaffold can repair it, or this row is always green.
+    const scaffoldPaths = state.paths(agent);
+    const missingArtifacts = SCAFFOLD_FILES.filter(file => !existsSync(join(scaffoldPaths.root, file)));
+    const staleSessions = countStaleSessions(scaffoldPaths.stateDirectory, Date.now());
     let layout = null;
     try {
         layout = state.ensureScaffold(agent);
@@ -84,6 +132,10 @@ export async function runDoctor(ctx, state, agent) {
     catch (error) {
         add('FAIL', '.ethos writable', describeError(error));
     }
+    add(staleSessions === 0 ? 'PASS' : 'WARN', 'stale sessions', `${staleSessions} older than 7d`);
+    add(missingArtifacts.length === 0 ? 'PASS' : 'WARN', 'artifact contract', missingArtifacts.length === 0
+        ? `${SCAFFOLD_FILES.length} files present`
+        : `missing ${missingArtifacts.join(', ')}`);
     const workspace = layout?.workspace ?? state.paths(agent).workspace;
     add(existsSync(join(workspace, '.git')) ? 'PASS' : 'WARN', 'git repository', existsSync(join(workspace, '.git')) ? workspace : 'not found (optional)');
     try {

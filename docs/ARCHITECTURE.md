@@ -31,7 +31,7 @@ dsh-ethos/
 │  │  ├─ frontmatter.ts  # scalar SKILL.md frontmatter parser
 │  │  ├─ paths.ts        # package-root discovery for packaged assets
 │  │  ├─ skills.ts       # read skills/*/SKILL.md, register on ctx.skills
-│  │  ├─ state.ts        # .ethos paths, atomic JSON, goal/plan/team reads
+│  │  ├─ state.ts        # .ethos paths, atomic JSON, scaffold, goal/plan/team reads
 │  │  ├─ commands.ts     # 14 /ethos-* commands, follow-up injection
 │  │  ├─ doctor.ts       # live health check
 │  │  ├─ messages.ts     # user message + Agent#followup
@@ -106,7 +106,17 @@ The injected message tells the model to load the named `ethos-*` skill with the 
 - `ETHOS_STATE_DIR` can move the root outside the workspace; a relative value resolves against the workspace.
 - Durable goal, plan, and Team state stay in their owning DSH services. `src/lib/state.ts` only reads them for status and prompt context.
 
-`ensureScaffold` creates `state/`, `plans/`, `handoffs/`, `specs/`, `verification/`, `research/`, `wiki/`, a local `.gitignore`, and `config.json`. It is idempotent and never overwrites an existing file.
+`mode` and `phase` are an entrance marker, not a progress log. Only command handlers write them; skills and prompts must not hand-edit `.ethos/state/*.json`. `phase` names the workflow stage at entry (`planning`, `expansion`, `build`, …), while progress inside a stage belongs to `todo_write`. The invariant is `phase !== null` only while `mode !== 'idle'`: an `idle` write nulls `phase`, `task`, `goalId`, and `startedAt` in `src/lib/state.ts`.
+
+`ensureScaffold` creates `state/`, `plans/`, `handoffs/`, `specs/`, `verification/`, `research/`, and `wiki/`, then writes the `memory.md`, `notepad.md`, and `wiki/index.md` skeletons exported as `SCAFFOLD_FILES`, plus a local `.gitignore` and `config.json`. It is idempotent and never overwrites an existing file; `created` lists exactly what it wrote, which is what `/ethos-setup` prints. `memory.md` and `wiki/` are committable; `notepad.md`, `prd.json`, `prd-baseline.json`, and `config.json` stay local through the scaffold `.gitignore`.
+
+### Doctor
+
+`/ethos-doctor` reads the live services and the filesystem and prints one row per check. Every row starts with `PASS`, `WARN`, or `FAIL`; only `FAIL` flips the report's `ok` flag, and every diagnostic stays on its own single line.
+
+- `ethos skills` compares the packaged definitions with the live registry and renders `shipped N / registered M`. An unreadable `skills/` directory is a `FAIL` carrying the read error, never a `0/0` pass.
+- `stale sessions` counts `.ethos/state/*.json` files whose `mode` is not `idle` and whose `updatedAt` is older than seven days. It reports the count as a `WARN` and never deletes or rewrites a state file.
+- `artifact contract` samples `SCAFFOLD_FILES` before `ensureScaffold` runs, so a missing `memory.md`, `notepad.md`, or `wiki/index.md` is visible as a `WARN` instead of being repaired out of sight.
 
 ### Prompt contribution
 

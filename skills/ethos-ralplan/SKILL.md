@@ -17,7 +17,7 @@ Start one `subagent` with `agent_preset: ethos-plan` and a brief:
 - Return a draft plan with goal, success criteria, options, risks, and verification commands.
 - Include a short decision summary: principles, decision drivers, at least two viable options, and the reason for the preferred one.
 
-Write the returned draft to `.ethos/plans/ralplan-draft.md`.
+Write the returned draft to `.ethos/plans/ralplan-draft.md`; if that file already exists, write `<yyyymmdd-hhmm>-ralplan-draft.md` beside it instead and never overwrite an earlier round.
 
 ## Round 2 — Independent challenge
 

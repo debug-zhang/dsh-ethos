@@ -7,7 +7,7 @@
  */
 
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -19,7 +19,7 @@ import { runDoctor } from '../src/lib/doctor.ts'
 import { registerPrompt } from '../src/lib/prompt.ts'
 import { registerSkills } from '../src/lib/skills.ts'
 import type { StateService } from '../src/lib/state.ts'
-import { createStateService } from '../src/lib/state.ts'
+import { SCAFFOLD_FILES, createStateService } from '../src/lib/state.ts'
 import type { AgentRef, Disposer, HostContext } from '../src/types/dsh.ts'
 
 const PROTOCOL_GOLDEN = `You are running DSH Ethos, a role-and-evidence orchestration layer for DeepSeek Harness.
@@ -183,12 +183,18 @@ test('.ethos scaffold writes the documented gitignore and config templates', () 
 
     assert.equal(
       readFileSync(join(layout.root, '.gitignore'), 'utf8'),
-      'state/\nplans/\nhandoffs/\nverification/\nresearch/\nprd.json\nconfig.json\n',
+      'state/\nplans/\nhandoffs/\nverification/\nresearch/\nnotepad.md\nprd.json\nprd-baseline.json\nconfig.json\n',
     )
     assert.match(
       readFileSync(join(layout.root, 'config.json'), 'utf8'),
       /^\{\n {2}"version": 1,\n {2}"createdAt": "[^"]+",\n {2}"note": "dsh-ethos project artifacts\. Commit memory\.md, wiki\/, and specs\/; keep runtime state, plans, handoffs, verification, research, and config local\."\n\}\n$/,
     )
+    for (const file of SCAFFOLD_FILES) {
+      const filePath = join(layout.root, file)
+      assert.equal(existsSync(filePath), true, `missing scaffold file ${file}`)
+      assert.equal(layout.created.includes(filePath), true, `created[] misses ${file}`)
+      assert.match(readFileSync(filePath, 'utf8'), /^# \S/, `empty scaffold file ${file}`)
+    }
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }
@@ -205,11 +211,28 @@ test('doctor rows keep the four-character status column', async () => {
       commands: { register: () => () => {}, find: () => undefined },
     } as unknown as HostContext
     const state: StateService = createStateService(ctx)
-    const report = await runDoctor(ctx, state, fakeAgent(directory))
+    const agent = fakeAgent(directory)
+    const { stateDirectory } = state.paths(agent)
+    mkdirSync(stateDirectory, { recursive: true })
+    const stalePath = join(stateDirectory, 'session-stale.json')
+    writeFileSync(stalePath, `${JSON.stringify({
+      version: 1,
+      sessionId: 'session-stale',
+      mode: 'execute',
+      phase: 'build',
+      updatedAt: Date.now() - 30 * 24 * 60 * 60 * 1000,
+    }, null, 2)}\n`, 'utf8')
+
+    const report = await runDoctor(ctx, state, agent)
     assert.ok(report.lines.length >= 5)
     for (const line of report.lines) {
       assert.match(line, /^(PASS|WARN|FAIL) \S/)
     }
+    const text = report.lines.join('\n')
+    assert.match(text, /^FAIL ethos skills: shipped 22 \/ registered 0$/m)
+    assert.match(text, /^WARN stale sessions: 1 older than 7d$/m)
+    assert.match(text, /^WARN artifact contract: missing memory\.md, notepad\.md, wiki\/index\.md$/m)
+    assert.equal(existsSync(stalePath), true, 'doctor must not delete stale state')
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }

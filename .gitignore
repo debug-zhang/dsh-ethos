@@ -5,7 +5,9 @@ node_modules/
 .ethos/plans/
 .ethos/handoffs/
 .ethos/verification/
+.ethos/notepad.md
 .ethos/prd.json
+.ethos/prd-baseline.json
 .ethos/config.json
 .ethos/.gitignore
 ethos-test/

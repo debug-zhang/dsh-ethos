@@ -4,6 +4,19 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `/ethos-doctor` reports `stale sessions: N`: session files under `.ethos/state/` whose `mode` is not `idle` and whose `updatedAt` is more than seven days old. The row is a `WARN` when the count is non-zero, and the files are only reported, never deleted.
+- `/ethos-doctor` reports `artifact contract`, sampled before `ensureScaffold` repairs the workspace, so a missing `memory.md`, `notepad.md`, or `wiki/index.md` is visible as a `WARN` instead of being repaired out of sight.
+- `.ethos` scaffolding writes starter `memory.md`, `notepad.md`, and `wiki/index.md` files when they are absent, and `SCAFFOLD_FILES` exports that list. `/ethos-setup` lists each created file.
+
+### Changed
+
+- The `/ethos-doctor` skills row derives its numbers from both sides: `shipped N / registered M`, where `N` is the packaged skill count and `M` is the live `ethos-` registry. An unreadable `skills/` directory is now a `FAIL` carrying the read error instead of a count comparison that could pass at zero.
+- The `.ethos/.gitignore` template also ignores `notepad.md` and `prd-baseline.json`; `memory.md` and `wiki/` remain committable. The repository root `.gitignore` ignores both new local paths too.
+
 ## [0.1.6] - 2026-12-05
 
 ### Fixed

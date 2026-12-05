@@ -41,6 +41,46 @@ export const SCAFFOLD_DIRECTORIES: readonly string[] = Object.freeze([
   'wiki',
 ])
 
+/**
+ * Skeleton files `/ethos-setup` guarantees under the artifact root.
+ *
+ * `memory.md` and `wiki/` are meant to be committed; `notepad.md` is local and
+ * stays ignored by the scaffold `.gitignore`. Exported so `/ethos-doctor` and
+ * the tests read the same contract instead of hard-coding names.
+ */
+export const SCAFFOLD_FILES: readonly string[] = Object.freeze([
+  'memory.md',
+  'notepad.md',
+  'wiki/index.md',
+])
+
+/** Initial contents for `SCAFFOLD_FILES`, written only while the file is absent. */
+const SCAFFOLD_CONTENT: Readonly<Record<string, string>> = Object.freeze({
+  'memory.md': [
+    '# Project memory',
+    '',
+    'Durable decisions, conventions, and context a future session would otherwise',
+    'have to rediscover. Keep working notes in `notepad.md` and reusable',
+    'knowledge in `wiki/`.',
+    '',
+  ].join('\n'),
+  'notepad.md': [
+    '# Notepad',
+    '',
+    'Working notes and open threads for the current effort. This file is local',
+    '(git-ignored); promote anything durable to `memory.md` or a page under',
+    '`wiki/`.',
+    '',
+  ].join('\n'),
+  'wiki/index.md': [
+    '# Wiki',
+    '',
+    'Reusable project knowledge. One page per topic under `wiki/`; link it from',
+    'this index so a later session can find it.',
+    '',
+  ].join('\n'),
+})
+
 /** Persisted session state. Unknown keys survive a round trip unchanged. */
 export interface EthosState {
   version: number
@@ -227,6 +267,14 @@ export function createStateService(ctx: ServiceResolver, config: EthosConfig = {
       }
     }
 
+    for (const file of SCAFFOLD_FILES) {
+      const filePath = join(layout.root, file)
+      if (!existsSync(filePath)) {
+        writeFileSync(filePath, SCAFFOLD_CONTENT[file], 'utf8')
+        created.push(filePath)
+      }
+    }
+
     const ignorePath = join(layout.root, '.gitignore')
     if (!existsSync(ignorePath)) {
       writeFileSync(ignorePath, [
@@ -235,7 +283,9 @@ export function createStateService(ctx: ServiceResolver, config: EthosConfig = {
         'handoffs/',
         'verification/',
         'research/',
+        'notepad.md',
         'prd.json',
+        'prd-baseline.json',
         'config.json',
         '',
       ].join('\n'), 'utf8')

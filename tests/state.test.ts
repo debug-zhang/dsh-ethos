@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 
-import { createStateService } from '../src/lib/state.ts'
+import { SCAFFOLD_FILES, createStateService } from '../src/lib/state.ts'
 import type { AgentRef, ServiceResolver } from '../src/types/dsh.ts'
 
 function fakeContext(directory: string, services: Record<string, unknown> = {}): ServiceResolver {
@@ -75,10 +75,21 @@ test('scaffold creates directories and a local gitignore idempotently', () => {
     assert.equal(existsSync(join(first.root, 'wiki')), true)
     assert.match(readFileSync(join(first.root, '.gitignore'), 'utf8'), /state\//)
     assert.match(readFileSync(join(first.root, '.gitignore'), 'utf8'), /research\//)
+    assert.match(readFileSync(join(first.root, '.gitignore'), 'utf8'), /notepad\.md/)
+    assert.match(readFileSync(join(first.root, '.gitignore'), 'utf8'), /prd-baseline\.json/)
     assert.match(readFileSync(join(first.root, 'config.json'), 'utf8'), /"version": 1/)
 
+    for (const file of SCAFFOLD_FILES) {
+      const filePath = join(first.root, file)
+      assert.equal(existsSync(filePath), true, `missing scaffold file ${file}`)
+      assert.equal(first.created.includes(filePath), true, `created[] misses ${file}`)
+      assert.match(readFileSync(filePath, 'utf8'), /^# \S/, `empty scaffold file ${file}`)
+    }
+
+    writeFileSync(join(first.root, 'memory.md'), '# Owned by the human\n', 'utf8')
     const second = state.ensureScaffold(agent)
     assert.deepEqual(second.created, [])
+    assert.equal(readFileSync(join(first.root, 'memory.md'), 'utf8'), '# Owned by the human\n')
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }

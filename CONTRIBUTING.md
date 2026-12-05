@@ -67,9 +67,18 @@ Releases are tagged commits, not a branch.
 
 1. Move the `[Unreleased]` entries into a new `## [x.y.z] - YYYY-MM-DD` section and bump `package.json`.
 2. Run `npm ci`, `npm run typecheck`, `npm run build`, the full test suite, and `node scripts/check.ts` until all are green. Commit the rebuilt `dist/`.
-3. Commit, push `main`, and wait for CI.
-4. `git tag -a vx.y.z -m "dsh-ethos vx.y.z"` on the release commit.
-5. `node scripts/release-check.ts` must exit `0`; it is the release gate.
-6. Push the tag and create the GitHub Release from `.github/release-notes/vx.y.z.md`.
+3. On a machine with the DSH CLI, run `npm run verify:install` and save the full output under `.ethos/verification/`:
+
+   ```sh
+   mkdir -p .ethos/verification
+   DSH_HOME=$(mktemp -d) npm run verify:install > .ethos/verification/verify-install.log 2>&1
+   echo "verify:install exit=$?"    # must be 0
+   ```
+
+   This is a required manual gate: CI does not install the DSH CLI. The log must show `skills=22 commands=14`. A `--dump-config` row alone was green on the broken 0.1.4 and 0.1.5 releases, so row presence is not accepted as verification.
+4. Commit, push `main`, and wait for CI.
+5. `git tag -a vx.y.z -m "dsh-ethos vx.y.z"` on the release commit.
+6. `node scripts/release-check.ts` must exit `0`; it is the release gate.
+7. Push the tag and create the GitHub Release from `.github/release-notes/vx.y.z.md`.
 
 Never force-push a released tag. If a release is wrong, ship the next patch version.

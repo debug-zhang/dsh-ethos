@@ -29,10 +29,28 @@ The install links or copies the package, adds it to the profile's `dsh.profile.b
 
 ## Verify
 
+A row in the composed tree is not proof that anything registered: v0.1.4 and v0.1.5 listed `ethos-host` on every profile and registered 0 skills. Verify registrations, not row presence.
+
 1. Open **Plugins** and confirm `dsh-ethos` is installed and enabled.
-2. `dsh --profile <name> --dump-config` should show `ethos-host` and six `preset-*` rows.
-3. Start a new Session and choose the **DSH Ethos** preset.
-4. Run `/ethos-doctor`. Expect `PASS` for the DSH version when `DSH_INSTALL_DIR` is set (otherwise `WARN`), and `PASS` for six presets, 22 skills, 14 commands, and `.ethos` writability. `WARN` for a missing git repository or `gh` is expected in a bare directory.
+2. From a checkout, run the packaged-install checks against a throwaway profile:
+
+   ```sh
+   npm ci
+   npm run build
+   npm run check:pack        # tarball: skills=22 commands=14 rows=7 presets=6
+   npm run verify:install    # dsh plugin add into a temp DSH_HOME: skills=22 commands=14
+   ```
+
+   `verify:install` prints `SKIP: <reason>` and exits `2` when it cannot find a DSH CLI; it never reports a pass it did not observe, and it refuses (exit `2`) to run unless `DSH_HOME` is under the OS temporary directory. If your shell exports a real `DSH_HOME`, run it as `DSH_HOME=$(mktemp -d) npm run verify:install`.
+3. For the profile you actually use, start a new Session, choose the **DSH Ethos** preset, then run:
+
+   ```text
+   /ethos-doctor
+   ```
+
+   Expect the full counts — `PASS ethos skills: 22/22 registered` (22/22 skills), `PASS ethos commands (14): all registered` (14/14 commands), `PASS presets (6)`, and `PASS .ethos writable`. `WARN` for a missing git repository, `gh`, or `DSH_INSTALL_DIR` is expected in a bare directory.
+
+`dsh --profile <name> --dump-config` is still useful to confirm the host row mounts `dist/index.js`, but it only prints the composed tree. It cannot tell you that 22 skills and 14 commands registered, so do not treat it as the pass signal.
 
 ## First run
 

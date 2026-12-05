@@ -18,10 +18,32 @@ jobs:
         run: |
           set -o pipefail
           node --test --test-reporter=tap tests/*.test.ts | tee /tmp/tap.txt
+
+          # Pin the absolute count. Comparing pass with tests alone would also be
+          # satisfied by a smaller suite, because deleting tests lowers both; the
+          # pinned number makes a count change a visible review point. Adding or
+          # removing a test means updating `expected` in the same commit.
+          #
+          # Skipped and todo tests are silent downgrades (a skipped test is still
+          # reported as `ok`), so both must stay at zero.
+          expected=59
+          total=$(awk '$1=="#" && $2=="tests"{v=$3} END{print v+0}' /tmp/tap.txt)
+          pass=$(awk '$1=="#" && $2=="pass"{v=$3} END{print v+0}' /tmp/tap.txt)
+          fail=$(awk '$1=="#" && $2=="fail"{v=$3} END{print v+0}' /tmp/tap.txt)
+          skipped=$(awk '$1=="#" && $2=="skipped"{v=$3} END{print v+0}' /tmp/tap.txt)
+          todo=$(awk '$1=="#" && $2=="todo"{v=$3} END{print v+0}' /tmp/tap.txt)
           ok=$(grep -c '^ok ' /tmp/tap.txt || true)
           not_ok=$(grep -c '^not ok ' /tmp/tap.txt || true)
-          test "$ok" -ge 41
-          test "$not_ok" -eq 0
+
+          # `test` failures print nothing, so report actual and expected values.
+          echo "TAP summary: tests=$total pass=$pass fail=$fail skipped=$skipped todo=$todo ok=$ok not_ok=$not_ok"
+          if [ "${total:-0}" -ne "$expected" ] || [ "${pass:-0}" -ne "${total:-0}" ] \
+            || [ "${fail:-0}" -ne 0 ] || [ "${skipped:-0}" -ne 0 ] || [ "${todo:-0}" -ne 0 ] \
+            || [ "${ok:-0}" -ne "${total:-0}" ] || [ "${not_ok:-0}" -ne 0 ]; then
+            echo "unit tests: expected tests=$expected pass=$expected fail=0 skipped=0 todo=0 ok=$expected not_ok=0"
+            echo "unit tests: got      tests=${total:-missing} pass=${pass:-missing} fail=${fail:-missing} skipped=${skipped:-missing} todo=${todo:-missing} ok=${ok:-missing} not_ok=${not_ok:-missing}"
+            exit 1
+          fi
       - name: Repository check
         run: node scripts/check.ts
 
