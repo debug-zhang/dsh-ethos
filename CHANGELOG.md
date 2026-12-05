@@ -6,6 +6,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-05
+
+### Fixed
+
+- Configure `tool-todo.allowParallelInProgress` in `ethos-plan`, `ethos-exec`, and `ethos-verify`. DSH requires the value with no default, so 0.1.2's child presets failed to instantiate, and because `subagent` defaults to `ethos-exec`, delegated workflows failed too.
+- `scripts/check.mjs` no longer pins the package version to `0.1.2`; it validates the manifest semver and the matching CHANGELOG section.
+- Artifact docs and `/ethos-setup` list all seven scaffold directories and the real ignore policy (`research/` is local, `specs/` is shareable).
+- `/ethos-doctor` documentation states that the DSH version is a `WARN` when `DSH_INSTALL_DIR` is unset.
+- Install and README commands use `--profile <name>` instead of `--profile web`.
+
+### Added
+
+- `scripts/release-check.mjs` and `npm run check:release`: a tag-anchored release gate (clean worktree, `HEAD == origin/main`, annotated tag, matching top CHANGELOG section).
+- `scripts/preset-lint.mjs`: block-level preset lint over `package.json#dsh.bundle.patch`, wired into the test suite and `scripts/check.mjs`.
+- `README.zh.md` and `docs/DETAIL.zh.md`, with per-language locale `meta.detail`.
+- `CONTRIBUTING.md`, `SECURITY.md`, issue forms, a PR template, and release notes.
+- `package.json` metadata: `repository`, `homepage`, `bugs`, `author`.
+
+### Changed
+
+- `README.md` is now the English canonical README, with a language switcher, badges, TOC, Mermaid architecture diagram (ASCII fallback), command/skill/preset tables, artifact layout, FAQ, and troubleshooting. `README.en.md` is a redirect stub.
+- `lib/state.js` exports `SCAFFOLD_DIRECTORIES` and uses it in `ensureScaffold`.
+- `CHANGELOG.md` follows Keep a Changelog with dates and compare links.
+
 ## [0.1.2] - 2026-12-05
 
 ### Fixed
@@ -38,7 +62,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `.ethos/` artifact workspace for plans, handoffs, specs, verification, research, memory, and wiki.
 - Build-free, dependency-free GitHub installation for DSH `0.2.2-rc.5`.
 
-[Unreleased]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/debug-zhang/dsh-ethos/releases/tag/v0.1.0
