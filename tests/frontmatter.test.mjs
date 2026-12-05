@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { parseSkillDocument } from '../lib/frontmatter.js'
+import { parseSkillDocument } from '../src/lib/frontmatter.ts'
 
 test('parses the scalar frontmatter used by skills', () => {
   const { meta, body } = parseSkillDocument([

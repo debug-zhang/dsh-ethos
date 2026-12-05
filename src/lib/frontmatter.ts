@@ -7,19 +7,31 @@
  * the closing fence is the skill body.
  */
 
-export function parseSkillDocument(text) {
+/** Scalar values the frontmatter reader recognises. */
+export type FrontmatterValue = string | boolean
+
+/** Parsed frontmatter keys, in file order. */
+export type SkillMeta = Record<string, FrontmatterValue>
+
+/** One parsed SKILL.md document: frontmatter plus body. */
+export interface SkillDocument {
+  meta: SkillMeta
+  body: string
+}
+
+export function parseSkillDocument(text: string): SkillDocument {
   const source = String(text ?? '').replace(/^\uFEFF/, '')
   const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(source)
-  if (!match) return { meta: {}, body: source.trim() }
+  if (match === null) return { meta: {}, body: source.trim() }
 
-  const meta = {}
+  const meta: SkillMeta = {}
   for (const rawLine of match[1].split(/\r?\n/)) {
     const line = rawLine.trim()
     if (line === '' || line.startsWith('#')) continue
     const separator = line.indexOf(':')
     if (separator <= 0) continue
     const key = line.slice(0, separator).trim()
-    let value = line.slice(separator + 1).trim()
+    let value: FrontmatterValue = line.slice(separator + 1).trim()
     if (
       (value.startsWith('"') && value.endsWith('"'))
       || (value.startsWith("'") && value.endsWith("'"))
