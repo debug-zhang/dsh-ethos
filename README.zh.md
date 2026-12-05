@@ -220,10 +220,11 @@ ethos-* skills (22)
 ├─ research/*.md            # 调研记录（本地）
 ├─ memory.md                # durable 项目记忆（可共享）
 ├─ notepad.md               # 工作笔记（本地）
-└─ wiki/*.md                # 可复用知识（可共享）
+├─ prd-baseline.json        # ralph 轮次开始前记录的既有失败（本地）
+└─ wiki/index.md            # 可复用知识（可共享）
 ```
 
-`.ethos/.gitignore` 忽略 `state/`、`plans/`、`handoffs/`、`verification/`、`research/`、`prd.json`、`config.json`。需要团队共享时提交 `specs/`、`memory.md` 与 `wiki/`。
+`.ethos/.gitignore` 忽略 `state/`、`plans/`、`handoffs/`、`verification/`、`research/`、`notepad.md`、`prd.json`、`prd-baseline.json`、`config.json`。需要团队共享时提交 `specs/`、`memory.md` 与 `wiki/`。
 
 设置 `ETHOS_STATE_DIR` 可把产物根移出工作区。
 
@@ -283,7 +284,7 @@ DSH 生态里已经有 `oh-my-dsh`、`dsh-crew`、`dsh-ensemble`、`dsh-orchestr
 
 ## 故障排查
 
-- **`/ethos` 未知** — bundle 没有在这个 profile 生效。运行 `/ethos-doctor`，用 `dsh --profile <name> --dump-config` 确认有 `ethos-host`，然后重启 profile。
+- **`/ethos` 未知** — bundle 没有在这个 profile 生效。运行 `/ethos-doctor`，并核对 `npm run check:pack` / `npm run verify:install` 的注册计数（`skills=22 commands=14`）。`--dump-config` 里有 `ethos-host` 行不算证明：0.1.4 与 0.1.5 能看到该行却什么也没注册。然后重启 profile。
 - **找不到 DSH Ethos preset** — patch 层没加载。确认 profile 已列出该 bundle，并重启而不是只刷新页面。
 - **follow-up 没有启动** — 命令需要可交互 Session；命令结果会明确说明，而不是假装成功。
 - **0.1.2 及更早版本子 preset 启动失败** — 升级到 0.1.3。旧版本缺少 `tool-todo` 的必填配置，`ethos-plan`、`ethos-exec`、`ethos-verify` 无法实例化。

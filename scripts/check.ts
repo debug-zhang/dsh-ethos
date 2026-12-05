@@ -14,7 +14,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { loadSkillDefinitions } from '../src/lib/skills.ts'
-import { SCAFFOLD_DIRECTORIES } from '../src/lib/state.ts'
+import { SCAFFOLD_DIRECTORIES, SCAFFOLD_FILES } from '../src/lib/state.ts'
 import type { Manifest } from './manifest.ts'
 import { lintPresetPatches } from './preset-lint.ts'
 
@@ -22,6 +22,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const SKIPPED_ROOTS = new Set(['node_modules', '.git', 'dist', '.ethos'])
 const failures: string[] = []
 const passes: string[] = []
+const skips: string[] = []
 
 function check(condition: boolean, label: string, detail = ''): void {
   if (condition) passes.push(detail === '' ? label : `${label}: ${detail}`)
@@ -129,6 +130,67 @@ for (const surface of [...readmeFiles, 'docs/ARCHITECTURE.md', 'docs/INSTALL.md'
   }
   const missing = SCAFFOLD_DIRECTORIES.filter(name => !text.includes(`${name}/`))
   check(missing.length === 0, `scaffold dirs documented in ${surface}`, missing.join(', '))
+}
+
+/**
+ * The scaffold contract is the allowlist for `.ethos/` names in shipped docs:
+ * a name the docs promise and `/ethos-setup` never creates is a documentation
+ * bug. Both the fenced artifact tree and inline `.ethos/<name>` references are
+ * checked. `.gitignore`, `config.json`, `prd.json`, and `prd-baseline.json` are
+ * infrastructure or ralph artifacts, not scaffold entries.
+ */
+const SCAFFOLD_ALLOWLIST = new Set([
+  ...SCAFFOLD_DIRECTORIES,
+  ...SCAFFOLD_FILES,
+  '.gitignore',
+  'config.json',
+  'prd.json',
+  'prd-baseline.json',
+])
+
+/** Entry paths of every fenced tree whose marker line is `.ethos/`. */
+function artifactTreeEntries(text: string): string[] {
+  const entries: string[] = []
+  for (const block of text.matchAll(/```[a-z]*\n([\s\S]*?)```/g)) {
+    const lines = (block[1] ?? '').split('\n')
+    if (!lines.some(line => line.trim() === '.ethos/')) continue
+    for (const line of lines) {
+      if (line.trim() === '.ethos/') continue
+      const cleaned = line.replace(/^[\s│├└─|`-]+/, '').trim()
+      if (cleaned === '' || cleaned.startsWith('#')) continue
+      const entry = cleaned.split(/\s+/)[0] ?? ''
+      if (entry !== '') entries.push(entry)
+    }
+  }
+  return entries
+}
+
+const readmeSurfaces = ['README.md', 'README.zh.md']
+const readmeTrees = new Map<string, string[]>()
+const scaffoldSurfaces = [
+  ...readdirSync(ROOT).filter(name => /^README.*\.md$/.test(name)).sort(),
+  ...readdirSync(join(ROOT, 'docs')).filter(name => name.endsWith('.md')).map(name => `docs/${name}`).sort(),
+]
+for (const surface of scaffoldSurfaces) {
+  const text = readFileSync(join(ROOT, surface), 'utf8')
+  const trees = artifactTreeEntries(text)
+  if (readmeSurfaces.includes(surface)) readmeTrees.set(surface, trees)
+  const inline = [...text.matchAll(/\.ethos\/([A-Za-z0-9._-]+)/g)].map(match => match[1] ?? '')
+  const unknown = [...new Set([...trees.map(entry => entry.split('/')[0] ?? ''), ...inline])]
+    .filter(name => name !== '' && !SCAFFOLD_ALLOWLIST.has(name))
+    .sort()
+  check(unknown.length === 0, `only scaffolded .ethos entries documented in ${surface}`, unknown.join(', '))
+}
+
+// The reverse direction: every starter file must be in the README tree, or a
+// renamed/removed entry could drift out of the docs while the allowlist stays green.
+for (const file of SCAFFOLD_FILES) {
+  const base = file.split('/').pop() ?? file
+  for (const surface of readmeSurfaces) {
+    const entries = readmeTrees.get(surface) ?? []
+    const documented = entries.some(entry => (entry.split('/').pop() ?? entry) === base)
+    check(documented, `scaffold file documented in ${surface}`, base)
+  }
 }
 
 const forbidden = ['.omc/', 'CLAUDE.md', 'Task(subagent_type', 'mcp__', 'tmux', 'statusline', 'haiku', 'sonnet', 'opus']
@@ -267,6 +329,25 @@ check(
   distCheck.error === undefined ? (distCheck.stdout.trim() || 'not ignored') : 'git unavailable',
 )
 
+/**
+ * Committed `dist/` must have no uncommitted changes. This only catches an
+ * edited or extra file under `dist/`; it cannot catch "src/ changed but dist
+ * was not rebuilt", because in that case no dist file changed at all. CI's
+ * `npm run build` followed by `git status --porcelain -- dist` is the gate for
+ * that case. Outside a git work tree the check is skipped, never passed.
+ */
+const workTree = spawnSync('git', ['rev-parse', '--is-inside-work-tree'], { cwd: ROOT, encoding: 'utf8' })
+if (workTree.error !== undefined || workTree.status !== 0 || workTree.stdout.trim() !== 'true') {
+  skips.push('dist has no uncommitted changes: not a git work tree')
+} else {
+  const distStatus = spawnSync('git', ['status', '--porcelain', '--', 'dist'], { cwd: ROOT, encoding: 'utf8' })
+  if (distStatus.error !== undefined || distStatus.status !== 0) {
+    skips.push(`dist has no uncommitted changes: git status failed (${distStatus.error?.message ?? 'non-zero exit'})`)
+  } else {
+    check(distStatus.stdout.trim() === '', 'dist has no uncommitted changes', distStatus.stdout.trim())
+  }
+}
+
 /** Every remaining `as` cast in shipped code, with the budget each file may use. */
 const CAST_BUDGET: Record<string, number> = {
   'src/lib/doctor.ts': 1,
@@ -317,6 +398,7 @@ check(escapes.productionUnknown.length === 0, 'no unchecked double cast in shipp
 check(escapes.testUnknown.length <= 8, 'test double casts stay bounded', `${escapes.testUnknown.length} files`)
 
 for (const line of passes) console.log(`PASS ${line}`)
+for (const line of skips) console.log(`SKIP ${line}`)
 for (const line of failures) console.error(`FAIL ${line}`)
 console.log(`\n${passes.length} checks passed, ${failures.length} failed.`)
 process.exitCode = failures.length === 0 ? 0 : 1

@@ -451,3 +451,52 @@ test('/ethos-plan reports a queued plan-mode selection', () => {
     rmSync(directory, { recursive: true, force: true })
   }
 })
+
+/**
+ * The command plane starts a turn by injecting one follow-up message that names
+ * the skill to load. `ethos-interview` is the only command whose skill differs
+ * from its name, so membership in the skill catalog is not enough: a command
+ * that loads another real skill still passes a set check. Pin the whole table.
+ */
+const COMMAND_SKILL_MAP: Record<string, string> = {
+  'ethos-plan': 'ethos-plan',
+  'ethos-autopilot': 'ethos-autopilot',
+  'ethos-ralph': 'ethos-ralph',
+  'ethos-ralplan': 'ethos-ralplan',
+  'ethos-interview': 'ethos-deep-interview',
+  'ethos-team': 'ethos-team',
+  'ethos-execute': 'ethos-execute',
+  'ethos-verify': 'ethos-verify',
+  'ethos-review': 'ethos-review',
+  'ethos-remember': 'ethos-remember',
+}
+
+test('every workflow command injects exactly the mapped skill', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+    const drift: string[] = []
+    for (const [command, expected] of Object.entries(COMMAND_SKILL_MAP)) {
+      let injected = ''
+      try {
+        harness.messages.length = 0
+        // Non-empty input keeps /ethos-autopilot, /ethos-ralph, and /ethos-ralplan
+        // from returning their usage line before any skill is injected.
+        await harness.callAsync(command, { agent: harness.agent, rawInput: 'x' })
+        injected = harness.messages[0]?.content[0]?.text ?? ''
+      } catch (error) {
+        drift.push(`${command}: handler threw ${error instanceof Error ? error.message : String(error)}`)
+        continue
+      }
+      const actual = /Load the `(\S+)` skill/.exec(injected)?.[1] ?? '(no skill invocation)'
+      try {
+        assert.equal(actual, expected, `${command} must load the ${expected} skill, got ${actual}`)
+      } catch (error) {
+        drift.push(error instanceof Error ? error.message : String(error))
+      }
+    }
+    assert.deepEqual(drift, [], `command → skill mapping drifted:\n${drift.join('\n')}`)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})

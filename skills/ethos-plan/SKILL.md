@@ -26,7 +26,7 @@ Turn an intent into a decision-complete plan. Do not implement before the user a
    - Tests and the exact verification commands.
    - Explicit assumptions; rejected alternatives and why.
 5. **Present for approval.** In plan mode, call `exit_plan_mode` with the complete markdown plan. Outside plan mode, present the plan and use `ask_user_question` with Approve / Revise.
-6. **After approval**, write the plan to `.ethos/plans/<slug>.md`, update `.ethos/state` through the next command or skill, then hand off to `ethos-execute`.
+6. **After approval**, write the plan to `.ethos/plans/<slug>.md`, leave `.ethos/state` to the next command, and hand off to `ethos-execute`.
 
 ## Rules
 

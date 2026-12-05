@@ -48,7 +48,9 @@ A row in the composed tree is not proof that anything registered: v0.1.4 and v0.
    /ethos-doctor
    ```
 
-   Expect the full counts — `PASS ethos skills: 22/22 registered` (22/22 skills), `PASS ethos commands (14): all registered` (14/14 commands), `PASS presets (6)`, and `PASS .ethos writable`. `WARN` for a missing git repository, `gh`, or `DSH_INSTALL_DIR` is expected in a bare directory.
+   Expect the full counts — `PASS ethos skills: shipped 22 / registered 22`, `PASS ethos commands (14): all registered`, `PASS presets (6)`, `PASS stale sessions: 0 older than 7d`, `PASS artifact contract: 3 files present`, and `PASS .ethos writable`. `WARN` for a missing git repository, `gh`, or `DSH_INSTALL_DIR` is expected in a bare directory.
+
+   `stale sessions` counts non-idle session files under `.ethos/state/` untouched for more than seven days; it reports them and never deletes. `artifact contract` samples the `memory.md`, `notepad.md`, and `wiki/index.md` starters before `/ethos-doctor` repairs them, so its `WARN` names what was missing instead of hiding it.
 
 `dsh --profile <name> --dump-config` is still useful to confirm the host row mounts `dist/index.js`, but it only prints the composed tree. It cannot tell you that 22 skills and 14 commands registered, so do not treat it as the pass signal.
 
@@ -59,7 +61,7 @@ A row in the composed tree is not proof that anything registered: v0.1.4 and v0.
 /ethos
 ```
 
-`/ethos-setup` creates `.ethos/` with `state/`, `plans/`, `handoffs/`, `specs/`, `verification/`, `research/`, `wiki/`, a local `.gitignore`, and `config.json`. It does not modify `AGENTS.md`; add a pointer line yourself if you want one:
+`/ethos-setup` creates `.ethos/` with `state/`, `plans/`, `handoffs/`, `specs/`, `verification/`, `research/`, `wiki/`, starter `memory.md`, `notepad.md`, and `wiki/index.md` files, a local `.gitignore`, and `config.json`. It does not modify `AGENTS.md`; add a pointer line yourself if you want one:
 
 ```markdown
 For multi-agent work, use dsh-ethos (`/ethos`).
@@ -140,7 +142,7 @@ Use the **DSH Ethos** preset for the intended role-enforced workflows. The Stand
 ### Skills are not in the catalog
 
 - `tool-skill` must be composed in the selected preset.
-- `/ethos-doctor` reports `ethos skills: 22/22` when the registry sees them.
+- `/ethos-doctor` reports `shipped 22 / registered 22` when the registry sees them.
 - A project or user skill with the same `ethos-*` name can shadow a packaged one; rename or remove it.
 
 ### `/ethos-autopilot` says a goal is already active

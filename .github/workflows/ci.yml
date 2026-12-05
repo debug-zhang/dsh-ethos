@@ -26,7 +26,7 @@ jobs:
           #
           # Skipped and todo tests are silent downgrades (a skipped test is still
           # reported as `ok`), so both must stay at zero.
-          expected=59
+          expected=60
           total=$(awk '$1=="#" && $2=="tests"{v=$3} END{print v+0}' /tmp/tap.txt)
           pass=$(awk '$1=="#" && $2=="pass"{v=$3} END{print v+0}' /tmp/tap.txt)
           fail=$(awk '$1=="#" && $2=="fail"{v=$3} END{print v+0}' /tmp/tap.txt)

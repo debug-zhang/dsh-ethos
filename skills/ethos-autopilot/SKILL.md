@@ -11,7 +11,7 @@ Run the full lifecycle: expansion, planning, execution, QA, validation, closeout
 ## Before phase 0
 
 - Call `get_goal`. If there is no goal, call `create_goal` with the objective and `max_goal_rounds: 12`. If a goal already exists, adopt it; do not create a second one.
-- Write the working state to `.ethos/state` through the command that started the mode, or update it with `write` after each phase.
+- Never hand-write `.ethos/state/*.json`: only the command that started the mode writes state. Track phase progress with `todo_write`.
 - Use `todo_write` for the phase plan once execution starts.
 
 ## Phase 0 — Expansion
@@ -50,7 +50,7 @@ Run the full lifecycle: expansion, planning, execution, QA, validation, closeout
 - Run the final `ethos-verify`; save the evidence matrix under `.ethos/verification/`.
 - Write a short handoff to `.ethos/handoffs/autopilot.md`: what shipped, evidence, rejected alternatives, remaining risks, open assumptions.
 - Call `update_goal` with `complete` only when the objective is actually achieved. If a concrete blocker persists, use `blocked` with the reason.
-- Clear `.ethos/state` mode only after the closeout is written.
+- End the mode with `/ethos-cancel` only after the closeout is written.
 
 ## Stop conditions
 

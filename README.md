@@ -220,10 +220,11 @@ ethos-* skills (22)
 ├─ research/*.md            # research notes (local)
 ├─ memory.md                # durable project memory (shareable)
 ├─ notepad.md               # working notes (local)
-└─ wiki/*.md                # reusable knowledge (shareable)
+├─ prd-baseline.json        # pre-existing failures recorded before ralph rounds (local)
+└─ wiki/index.md            # reusable knowledge (shareable)
 ```
 
-`.ethos/.gitignore` ignores `state/`, `plans/`, `handoffs/`, `verification/`, `research/`, `prd.json`, and `config.json`. Commit `specs/`, `memory.md`, and `wiki/` when you want the team to share them.
+`.ethos/.gitignore` ignores `state/`, `plans/`, `handoffs/`, `verification/`, `research/`, `notepad.md`, `prd.json`, `prd-baseline.json`, and `config.json`. Commit `specs/`, `memory.md`, and `wiki/` when you want the team to share them.
 
 Set `ETHOS_STATE_DIR` to move the artifact root outside the workspace.
 
@@ -283,7 +284,7 @@ No. Install from GitHub; the repository is the source of truth.
 
 ## Troubleshooting
 
-- **`/ethos` is unknown** — the bundle is not active in this profile. Run `/ethos-doctor`, check `dsh --profile <name> --dump-config` for `ethos-host`, then restart the profile.
+- **`/ethos` is unknown** — the bundle is not active in this profile. Run `/ethos-doctor`, and check the registration counts from `npm run check:pack` / `npm run verify:install` (`skills=22 commands=14`). A `--dump-config` row for `ethos-host` is not proof: 0.1.4 and 0.1.5 printed the row while registering nothing. Then restart the profile.
 - **The DSH Ethos preset is missing** — the patch layer did not load. Confirm the profile lists the bundle, and restart rather than only reloading the page.
 - **The follow-up turn did not start** — commands need an interactive Session; the command result says so explicitly instead of pretending success.
 - **A child preset fails to start on 0.1.2 or earlier** — upgrade to 0.1.3. Earlier releases omitted the required `tool-todo` configuration, so `ethos-plan`, `ethos-exec`, and `ethos-verify` could not be instantiated.
