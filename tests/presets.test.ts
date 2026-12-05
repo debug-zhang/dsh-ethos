@@ -52,7 +52,7 @@ test('every tool-todo block configures allowParallelInProgress', () => {
   assert.ok(blocks.length >= 4, `expected at least 4 tool-todo blocks, found ${blocks.length}`)
   for (const block of blocks) {
     assert.equal(block.hasConfig, true, `${block.file}:${block.line} has no config block`)
-    assert.match(block.value, /^(true|false)$/)
+    assert.match(block.value ?? '', /^(true|false)$/)
   }
 })
 

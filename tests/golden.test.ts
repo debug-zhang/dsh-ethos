@@ -1,0 +1,214 @@
+/**
+ * Golden assertions for user-visible and byte-level behaviour.
+ *
+ * These strings are contracts: commands, prompt context, and the `.ethos`
+ * scaffold are rendered to humans and stored on disk. A TypeScript rewrite is
+ * only behaviour-preserving if these stay identical.
+ */
+
+import assert from 'node:assert/strict'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import test from 'node:test'
+
+import { registerCommands } from '../src/lib/commands.ts'
+import { describeError } from '../src/lib/errors.ts'
+import { runDoctor } from '../src/lib/doctor.ts'
+import { registerPrompt } from '../src/lib/prompt.ts'
+import type { StateService } from '../src/lib/state.ts'
+import { createStateService } from '../src/lib/state.ts'
+import type { AgentRef, Disposer, HostContext } from '../src/types/dsh.ts'
+
+const PROTOCOL_GOLDEN = `You are running DSH Ethos, a role-and-evidence orchestration layer for DeepSeek Harness.
+
+Operating rules:
+- When a task matches an \`ethos-*\` skill, load that skill with the \`skill\` tool before acting.
+- Delegate with \`subagent\`. Choose \`agent_preset\`: ethos-explore for read-only search, ethos-plan for planning, ethos-exec for implementation, ethos-review for review, ethos-verify for tests.
+- Keep authoring and approval separate: do not review your own change in the same context; use an ethos-review or ethos-verify child.
+- Load \`ethos-roles\` when you need the OMC-style role briefs or the preset mapping.
+- Before claiming completion, collect command output with exit codes and record the evidence. A prose claim is not verification.
+- Record durable work under \`.ethos/\`: plans, handoffs, verification, memory, and wiki. Keep state and scratch artifacts local.
+- Do not leave TODO placeholders, skipped tests, or stub implementations in place of the requested work.
+- One primary loop authority per Session: goal (autopilot), ralph tool, Team board, or plain execute. Do not run competing loops.`
+
+function fakeContext(directory: string, services: Record<string, unknown> = {}): HostContext {
+  return {
+    logger: { info() {}, warn() {} },
+    commands: {
+      register: () => () => {},
+      find: () => undefined,
+    },
+    skills: {
+      register: () => () => {},
+      list: async () => [],
+    },
+    get(name: string): unknown {
+      if (name === 'workingDirectory') return { get: () => directory }
+      return services[name]
+    },
+    effect(callback: () => Disposer): Disposer {
+      return callback()
+    },
+    on() {
+      return () => {}
+    },
+  } as unknown as HostContext
+}
+
+function fakeAgent(directory: string): AgentRef {
+  return { session: { id: 'session-golden', header: { cwd: directory } } }
+}
+
+test('describeError renders every error shape the same way as before', () => {
+  assert.equal(describeError('boom'), 'boom')
+  assert.equal(describeError(new Error('boom')), 'boom')
+  assert.equal(describeError({ message: 'boom' }), 'boom')
+  assert.equal(describeError({}), '[object Object]')
+  assert.equal(describeError(null), 'null')
+  assert.equal(describeError(undefined), 'undefined')
+  assert.equal(describeError(7), '7')
+})
+
+test('prompt protocol text is byte-identical', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-golden-'))
+  try {
+    let captured = ''
+    let listener: ((payload: { agent: AgentRef }) => void) | undefined
+    const ctx = {
+      logger: { info() {}, warn() {} },
+      get(name: string): unknown {
+        if (name === 'agentPresets') return { presetForSession: () => 'ethos' }
+        if (name === 'workingDirectory') return { get: () => directory }
+        return undefined
+      },
+      on(_event: string, callback: (payload: { agent: AgentRef }) => void): Disposer {
+        listener = callback
+        return () => {}
+      },
+    } as unknown as HostContext
+    const state = createStateService(ctx)
+    registerPrompt(ctx, state)
+    assert.ok(listener !== undefined)
+
+    listener({
+      agent: {
+        session: { id: 'session-golden', header: { cwd: directory } },
+        ctx: {
+          systemPrompt: {
+            section(definition: { text: string }) {
+              captured = definition.text
+              return {}
+            },
+            context() {
+              return {}
+            },
+          },
+        },
+      },
+    })
+
+    assert.equal(captured, PROTOCOL_GOLDEN)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('describe() keeps its exact three-line rendering', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-golden-'))
+  try {
+    const state = createStateService(fakeContext(directory))
+    const agent = fakeAgent(directory)
+    state.write(agent, { mode: 'plan', phase: 'planning', task: 'ship it' })
+    const layout = state.paths(agent)
+    assert.equal(
+      state.describe(agent),
+      [
+        'DSH Ethos | mode=plan phase=planning task="ship it"',
+        'goal=none plan=off team=off',
+        `artifacts=${layout.root}/ state=${layout.statePath}`,
+      ].join('\n'),
+    )
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('/ethos status report keeps its exact layout', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-golden-'))
+  try {
+    const ctx = fakeContext(directory)
+    const state = createStateService(ctx)
+    const agent = fakeAgent(directory)
+    const definitions = new Map<string, { handler(input: unknown): unknown }>()
+    const registerCtx = {
+      ...ctx,
+      commands: {
+        register(definition: { name: string; handler(input: unknown): unknown }) {
+          definitions.set(definition.name, definition)
+          return () => {}
+        },
+        find: () => undefined,
+      },
+    } as unknown as HostContext
+    registerCommands(registerCtx, state)
+    const ethos = definitions.get('ethos')
+    assert.ok(ethos !== undefined)
+
+    const result = ethos.handler({ agent, rawInput: '' }) as { kind: string; text: string }
+    const layout = state.paths(agent)
+    assert.equal(result.kind, 'success')
+    assert.equal(result.text, [
+      'DSH Ethos — roles, gates, evidence.',
+      'Mode: idle',
+      'Goal: none | Plan: off | Team: off',
+      `Artifacts: ${layout.root}`,
+      `State: ${layout.statePath}`,
+      'Workflows: /ethos-plan, /ethos-execute, /ethos-review, /ethos-verify, /ethos-team, /ethos-autopilot, /ethos-ralph, /ethos-ralplan, /ethos-interview.',
+      'Utilities: /ethos-setup, /ethos-doctor, /ethos-remember, /ethos-cancel.',
+    ].join('\n'))
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('.ethos scaffold writes the documented gitignore and config templates', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-golden-'))
+  try {
+    const state = createStateService(fakeContext(directory))
+    const agent = fakeAgent(directory)
+    const layout = state.ensureScaffold(agent)
+
+    assert.equal(
+      readFileSync(join(layout.root, '.gitignore'), 'utf8'),
+      'state/\nplans/\nhandoffs/\nverification/\nresearch/\nprd.json\nconfig.json\n',
+    )
+    assert.match(
+      readFileSync(join(layout.root, 'config.json'), 'utf8'),
+      /^\{\n {2}"version": 1,\n {2}"createdAt": "[^"]+",\n {2}"note": "dsh-ethos project artifacts\. Commit memory\.md, wiki\/, and specs\/; keep runtime state, plans, handoffs, verification, research, and config local\."\n\}\n$/,
+    )
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('doctor rows keep the four-character status column', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-golden-'))
+  try {
+    const ctx = {
+      ...fakeContext(directory, {
+        agentPresets: { list: async () => [{ id: 'ethos' }] },
+      }),
+      skills: { register: () => () => {}, list: async () => [] },
+      commands: { register: () => () => {}, find: () => undefined },
+    } as unknown as HostContext
+    const state: StateService = createStateService(ctx)
+    const report = await runDoctor(ctx, state, fakeAgent(directory))
+    assert.ok(report.lines.length >= 5)
+    for (const line of report.lines) {
+      assert.match(line, /^(PASS|WARN|FAIL) \S/)
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})

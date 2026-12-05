@@ -5,17 +5,18 @@ import { dirname, join } from 'node:path'
 import test from 'node:test'
 
 import { createStateService } from '../src/lib/state.ts'
+import type { AgentRef, ServiceResolver } from '../src/types/dsh.ts'
 
-function fakeContext(directory, services = {}) {
+function fakeContext(directory: string, services: Record<string, unknown> = {}): ServiceResolver {
   return {
-    get(name) {
+    get(name: string): unknown {
       if (name === 'workingDirectory') return { get: () => directory }
       return services[name]
     },
-  }
+  } as unknown as ServiceResolver
 }
 
-function fakeAgent(directory, id = 'session-1') {
+function fakeAgent(directory: string, id = 'session-1'): AgentRef {
   return { session: { id, header: { cwd: directory } } }
 }
 
@@ -33,8 +34,8 @@ test('writes, reads, and clears per-session state', () => {
 
     const read = state.read(agent)
     assert.equal(read.task, 'build a thing')
-    assert.ok(read.updatedAt > 0)
-    assert.ok(read.startedAt > 0)
+    assert.ok(typeof read.updatedAt === 'number' && read.updatedAt > 0)
+    assert.ok(typeof read.startedAt === 'number' && read.startedAt > 0)
 
     state.clear(agent)
     assert.equal(state.read(agent).mode, 'idle')

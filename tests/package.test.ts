@@ -54,7 +54,7 @@ test('icon is a small SVG', () => {
 })
 
 test('locale files carry the bundle display metadata', () => {
-  const details = { en: 'docs/DETAIL.md', zh: 'docs/DETAIL.zh.md' }
+  const details: Record<string, string> = { en: 'docs/DETAIL.md', zh: 'docs/DETAIL.zh.md' }
   for (const language of ['en', 'zh']) {
     const locale = JSON.parse(readFileSync(join(ROOT, 'locale', `${language}.json`), 'utf8'))
     assert.equal(typeof locale.meta?.title, 'string')

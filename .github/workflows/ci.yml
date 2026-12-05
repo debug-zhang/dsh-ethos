@@ -18,7 +18,7 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
       - name: Unit tests
-        run: node --test tests/*.test.mjs
+        run: node --test tests/*.test.ts
       - name: Repository check
         run: node scripts/check.ts
       - name: Packed file list

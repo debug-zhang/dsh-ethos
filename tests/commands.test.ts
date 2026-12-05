@@ -6,46 +6,75 @@ import test from 'node:test'
 
 import { EXPECTED_COMMANDS, EXPECTED_PRESETS } from '../src/lib/doctor.ts'
 import { registerCommands } from '../src/lib/commands.ts'
+import type { StateService } from '../src/lib/state.ts'
 import { createStateService } from '../src/lib/state.ts'
+import type {
+  AgentRef,
+  CommandDefinition,
+  CommandInput,
+  CommandResult,
+  Disposer,
+  GoalHandle,
+  HostContext,
+  UserMessage,
+} from '../src/types/dsh.ts'
 
-function createHarness(directory) {
-  const commands = new Map()
-  const messages = []
-  let goal = null
+interface Harness {
+  ctx: HostContext
+  state: StateService
+  agent: AgentRef & { ctx?: { get(name: string): unknown } }
+  commands: Map<string, CommandDefinition>
+  messages: UserMessage[]
+  dispose: Disposer
+  services: Record<string, unknown>
+  command(name: string): CommandDefinition
+  call(name: string, input: CommandInput): CommandResult
+  callAsync(name: string, input: CommandInput): Promise<CommandResult>
+  getGoal(): GoalHandle
+  getPlan(): boolean
+  getTeam(): boolean
+}
+
+function createHarness(directory: string): Harness {
+  const commands = new Map<string, CommandDefinition>()
+  const messages: UserMessage[] = []
+  let goal: GoalHandle | null = null
   let planActive = false
   let teamActive = false
 
-  const services = {
+  const services: Record<string, unknown> = {
     workingDirectory: { get: () => directory },
     goals: {
-      get: () => goal,
-      create: (_agent, request) => {
+      get: (): GoalHandle | null => goal,
+      create: (_agent: AgentRef, request: { objective: string; maxGoalRounds: number }): GoalHandle => {
         goal = { id: 'goal-1', revision: 1, phase: 'active', roundsStarted: 0, maxGoalRounds: request.maxGoalRounds, objective: request.objective }
         return goal
       },
-      resume: () => {
+      resume: (): GoalHandle => {
+        if (goal === null) throw new Error('no goal to resume')
         goal = { ...goal, phase: 'active', revision: goal.revision + 1 }
         return goal
       },
-      clear: (_agent, ref) => {
-        goal = { ...goal, phase: 'complete', revision: ref.revision + 1 }
+      clear: (_agent: AgentRef, ref: { id: string; revision: number }) => {
+        if (goal !== null) goal = { ...goal, phase: 'complete', revision: ref.revision + 1 }
         return { id: ref.id, revision: ref.revision + 1 }
       },
-      pause: () => {
+      pause: (): GoalHandle => {
+        if (goal === null) throw new Error('no goal to pause')
         goal = { ...goal, phase: 'paused' }
         return goal
       },
     },
     planMode: {
       get: () => ({ active: planActive }),
-      set: (_agent, active) => {
+      set: (_agent: AgentRef, active: boolean): string => {
         planActive = active
         return 'committed'
       },
     },
     agentTeams: {
       isEnabled: () => teamActive,
-      setEnabled: async (_agent, active) => {
+      setEnabled: async (_agent: AgentRef, active: boolean): Promise<void> => {
         teamActive = active
       },
     },
@@ -57,11 +86,13 @@ function createHarness(directory) {
   const ctx = {
     logger: { info() {}, warn() {} },
     commands: {
-      register(definition) {
+      register(definition: CommandDefinition): Disposer {
         commands.set(definition.name, definition)
-        return () => commands.delete(definition.name)
+        return () => {
+          commands.delete(definition.name)
+        }
       },
-      find(_agent, name) {
+      find(_agent: AgentRef, name: string): CommandDefinition | undefined {
         return commands.get(name)
       },
     },
@@ -69,27 +100,60 @@ function createHarness(directory) {
       register: () => () => {},
       list: async () => Array.from({ length: 22 }, (_, index) => ({ name: `ethos-skill-${index}` })),
     },
-    get(name) {
+    get(name: string): unknown {
       return services[name]
     },
-    effect(callback) {
+    effect(callback: () => Disposer): Disposer {
       return callback()
     },
     on() {
       return () => {}
     },
-  }
+  } as unknown as HostContext
 
   const state = createStateService(ctx)
-  const agent = {
+  const agent: AgentRef & { ctx?: { get(name: string): unknown } } = {
     session: { id: 'session-test', header: { cwd: directory } },
-    followup(message) {
+    followup(message: UserMessage) {
       messages.push(message)
     },
   }
 
+  const command = (name: string): CommandDefinition => {
+    const definition = commands.get(name)
+    if (definition === undefined) throw new Error(`missing command ${name}`)
+    return definition
+  }
+
+  const call = (name: string, input: CommandInput): CommandResult => {
+    const result = command(name).handler(input)
+    if (result instanceof Promise) throw new Error(`command ${name} returned a promise`)
+    return result
+  }
+
+  const callAsync = async (name: string, input: CommandInput): Promise<CommandResult> => command(name).handler(input)
+
+  const getGoal = (): GoalHandle => {
+    if (goal === null) throw new Error('goal not armed')
+    return goal
+  }
+
   const dispose = registerCommands(ctx, state)
-  return { ctx, state, agent, commands, messages, dispose, services, getGoal: () => goal, getPlan: () => planActive, getTeam: () => teamActive }
+  return {
+    ctx,
+    state,
+    agent,
+    commands,
+    messages,
+    dispose,
+    services,
+    command,
+    call,
+    callAsync,
+    getGoal,
+    getPlan: () => planActive,
+    getTeam: () => teamActive,
+  }
 }
 
 test('registers exactly the public command surface', () => {
@@ -111,7 +175,7 @@ test('/ethos reports status without starting a turn', () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
   try {
     const harness = createHarness(directory)
-    const result = harness.commands.get('ethos').handler({ agent: harness.agent, rawInput: '' })
+    const result = harness.call('ethos', { agent: harness.agent, rawInput: '' })
     assert.equal(result.kind, 'success')
     assert.match(result.text, /DSH Ethos/)
     assert.equal(harness.messages.length, 0)
@@ -124,7 +188,7 @@ test('/ethos-plan selects plan mode and starts the skill turn', () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
   try {
     const harness = createHarness(directory)
-    const result = harness.commands.get('ethos-plan').handler({ agent: harness.agent, rawInput: 'add a cache' })
+    const result = harness.call('ethos-plan', { agent: harness.agent, rawInput: 'add a cache' })
     assert.equal(result.kind, 'success')
     assert.equal(harness.getPlan(), true)
     assert.equal(harness.messages.length, 1)
@@ -139,7 +203,7 @@ test('/ethos-plan follow-up message satisfies the DSH user-message contract', ()
   const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
   try {
     const harness = createHarness(directory)
-    harness.commands.get('ethos-plan').handler({ agent: harness.agent, rawInput: 'add a cache' })
+    harness.call('ethos-plan', { agent: harness.agent, rawInput: 'add a cache' })
     const [message] = harness.messages
     // Agent#followup and the DeepSeek adapter require an explicit user role;
     // a role-less message crashes the request serializer before any HTTP call.
@@ -156,7 +220,7 @@ test('/ethos-autopilot creates a goal and records the mode', () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
   try {
     const harness = createHarness(directory)
-    const result = harness.commands.get('ethos-autopilot').handler({ agent: harness.agent, rawInput: 'build a REST API' })
+    const result = harness.call('ethos-autopilot', { agent: harness.agent, rawInput: 'build a REST API' })
     assert.equal(result.kind, 'success')
     assert.equal(harness.getGoal().phase, 'active')
     assert.equal(harness.getGoal().objective, 'build a REST API')
@@ -174,7 +238,7 @@ test('/ethos-team enables Team mode', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
   try {
     const harness = createHarness(directory)
-    const result = await harness.commands.get('ethos-team').handler({ agent: harness.agent, rawInput: 'fix the build' })
+    const result = await harness.callAsync('ethos-team', { agent: harness.agent, rawInput: 'fix the build' })
     assert.equal(result.kind, 'success')
     assert.equal(harness.getTeam(), true)
     assert.equal(harness.messages.length, 1)
@@ -188,9 +252,9 @@ test('/ethos-cancel clears goal, plan, team, and state', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
   try {
     const harness = createHarness(directory)
-    harness.commands.get('ethos-autopilot').handler({ agent: harness.agent, rawInput: 'ship it' })
-    await harness.commands.get('ethos-team').handler({ agent: harness.agent, rawInput: 'ship it' })
-    const result = await harness.commands.get('ethos-cancel').handler({ agent: harness.agent, rawInput: '' })
+    harness.call('ethos-autopilot', { agent: harness.agent, rawInput: 'ship it' })
+    await harness.callAsync('ethos-team', { agent: harness.agent, rawInput: 'ship it' })
+    const result = await harness.callAsync('ethos-cancel', { agent: harness.agent, rawInput: '' })
     assert.equal(result.kind, 'success')
     assert.equal(harness.getGoal().phase, 'complete')
     assert.equal(harness.getPlan(), false)
@@ -205,7 +269,7 @@ test('/ethos-setup creates the artifact scaffold', () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
   try {
     const harness = createHarness(directory)
-    const result = harness.commands.get('ethos-setup').handler({ agent: harness.agent, rawInput: '' })
+    const result = harness.call('ethos-setup', { agent: harness.agent, rawInput: '' })
     assert.equal(result.kind, 'success')
     assert.match(result.text, /workspace ready/i)
   } finally {
@@ -217,7 +281,7 @@ test('/ethos-doctor returns a readable report', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
   try {
     const harness = createHarness(directory)
-    const result = await harness.commands.get('ethos-doctor').handler({ agent: harness.agent, rawInput: '' })
+    const result = await harness.callAsync('ethos-doctor', { agent: harness.agent, rawInput: '' })
     assert.equal(result.kind, 'success')
     assert.match(result.text, /DSH version/)
     assert.match(result.text, /ethos skills/)
@@ -236,7 +300,7 @@ test('resolves isolated preset services through the Agent context', () => {
       get() {
         return { active: this.active }
       },
-      set(_agent, active) {
+      set(_agent: AgentRef, active: boolean): string {
         this.active = active
         return 'committed'
       },
@@ -248,7 +312,7 @@ test('resolves isolated preset services through the Agent context', () => {
       },
     }
 
-    const result = harness.commands.get('ethos-plan').handler({ agent: harness.agent, rawInput: 'add a cache' })
+    const result = harness.call('ethos-plan', { agent: harness.agent, rawInput: 'add a cache' })
     assert.equal(result.kind, 'success')
     assert.equal(scoped.active, true)
   } finally {
@@ -278,7 +342,7 @@ test('command surface keeps its exact names, descriptions, and input hints', () 
   const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
   try {
     const harness = createHarness(directory)
-    const surface = {}
+    const surface: Record<string, { description: string; hint: string | null }> = {}
     for (const [name, definition] of harness.commands) {
       surface[name] = {
         description: definition.description,
@@ -295,21 +359,21 @@ test('workflow commands inject the canonical skill invocation text', () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
   try {
     const harness = createHarness(directory)
-    harness.commands.get('ethos-plan').handler({ agent: harness.agent, rawInput: 'add a cache' })
+    harness.call('ethos-plan', { agent: harness.agent, rawInput: 'add a cache' })
     assert.equal(
       harness.messages[0].content[0].text,
       'DSH Ethos command /ethos-plan.\n\nLoad the `ethos-plan` skill with the `skill` tool now and follow it exactly.\n\nTask:\nadd a cache\n\nPlan mode is on. Do not edit files until the user approves the plan.',
     )
 
     harness.messages.length = 0
-    harness.commands.get('ethos-ralplan').handler({ agent: harness.agent, rawInput: 'x' })
+    harness.call('ethos-ralplan', { agent: harness.agent, rawInput: 'x' })
     assert.equal(
       harness.messages[0].content[0].text,
       'DSH Ethos command /ethos-ralplan.\n\nLoad the `ethos-ralplan` skill with the `skill` tool now and follow it exactly.\n\nTask:\nx',
     )
 
     harness.messages.length = 0
-    harness.commands.get('ethos-review').handler({ agent: harness.agent, rawInput: '' })
+    harness.call('ethos-review', { agent: harness.agent, rawInput: '' })
     assert.equal(
       harness.messages[0].content[0].text,
       'DSH Ethos command /ethos-review.\n\nLoad the `ethos-review` skill with the `skill` tool now and follow it exactly.\n\nNo task text was provided. Ask the user for the target, then continue.',
@@ -329,7 +393,7 @@ test('goal, plan-mode, and team failures surface the original error text', async
         throw new Error('boom')
       },
     }
-    harness.commands.get('ethos-autopilot').handler({ agent: harness.agent, rawInput: 'ship it' })
+    harness.call('ethos-autopilot', { agent: harness.agent, rawInput: 'ship it' })
     assert.match(harness.messages[0].content[0].text, /goal not armed: boom/)
     assert.equal(harness.state.read(harness.agent).goalId, null)
 
@@ -339,7 +403,7 @@ test('goal, plan-mode, and team failures surface the original error text', async
         throw new Error('nope')
       },
     }
-    harness.commands.get('ethos-plan').handler({ agent: harness.agent, rawInput: 'x' })
+    harness.call('ethos-plan', { agent: harness.agent, rawInput: 'x' })
     assert.match(harness.messages[0].content[0].text, /Plan mode could not be selected: nope/)
 
     harness.services.agentTeams = {
@@ -347,12 +411,12 @@ test('goal, plan-mode, and team failures surface the original error text', async
         throw new Error('denied')
       },
     }
-    const team = await harness.commands.get('ethos-team').handler({ agent: harness.agent, rawInput: 'x' })
+    const team = await harness.callAsync('ethos-team', { agent: harness.agent, rawInput: 'x' })
     assert.equal(team.kind, 'error')
     assert.equal(team.text, 'cannot enable Team mode: denied')
 
     harness.services.agentTeams = undefined
-    const missing = await harness.commands.get('ethos-team').handler({ agent: harness.agent, rawInput: 'x' })
+    const missing = await harness.callAsync('ethos-team', { agent: harness.agent, rawInput: 'x' })
     assert.equal(missing.text, 'Team service is unavailable in this profile.')
   } finally {
     rmSync(directory, { recursive: true, force: true })
@@ -364,7 +428,7 @@ test('a follow-up failure reports the error instead of claiming work started', (
   try {
     const harness = createHarness(directory)
     const bareAgent = { session: { id: 'session-bare', header: { cwd: directory } } }
-    const result = harness.commands.get('ethos-ralplan').handler({ agent: bareAgent, rawInput: 'x' })
+    const result = harness.call('ethos-ralplan', { agent: bareAgent, rawInput: 'x' })
     assert.equal(result.kind, 'error')
     assert.match(result.text, /follow-up turn could not start/)
     assert.match(result.text, /does not expose followup\(\)/)
