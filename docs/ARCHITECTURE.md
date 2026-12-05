@@ -24,7 +24,7 @@ Later layers win per row; a patch replaces a row's entire `config`. The profile'
 ```text
 dsh-ethos/
 ├─ package.json          # dsh.bundle.patch array, engines.dsh/node, no runtime dependencies
-├─ cordis.patch.yml      # host row (name: dsh-ethos)
+├─ cordis.patch.yml      # host row (name: './dist/index.js')
 ├─ src/                  # hand-written TypeScript (not shipped)
 │  ├─ index.ts           # Cordis apply()
 │  ├─ lib/

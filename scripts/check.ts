@@ -162,6 +162,51 @@ for (const surface of documentationSurfaces) {
   }
 }
 
+// --- version and documentation consistency --------------------------------
+
+/**
+ * Every `#vX.Y.Z` install pin in a shipped README must name the version this
+ * checkout declares. `CHANGELOG.md` and `.github/release-notes/**` are exempt on
+ * purpose: keeping older version numbers alive is their whole job.
+ */
+const pkgVersion = manifest.version ?? ''
+for (const surface of ['README.md', 'README.zh.md']) {
+  const pins = [...readFileSync(join(ROOT, surface), 'utf8').matchAll(/#v(\d+\.\d+\.\d+)/g)].map(match => match[1])
+  check(
+    pins.length > 0 && pins.every(pin => pin === pkgVersion),
+    'README version pin matches package.json',
+    pins.length === 0 ? `${surface}: no #vX.Y.Z pin found` : `${surface}: ${pins.join(', ')} (package.json: ${pkgVersion})`,
+  )
+}
+
+/**
+ * Every `## [x.y.z]` section needs a link definition, and `[Unreleased]` must
+ * diff from the newest section: a stale base silently hides releases.
+ */
+const changelogSections = [...changelog.matchAll(/^## \[(\d+\.\d+\.\d+)\]/gm)].map(match => match[1])
+const changelogDefinitions = new Set([...changelog.matchAll(/^\[(\d+\.\d+\.\d+)\]:/gm)].map(match => match[1]))
+for (const section of changelogSections) {
+  check(changelogDefinitions.has(section), 'CHANGELOG link definition', `CHANGELOG.md: [${section}]:`)
+}
+const newestSection = changelogSections[0] ?? ''
+const unreleasedTarget = /^\[Unreleased\]:\s*(\S+)/m.exec(changelog)?.[1] ?? ''
+check(
+  newestSection !== '' && unreleasedTarget.endsWith(`v${newestSection}...HEAD`),
+  'CHANGELOG Unreleased compares from the newest release',
+  `CHANGELOG.md: ${unreleasedTarget === '' ? 'no [Unreleased] link' : `[Unreleased] -> ${unreleasedTarget}`} (newest section: ${newestSection})`,
+)
+
+/**
+ * `docs/ARCHITECTURE.md` documents the host row's `name`; reading it out of the
+ * patch file keeps the comment from describing a row that no longer exists.
+ */
+const hostName = /- id: ethos-host\s*\n\s+name: '([^']+)'/.exec(readFileSync(join(ROOT, 'cordis.patch.yml'), 'utf8'))?.[1] ?? ''
+check(
+  hostName !== '' && readFileSync(join(ROOT, 'docs/ARCHITECTURE.md'), 'utf8').includes(hostName),
+  'ARCHITECTURE documents the host row name',
+  hostName === '' ? 'cordis.patch.yml: no ethos-host name' : `cordis.patch.yml names ${hostName}`,
+)
+
 // --- TypeScript 100% invariants -------------------------------------------
 
 /** Walk the working tree; generated, vendored, and artifact roots are skipped. */
