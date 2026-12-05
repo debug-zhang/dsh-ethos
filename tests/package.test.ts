@@ -75,8 +75,11 @@ test('cordis patch inserts the host plugin at a path the loader can open', () =>
   // has not shipped since the TypeScript layout moved the entry into `dist/`.
   // The row must name a file beside the patch instead; assert both the exact
   // specifier and that the file it points at exists, so a future layout change
-  // fails here rather than as a dead row in someone's profile.
-  const row = patch.match(/name: '([^']+)'/)?.[1] ?? ''
+  // fails here rather than as a dead row in someone's profile. Single quotes,
+  // double quotes, and an unquoted scalar are all legal YAML: the binding is
+  // the contract, not the quoting style.
+  const hostRow = /- id: ethos-host\s*\n\s+name: (?:'([^']+)'|"([^"]+)"|([^\s#]+))/.exec(patch)
+  const row = hostRow?.[1] ?? hostRow?.[2] ?? hostRow?.[3] ?? ''
   assert.equal(row, './dist/index.js')
   assert.equal(existsSync(join(ROOT, row)), true)
 })

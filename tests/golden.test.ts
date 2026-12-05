@@ -224,7 +224,9 @@ test('doctor rows keep the four-character status column', async () => {
     }, null, 2)}\n`, 'utf8')
 
     const report = await runDoctor(ctx, state, agent)
-    assert.ok(report.lines.length >= 5)
+    // One line per diagnostic row. Pinned exactly so a silently dropped or
+    // duplicated row is visible; update this number when a row is added.
+    assert.equal(report.lines.length, 9)
     for (const line of report.lines) {
       assert.match(line, /^(PASS|WARN|FAIL) \S/)
     }
@@ -236,6 +238,57 @@ test('doctor rows keep the four-character status column', async () => {
     assert.match(text, /^WARN stale sessions: 1 older than 7d$/m)
     assert.match(text, /^WARN artifact contract: missing memory\.md, notepad\.md, wiki\/index\.md$/m)
     assert.equal(existsSync(stalePath), true, 'doctor must not delete stale state')
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('doctor fails the skills row and names a skill directory with broken frontmatter', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-golden-'))
+  // A temporary skills root: loading it must not depend on, or pollute, the
+  // packaged skills/ directory. The loader already accepts an explicit root.
+  const skillsRoot = join(directory, 'skills')
+  try {
+    const validDirectory = join(skillsRoot, 'ethos-valid')
+    mkdirSync(validDirectory, { recursive: true })
+    writeFileSync(
+      join(validDirectory, 'SKILL.md'),
+      '---\nname: ethos-valid\ndescription: A valid skill kept beside the broken one.\n---\n\n# Valid\n\nThis body is non-empty, so the loader keeps this definition.\n',
+      'utf8',
+    )
+    const brokenDirectory = join(skillsRoot, 'ethos-broken')
+    mkdirSync(brokenDirectory, { recursive: true })
+    // No description: the loader skips this skill, and must say so instead of
+    // shrinking the expected skill set that the registry is reconciled against.
+    writeFileSync(
+      join(brokenDirectory, 'SKILL.md'),
+      '---\nname: ethos-broken\n---\n\n# Broken\n\nNo description, so this skill is invalid.\n',
+      'utf8',
+    )
+
+    const loaded = loadSkillDefinitions(skillsRoot)
+    assert.deepEqual(loaded.definitions.map(definition => definition.name), ['ethos-valid'])
+    assert.equal(loaded.invalid.length, 1)
+    assert.match(loaded.invalid[0], /^ethos-broken: /)
+
+    const ctx = {
+      ...fakeContext(directory, {
+        agentPresets: { list: async () => [{ id: 'ethos' }] },
+      }),
+      skills: {
+        register: () => () => {},
+        // Mirror a healthy install of the surviving definition: the registry
+        // matches it exactly, so name-set reconciliation alone would print
+        // `PASS ethos skills: shipped 1, all registered`.
+        list: async () => loaded.definitions.map(definition => ({ name: definition.name })),
+      },
+      commands: { register: () => () => {}, find: () => undefined },
+    } as unknown as HostContext
+    const state = createStateService(ctx)
+    const report = await runDoctor(ctx, state, fakeAgent(directory), skillsRoot)
+    const text = report.lines.join('\n')
+    assert.match(text, /^FAIL ethos skills: invalid ethos-broken: empty description$/m)
+    assert.equal(report.ok, false)
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }

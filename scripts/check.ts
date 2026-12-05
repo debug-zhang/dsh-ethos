@@ -86,8 +86,9 @@ const icon = join(ROOT, 'icon.svg')
 check(statSync(icon).size <= 256 * 1024, 'icon size', `${statSync(icon).size} bytes`)
 check(readFileSync(icon, 'utf8').startsWith('<svg'), 'icon is SVG')
 
-const { definitions, error } = loadSkillDefinitions()
+const { definitions, invalid, error } = loadSkillDefinitions()
 check(error === undefined, 'skills directory readable')
+check(invalid.length === 0, 'no invalid skill directories', invalid.join('; '))
 check(definitions.length === 22, 'skill count', String(definitions.length))
 
 const names = new Set<string>()
@@ -280,14 +281,22 @@ check(
  * name. A bare-name target is vacuous: `dsh-ethos` is the package name and
  * appears all over the docs, so the dead 0.1.4/0.1.5 row `name: dsh-ethos`
  * would still pass while `check:pack` fails. The assertion target is the
- * quoted binding `name: '<row>'`, which only a real entry path produces.
+ * binding value, accepted in any YAML-legal quoting style, which only a real
+ * entry path produces.
  */
-const hostRowName = /- id: ethos-host\s*\n\s+name: '([^']+)'/.exec(readFileSync(join(ROOT, 'cordis.patch.yml'), 'utf8'))?.[1] ?? ''
-const hostBinding = hostRowName === '' ? '' : `name: '${hostRowName}'`
+const HOST_ROW_NAME = /- id: ethos-host\s*\n\s+name: (?:'([^']+)'|"([^"]+)"|([^\s#]+))/
+const hostRowMatch = HOST_ROW_NAME.exec(readFileSync(join(ROOT, 'cordis.patch.yml'), 'utf8'))
+const hostRowName = hostRowMatch?.[1] ?? hostRowMatch?.[2] ?? hostRowMatch?.[3] ?? ''
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const documentedBinding = hostRowName === ''
+  ? null
+  : new RegExp(`name:\\s*(?:'${escapeRegExp(hostRowName)}'|"${escapeRegExp(hostRowName)}"|${escapeRegExp(hostRowName)})(?![A-Za-z0-9_./-])`)
 check(
-  hostBinding !== '' && readFileSync(join(ROOT, 'docs/ARCHITECTURE.md'), 'utf8').includes(hostBinding),
+  hostRowName.startsWith('./')
+    && documentedBinding !== null
+    && documentedBinding.test(readFileSync(join(ROOT, 'docs/ARCHITECTURE.md'), 'utf8')),
   'ARCHITECTURE documents the host row binding',
-  hostBinding === '' ? 'cordis.patch.yml: no ethos-host name' : `cordis.patch.yml declares ${hostBinding}`,
+  hostRowName === '' ? 'cordis.patch.yml: no ethos-host name' : `cordis.patch.yml declares name: ${hostRowName}`,
 )
 
 // --- TypeScript 100% invariants -------------------------------------------
@@ -359,10 +368,18 @@ if (gitGap !== undefined) {
   skips.push(`dist is not gitignored: ${gitGap}`)
 } else {
   const distCheck = spawnSync('git', ['check-ignore', '-v', 'dist/index.js'], { cwd: ROOT, encoding: 'utf8' })
+  // `git check-ignore` has exactly two observable answers: exit 0 (ignored) and
+  // exit 1 (not ignored). Anything else, including 128 for a fatal git error,
+  // means the question could not be answered, so it is a skip, never a pass.
   if (distCheck.error !== undefined) {
     skips.push(`dist is not gitignored: git unavailable (${distCheck.error.message})`)
+  } else if (distCheck.status === 0) {
+    check(false, 'dist is not gitignored', distCheck.stdout.trim() || 'ignored')
+  } else if (distCheck.status === 1) {
+    check(true, 'dist is not gitignored', 'not ignored')
   } else {
-    check(distCheck.status !== 0, 'dist is not gitignored', distCheck.stdout.trim() || 'not ignored')
+    const outcome = distCheck.status === null ? `signal ${String(distCheck.signal)}` : `exit ${String(distCheck.status)}`
+    skips.push(`dist is not gitignored: git check-ignore gave no answer (${outcome})`)
   }
 }
 

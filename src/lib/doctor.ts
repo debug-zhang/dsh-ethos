@@ -89,7 +89,12 @@ export interface DoctorReport {
   ok: boolean
 }
 
-export async function runDoctor(ctx: HostContext, state: StateService, agent: AgentRef): Promise<DoctorReport> {
+export async function runDoctor(
+  ctx: HostContext,
+  state: StateService,
+  agent: AgentRef,
+  skillsRoot?: string,
+): Promise<DoctorReport> {
   const lines: string[] = []
   const add = (status: string, label: string, detail = ''): void => {
     lines.push(`${status.padEnd(4)} ${label}${detail === '' ? '' : `: ${detail}`}`)
@@ -126,17 +131,24 @@ export async function runDoctor(ctx: HostContext, state: StateService, agent: Ag
     const registered = new Set(
       skills.filter(skill => skill.name.startsWith('ethos-')).map(skill => skill.name),
     )
-    const shipped = loadSkillDefinitions()
+    const shipped = loadSkillDefinitions(skillsRoot)
     if (shipped.error !== undefined) {
       add('FAIL', 'ethos skills', describeError(shipped.error))
     } else {
       // Reconcile by name, not by count: one skipped malformed skill plus one
       // extra project skill would keep a count check green while a workflow is
-      // actually missing from the registry.
+      // actually missing from the registry. A skipped skill must also fail the
+      // row outright: otherwise the skipped definition shrinks the expected set
+      // and the remaining registry compares equal to it.
       const shippedNames = shipped.definitions.map(definition => definition.name)
       const missing = shippedNames.filter(name => !registered.has(name))
       const extra = [...registered].filter(name => !shippedNames.includes(name)).sort()
-      if (shippedNames.length === 0) {
+      if (shipped.invalid.length > 0) {
+        const details = [`invalid ${shipped.invalid.join('; ')}`]
+        if (missing.length > 0) details.push(`missing ${missing.join(', ')}`)
+        if (extra.length > 0) details.push(`unexpected ${extra.join(', ')}`)
+        add('FAIL', 'ethos skills', details.join('; '))
+      } else if (shippedNames.length === 0) {
         add('FAIL', 'ethos skills', 'no skill definitions found')
       } else if (missing.length === 0 && extra.length === 0) {
         add('PASS', 'ethos skills', `shipped ${shippedNames.length}, all registered`)

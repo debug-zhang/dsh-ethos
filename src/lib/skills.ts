@@ -19,17 +19,25 @@ const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 /** Result of scanning the packaged skills directory. */
 export interface LoadedSkills {
   definitions: SkillRegistration[]
+  /**
+   * Skill directories that were scanned and skipped, each as
+   * `<directory>: <reason>`. Additive on purpose: a caller that treats
+   * `definitions` as the expected set (doctor, check) must be able to see that
+   * the set shrank, not mistake a skipped skill for a smaller contract.
+   */
+  invalid: string[]
   error?: unknown
 }
 
 /** Read and validate every skills/<name>/SKILL.md in this package. */
 export function loadSkillDefinitions(root: string = SKILLS_ROOT): LoadedSkills {
   const definitions: SkillRegistration[] = []
+  const invalid: string[] = []
   let entries
   try {
     entries = readdirSync(root, { withFileTypes: true })
   } catch (error) {
-    return { definitions, error }
+    return { definitions, invalid, error }
   }
 
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
@@ -39,12 +47,24 @@ export function loadSkillDefinitions(root: string = SKILLS_ROOT): LoadedSkills {
     try {
       text = readFileSync(join(directory, 'SKILL.md'), 'utf8')
     } catch {
+      invalid.push(`${entry.name}: cannot read SKILL.md`)
       continue
     }
     const { meta, body } = parseSkillDocument(text)
     const name = String(meta.name ?? entry.name).trim()
     const description = String(meta.description ?? '').trim()
-    if (!SKILL_NAME.test(name) || description === '' || body === '') continue
+    if (!SKILL_NAME.test(name)) {
+      invalid.push(`${entry.name}: invalid skill name ${JSON.stringify(name)}`)
+      continue
+    }
+    if (description === '') {
+      invalid.push(`${entry.name}: empty description`)
+      continue
+    }
+    if (body === '') {
+      invalid.push(`${entry.name}: empty body`)
+      continue
+    }
 
     const definition: SkillRegistration = {
       name,
@@ -59,7 +79,7 @@ export function loadSkillDefinitions(root: string = SKILLS_ROOT): LoadedSkills {
     definitions.push(definition)
   }
 
-  return { definitions }
+  return { definitions, invalid }
 }
 
 /** Register every packaged skill; return one disposer for the whole set. */

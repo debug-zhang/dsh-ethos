@@ -14,12 +14,13 @@ const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** Read and validate every skills/<name>/SKILL.md in this package. */
 export function loadSkillDefinitions(root = SKILLS_ROOT) {
     const definitions = [];
+    const invalid = [];
     let entries;
     try {
         entries = readdirSync(root, { withFileTypes: true });
     }
     catch (error) {
-        return { definitions, error };
+        return { definitions, invalid, error };
     }
     for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
         if (!entry.isDirectory())
@@ -30,13 +31,24 @@ export function loadSkillDefinitions(root = SKILLS_ROOT) {
             text = readFileSync(join(directory, 'SKILL.md'), 'utf8');
         }
         catch {
+            invalid.push(`${entry.name}: cannot read SKILL.md`);
             continue;
         }
         const { meta, body } = parseSkillDocument(text);
         const name = String(meta.name ?? entry.name).trim();
         const description = String(meta.description ?? '').trim();
-        if (!SKILL_NAME.test(name) || description === '' || body === '')
+        if (!SKILL_NAME.test(name)) {
+            invalid.push(`${entry.name}: invalid skill name ${JSON.stringify(name)}`);
             continue;
+        }
+        if (description === '') {
+            invalid.push(`${entry.name}: empty description`);
+            continue;
+        }
+        if (body === '') {
+            invalid.push(`${entry.name}: empty body`);
+            continue;
+        }
         const definition = {
             name,
             description,
@@ -49,7 +61,7 @@ export function loadSkillDefinitions(root = SKILLS_ROOT) {
         }
         definitions.push(definition);
     }
-    return { definitions };
+    return { definitions, invalid };
 }
 /** Register every packaged skill; return one disposer for the whole set. */
 export function registerSkills(ctx, root = SKILLS_ROOT) {

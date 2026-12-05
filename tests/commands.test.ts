@@ -527,6 +527,16 @@ test('every workflow command injects exactly the mapped skill', async () => {
       }
     }
     assert.deepEqual(drift, [], `command → skill mapping drifted:\n${drift.join('\n')}`)
+
+    // The loop above compares the injected text with this table only. Renaming
+    // the command's skill and the table entry together would stay green even
+    // when no shipped skill has that name, so cross-check the table against the
+    // packaged catalog.
+    const shipped = new Set(loadSkillDefinitions().definitions.map(definition => definition.name))
+    const unknown = [...new Set(Object.values(COMMAND_SKILL_MAP))]
+      .filter(name => !shipped.has(name))
+      .sort()
+    assert.deepEqual(unknown, [], `COMMAND_SKILL_MAP names skills that are not shipped: ${unknown.join(', ')}`)
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }

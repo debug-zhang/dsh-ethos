@@ -133,9 +133,12 @@ try {
 
   // 1. The host row must name a file beside cordis.patch.yml. A bare package
   //    name makes DSH look for `<package>/index.js`, which this package never
-  //    ships, so the row would die silently on a real profile install.
-  const hostName = /- id: ethos-host\s*\n\s+name: '([^']+)'/.exec(readFileSync(join(target, 'cordis.patch.yml'), 'utf8'))?.[1] ?? ''
-  if (hostName === '') fail('cordis.patch.yml has no ethos-host row with a quoted name')
+  //    ships, so the row would die silently on a real profile install. Single
+  //    quotes, double quotes, and a plain scalar are all the same YAML binding.
+  const hostRow = /- id: ethos-host\s*\n\s+name: (?:'([^']+)'|"([^"]+)"|([^\s#]+))/
+    .exec(readFileSync(join(target, 'cordis.patch.yml'), 'utf8'))
+  const hostName = hostRow?.[1] ?? hostRow?.[2] ?? hostRow?.[3] ?? ''
+  if (hostName === '') fail('cordis.patch.yml has no ethos-host row with a name')
   else if (!hostName.startsWith('./')) fail(`ethos-host name ${JSON.stringify(hostName)} is not a relative path: DSH resolves a bare name as <package>/index.js, and this package does not ship that file`)
   else if (!existsSync(join(target, hostName))) fail(`ethos-host name ${hostName} does not exist in the tarball`)
 
