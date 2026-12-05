@@ -37,12 +37,14 @@ check(manifest.engines?.dsh === '>=0.2.2-rc.5 <0.3.0', 'engines.dsh', manifest.e
 check(manifest.dependencies === undefined, 'no runtime dependencies')
 check(manifest.peerDependencies === undefined, 'no peer dependencies')
 check(manifest.bin === undefined, 'no standalone CLI')
-check(manifest.scripts?.prepare === undefined, 'no prepare script')
-check(manifest.scripts?.build === undefined, 'no build script')
+for (const hook of ['prepare', 'prepublish', 'prepack', 'preinstall', 'install', 'postinstall']) {
+  check(manifest.scripts?.[hook] === undefined, 'no install-time lifecycle hook', hook)
+}
+check(typeof manifest.scripts?.build === 'string' && manifest.scripts.build.includes('tsc'), 'build script compiles TypeScript', manifest.scripts?.build ?? '')
 check(Array.isArray(manifest.dsh?.bundle?.patch) && manifest.dsh.bundle.patch.length === 3, 'bundle patch array')
 
 for (const path of [
-  'index.js',
+  'dist/index.js',
   'cordis.patch.yml',
   'presets/ethos.patch.yml',
   'presets/agents.patch.yml',

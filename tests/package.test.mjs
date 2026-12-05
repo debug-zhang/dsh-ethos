@@ -7,7 +7,7 @@ import test from 'node:test'
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const manifest = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
 
-test('manifest describes a build-free DSH bundle', () => {
+test('manifest describes a prebuilt DSH bundle', () => {
   assert.equal(manifest.name, 'dsh-ethos')
   assert.equal(manifest.type, 'module')
   assert.equal(manifest.private, false)
@@ -15,8 +15,11 @@ test('manifest describes a build-free DSH bundle', () => {
   assert.equal(manifest.dependencies, undefined)
   assert.equal(manifest.peerDependencies, undefined)
   assert.equal(manifest.bin, undefined)
-  assert.equal(manifest.scripts?.prepare, undefined)
-  assert.equal(manifest.scripts?.build, undefined)
+  for (const hook of ['prepare', 'prepublish', 'prepack', 'preinstall', 'install', 'postinstall']) {
+    assert.equal(manifest.scripts?.[hook], undefined, `unexpected ${hook} hook`)
+  }
+  assert.equal(typeof manifest.scripts?.build, 'string')
+  assert.match(manifest.scripts.build, /tsc/)
   assert.deepEqual(manifest.dsh?.bundle?.patch, [
     './cordis.patch.yml',
     './presets/ethos.patch.yml',
@@ -26,7 +29,7 @@ test('manifest describes a build-free DSH bundle', () => {
 
 test('manifest files exist', () => {
   for (const path of [
-    'index.js',
+    'dist/index.js',
     'cordis.patch.yml',
     'presets/ethos.patch.yml',
     'presets/agents.patch.yml',

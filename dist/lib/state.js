@@ -1,0 +1,241 @@
+/**
+ * Per-session DSH Ethos state.
+ *
+ * `.ethos/` is a project artifact directory, not a second session log:
+ * goals, plan mode, and Team mode stay owned by DSH; this service only records
+ * the Ethos mode/phase/task that the human commands and the prompt context
+ * need, plus the artifact paths that skills read and write.
+ */
+import { accessSync, constants, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync, } from 'node:fs';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { resolveService } from "./services.js";
+const STATE_VERSION = 1;
+const SAFE_SESSION = /[^A-Za-z0-9_-]/g;
+/**
+ * Directories `/ethos-setup` guarantees under the artifact root.
+ *
+ * Exported so tests, `/ethos-doctor`, and the repository check share one list
+ * instead of re-declaring it in prose that drifts.
+ */
+export const SCAFFOLD_DIRECTORIES = Object.freeze([
+    'state',
+    'plans',
+    'handoffs',
+    'specs',
+    'verification',
+    'research',
+    'wiki',
+]);
+function safeSessionId(agent) {
+    const raw = String(agent?.session?.id ?? 'unknown');
+    return raw.replace(SAFE_SESSION, '_') || 'unknown';
+}
+function workspaceRoot(ctx, agent) {
+    try {
+        const workingDirectory = ctx.get('workingDirectory');
+        if (workingDirectory !== undefined) {
+            const directory = workingDirectory.get(agent.session);
+            if (typeof directory === 'string' && directory !== '')
+                return directory;
+        }
+    }
+    catch {
+        // Fall through to the session header; a missing service is not fatal.
+    }
+    const cwd = agent?.session?.header?.cwd;
+    return typeof cwd === 'string' && cwd !== '' ? cwd : process.cwd();
+}
+function truncate(text, limit = 120) {
+    const value = String(text ?? '');
+    return value.length <= limit ? value : `${value.slice(0, limit - 1)}…`;
+}
+export function createStateService(ctx, config = {}) {
+    const configuredRoot = typeof config.root === 'string' && config.root !== '' ? config.root : undefined;
+    function paths(agent) {
+        const workspace = workspaceRoot(ctx, agent);
+        const override = process.env.ETHOS_STATE_DIR ?? configuredRoot;
+        const root = override === undefined
+            ? join(workspace, '.ethos')
+            : isAbsolute(override)
+                ? override
+                : resolve(workspace, override);
+        const sessionId = safeSessionId(agent);
+        return {
+            workspace,
+            root,
+            stateDirectory: join(root, 'state'),
+            statePath: join(root, 'state', `${sessionId}.json`),
+            sessionId,
+        };
+    }
+    function defaults(agent) {
+        return {
+            version: STATE_VERSION,
+            sessionId: safeSessionId(agent),
+            mode: 'idle',
+            phase: null,
+            task: null,
+            goalId: null,
+            startedAt: null,
+            updatedAt: null,
+            notes: [],
+        };
+    }
+    function read(agent) {
+        const { statePath } = paths(agent);
+        try {
+            const parsed = JSON.parse(readFileSync(statePath, 'utf8'));
+            if (parsed !== null && typeof parsed === 'object' && parsed.version === STATE_VERSION) {
+                return { ...defaults(agent), ...parsed };
+            }
+        }
+        catch {
+            // Missing or malformed state is treated as idle; the next write repairs it.
+        }
+        return defaults(agent);
+    }
+    function write(agent, patch = {}) {
+        const current = read(agent);
+        const now = Date.now();
+        const next = {
+            ...current,
+            ...patch,
+            version: STATE_VERSION,
+            sessionId: safeSessionId(agent),
+            updatedAt: now,
+        };
+        if (next.startedAt === null && next.mode !== 'idle')
+            next.startedAt = now;
+        if (next.mode === 'idle') {
+            next.phase = null;
+            next.task = null;
+            next.goalId = null;
+            next.startedAt = null;
+        }
+        const { statePath } = paths(agent);
+        mkdirSync(dirname(statePath), { recursive: true });
+        const temporary = `${statePath}.${process.pid}.tmp`;
+        writeFileSync(temporary, `${JSON.stringify(next, null, 2)}\n`, 'utf8');
+        renameSync(temporary, statePath);
+        return next;
+    }
+    function clear(agent) {
+        const { statePath } = paths(agent);
+        try {
+            unlinkSync(statePath);
+        }
+        catch {
+            // Already clear.
+        }
+        return defaults(agent);
+    }
+    function ensureScaffold(agent) {
+        const layout = paths(agent);
+        const created = [];
+        for (const directory of [
+            layout.root,
+            ...SCAFFOLD_DIRECTORIES.map(name => join(layout.root, name)),
+        ]) {
+            if (!existsSync(directory)) {
+                mkdirSync(directory, { recursive: true });
+                created.push(directory);
+            }
+        }
+        const ignorePath = join(layout.root, '.gitignore');
+        if (!existsSync(ignorePath)) {
+            writeFileSync(ignorePath, [
+                'state/',
+                'plans/',
+                'handoffs/',
+                'verification/',
+                'research/',
+                'prd.json',
+                'config.json',
+                '',
+            ].join('\n'), 'utf8');
+            created.push(ignorePath);
+        }
+        const configPath = join(layout.root, 'config.json');
+        if (!existsSync(configPath)) {
+            writeFileSync(configPath, `${JSON.stringify({
+                version: STATE_VERSION,
+                createdAt: new Date().toISOString(),
+                note: 'dsh-ethos project artifacts. Commit memory.md, wiki/, and specs/; keep runtime state, plans, handoffs, verification, research, and config local.',
+            }, null, 2)}\n`, 'utf8');
+            created.push(configPath);
+        }
+        accessSync(layout.root, constants.W_OK);
+        return { ...layout, created };
+    }
+    function goalOf(agent) {
+        try {
+            return resolveService(ctx, agent, 'goals')?.get(agent);
+        }
+        catch {
+            return undefined;
+        }
+    }
+    function planOf(agent) {
+        try {
+            return resolveService(ctx, agent, 'planMode')?.get(agent);
+        }
+        catch {
+            return undefined;
+        }
+    }
+    function teamOf(agent) {
+        try {
+            return resolveService(ctx, agent, 'agentTeams')?.isEnabled(agent);
+        }
+        catch {
+            return undefined;
+        }
+    }
+    function status(agent) {
+        const state = read(agent);
+        const goal = goalOf(agent);
+        const plan = planOf(agent);
+        const team = teamOf(agent);
+        const layout = paths(agent);
+        return {
+            ...state,
+            goal: goal === undefined || goal === null ? null : {
+                id: goal.id,
+                phase: goal.phase,
+                roundsStarted: goal.roundsStarted,
+                maxGoalRounds: goal.maxGoalRounds,
+                objective: truncate(goal.objective, 160),
+            },
+            planActive: plan?.active === true,
+            teamActive: team === true,
+            workspace: layout.workspace,
+            root: layout.root,
+            statePath: layout.statePath,
+        };
+    }
+    function describe(agent) {
+        const current = status(agent);
+        const goal = current.goal === null
+            ? 'none'
+            : `${current.goal.phase} ${current.goal.roundsStarted}/${current.goal.maxGoalRounds}`;
+        const task = current.task === null ? '' : ` task="${truncate(current.task, 100)}"`;
+        return [
+            `DSH Ethos | mode=${current.mode}${current.phase === null ? '' : ` phase=${current.phase}`}${task}`,
+            `goal=${goal} plan=${current.planActive ? 'on' : 'off'} team=${current.teamActive ? 'on' : 'off'}`,
+            `artifacts=${current.root}/ state=${current.statePath}`,
+        ].join('\n');
+    }
+    return {
+        paths,
+        read,
+        write,
+        clear,
+        ensureScaffold,
+        describe,
+        status,
+        goalOf,
+        planOf,
+        teamOf,
+        defaults,
+    };
+}

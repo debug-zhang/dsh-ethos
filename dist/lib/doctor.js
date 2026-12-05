@@ -1,0 +1,98 @@
+/**
+ * `/ethos-doctor`: a small, honest health check.
+ *
+ * It reports what it can observe from the live services and the filesystem.
+ * A missing optional capability is a WARN, not a failure; a missing preset or
+ * skill registration is a FAIL because the bundle would be half-installed.
+ */
+import { accessSync, constants, existsSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
+import { describeError } from "./errors.js";
+export const EXPECTED_PRESETS = Object.freeze([
+    'ethos',
+    'ethos-explore',
+    'ethos-plan',
+    'ethos-exec',
+    'ethos-review',
+    'ethos-verify',
+]);
+export const EXPECTED_COMMANDS = Object.freeze([
+    'ethos',
+    'ethos-setup',
+    'ethos-doctor',
+    'ethos-plan',
+    'ethos-autopilot',
+    'ethos-ralph',
+    'ethos-ralplan',
+    'ethos-interview',
+    'ethos-team',
+    'ethos-execute',
+    'ethos-verify',
+    'ethos-review',
+    'ethos-cancel',
+    'ethos-remember',
+]);
+export async function runDoctor(ctx, state, agent) {
+    const lines = [];
+    const add = (status, label, detail = '') => {
+        lines.push(`${status.padEnd(4)} ${label}${detail === '' ? '' : `: ${detail}`}`);
+    };
+    let version = 'unknown';
+    try {
+        const installDirectory = process.env.DSH_INSTALL_DIR;
+        if (installDirectory !== undefined) {
+            const manifest = JSON.parse(readFileSync(join(installDirectory, 'package.json'), 'utf8'));
+            version = manifest.version ?? 'unknown';
+        }
+    }
+    catch {
+        // Keep the unknown marker.
+    }
+    add(version === 'unknown' ? 'WARN' : 'PASS', 'DSH version', version);
+    try {
+        const presets = await ctx.get('agentPresets')?.list();
+        const ids = new Set((presets ?? []).map(preset => preset.id));
+        const missing = EXPECTED_PRESETS.filter(id => !ids.has(id));
+        add(missing.length === 0 ? 'PASS' : 'FAIL', `presets (${EXPECTED_PRESETS.length})`, missing.length === 0 ? `${ids.size} available` : `missing ${missing.join(', ')}`);
+    }
+    catch (error) {
+        add('WARN', 'presets', describeError(error));
+    }
+    try {
+        const layout = state.paths(agent);
+        const skills = await ctx.skills.list({ cwd: layout.workspace });
+        const owned = skills.filter(skill => skill.name.startsWith('ethos-'));
+        add(owned.length === 22 ? 'PASS' : 'FAIL', 'ethos skills', `${owned.length}/22 registered`);
+    }
+    catch (error) {
+        add('WARN', 'ethos skills', describeError(error));
+    }
+    try {
+        const missing = EXPECTED_COMMANDS.filter(name => ctx.commands.find(agent, name) === undefined);
+        add(missing.length === 0 ? 'PASS' : 'FAIL', `ethos commands (${EXPECTED_COMMANDS.length})`, missing.length === 0 ? 'all registered' : `missing ${missing.join(', ')}`);
+    }
+    catch (error) {
+        add('WARN', 'ethos commands', describeError(error));
+    }
+    let layout = null;
+    try {
+        layout = state.ensureScaffold(agent);
+        accessSync(layout.root, constants.W_OK);
+        add('PASS', '.ethos writable', layout.root);
+    }
+    catch (error) {
+        add('FAIL', '.ethos writable', describeError(error));
+    }
+    const workspace = layout?.workspace ?? state.paths(agent).workspace;
+    add(existsSync(join(workspace, '.git')) ? 'PASS' : 'WARN', 'git repository', existsSync(join(workspace, '.git')) ? workspace : 'not found (optional)');
+    try {
+        execFileSync('gh', ['--version'], { stdio: 'ignore' });
+        add('PASS', 'gh CLI', 'available');
+    }
+    catch {
+        add('WARN', 'gh CLI', 'not found (optional, needed for ethos-pr)');
+    }
+    const failed = lines.some(line => line.startsWith('FAIL'));
+    return { lines, ok: !failed };
+}
