@@ -1,25 +1,3 @@
-/**
- * dsh-ethos Host plugin.
- *
- * Global contributions: the `ethos-*` skill set and the `/ethos-*` command
- * surface. Per-Session contribution: the prompt protocol, attached only to
- * Agents whose preset id is `ethos`.
- */
-
-import { registerCommands } from './lib/commands.js'
-import { registerPrompt } from './lib/prompt.js'
-import { registerSkills } from './src/lib/skills.ts'
-import { createStateService } from './src/lib/state.ts'
-
-export const name = 'ethos-host'
-export const inject = ['commands', 'skills']
-
-export function apply(ctx, config = {}) {
-  const state = createStateService(ctx, config)
-
-  ctx.effect(() => registerSkills(ctx), 'dsh-ethos: register skills')
-  ctx.effect(() => registerCommands(ctx, state), 'dsh-ethos: register commands')
-  ctx.effect(() => registerPrompt(ctx, state), 'dsh-ethos: register prompt context')
-
-  ctx.logger?.info?.('dsh-ethos: host plugin active')
-}
+// Temporary shim: the rewritten entry is src/index.ts and is compiled to
+// dist/index.js in the next commit. Deleted together with that switch.
+export { name, inject, apply } from './src/index.ts'

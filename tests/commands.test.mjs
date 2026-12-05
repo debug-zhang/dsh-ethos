@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 
 import { EXPECTED_COMMANDS, EXPECTED_PRESETS } from '../src/lib/doctor.ts'
-import { registerCommands } from '../lib/commands.js'
+import { registerCommands } from '../src/lib/commands.ts'
 import { createStateService } from '../src/lib/state.ts'
 
 function createHarness(directory) {
@@ -256,3 +256,119 @@ test('resolves isolated preset services through the Agent context', () => {
   }
 })
 
+
+const COMMAND_SURFACE = {
+  ethos: { description: 'Show DSH Ethos mode, goal, plan, team, and artifact status', hint: null },
+  'ethos-setup': { description: 'Create the project .ethos workspace and local gitignore', hint: null },
+  'ethos-doctor': { description: 'Check presets, skills, commands, state, git, and optional gh', hint: null },
+  'ethos-plan': { description: 'Enter plan mode and run the ethos-plan workflow', hint: '<task>' },
+  'ethos-autopilot': { description: 'Start the phased autonomous workflow with a durable DSH goal', hint: '<idea or task>' },
+  'ethos-ralph': { description: 'Run the ralph fresh-agent loop against a PRD-style objective', hint: '<task>' },
+  'ethos-ralplan': { description: 'Run planner → architect → critic consensus planning', hint: '<task>' },
+  'ethos-interview': { description: 'Run the Socratic deep interview with an ambiguity gate', hint: '<idea>' },
+  'ethos-team': { description: 'Enable Team mode and run the staged team workflow', hint: '<task>' },
+  'ethos-execute': { description: 'Carry an approved task through to verified code', hint: '<task>' },
+  'ethos-verify': { description: 'Prove the change works and record an evidence matrix', hint: '[target]' },
+  'ethos-review': { description: 'Review a change on independent standards and intent axes', hint: '[target]' },
+  'ethos-remember': { description: 'Review durable project knowledge and update .ethos memory', hint: '[note]' },
+  'ethos-cancel': { description: 'Stop Ethos modes, clear the goal, plan, and Team selections', hint: null },
+}
+
+test('command surface keeps its exact names, descriptions, and input hints', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+    const surface = {}
+    for (const [name, definition] of harness.commands) {
+      surface[name] = {
+        description: definition.description,
+        hint: definition.input?.hint ?? null,
+      }
+    }
+    assert.deepEqual(surface, COMMAND_SURFACE)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('workflow commands inject the canonical skill invocation text', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+    harness.commands.get('ethos-plan').handler({ agent: harness.agent, rawInput: 'add a cache' })
+    assert.equal(
+      harness.messages[0].content[0].text,
+      'DSH Ethos command /ethos-plan.\n\nLoad the `ethos-plan` skill with the `skill` tool now and follow it exactly.\n\nTask:\nadd a cache\n\nPlan mode is on. Do not edit files until the user approves the plan.',
+    )
+
+    harness.messages.length = 0
+    harness.commands.get('ethos-ralplan').handler({ agent: harness.agent, rawInput: 'x' })
+    assert.equal(
+      harness.messages[0].content[0].text,
+      'DSH Ethos command /ethos-ralplan.\n\nLoad the `ethos-ralplan` skill with the `skill` tool now and follow it exactly.\n\nTask:\nx',
+    )
+
+    harness.messages.length = 0
+    harness.commands.get('ethos-review').handler({ agent: harness.agent, rawInput: '' })
+    assert.equal(
+      harness.messages[0].content[0].text,
+      'DSH Ethos command /ethos-review.\n\nLoad the `ethos-review` skill with the `skill` tool now and follow it exactly.\n\nNo task text was provided. Ask the user for the target, then continue.',
+    )
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('goal, plan-mode, and team failures surface the original error text', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+
+    harness.services.goals = {
+      get() {
+        throw new Error('boom')
+      },
+    }
+    harness.commands.get('ethos-autopilot').handler({ agent: harness.agent, rawInput: 'ship it' })
+    assert.match(harness.messages[0].content[0].text, /goal not armed: boom/)
+    assert.equal(harness.state.read(harness.agent).goalId, null)
+
+    harness.messages.length = 0
+    harness.services.planMode = {
+      set() {
+        throw new Error('nope')
+      },
+    }
+    harness.commands.get('ethos-plan').handler({ agent: harness.agent, rawInput: 'x' })
+    assert.match(harness.messages[0].content[0].text, /Plan mode could not be selected: nope/)
+
+    harness.services.agentTeams = {
+      setEnabled: async () => {
+        throw new Error('denied')
+      },
+    }
+    const team = await harness.commands.get('ethos-team').handler({ agent: harness.agent, rawInput: 'x' })
+    assert.equal(team.kind, 'error')
+    assert.equal(team.text, 'cannot enable Team mode: denied')
+
+    harness.services.agentTeams = undefined
+    const missing = await harness.commands.get('ethos-team').handler({ agent: harness.agent, rawInput: 'x' })
+    assert.equal(missing.text, 'Team service is unavailable in this profile.')
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('a follow-up failure reports the error instead of claiming work started', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+    const bareAgent = { session: { id: 'session-bare', header: { cwd: directory } } }
+    const result = harness.commands.get('ethos-ralplan').handler({ agent: bareAgent, rawInput: 'x' })
+    assert.equal(result.kind, 'error')
+    assert.match(result.text, /follow-up turn could not start/)
+    assert.match(result.text, /does not expose followup\(\)/)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})

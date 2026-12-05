@@ -6,6 +6,9 @@
  * disappear with the Agent and no global prompt text leaks into other presets.
  */
 
+import type { Disposer, HostContext } from '../types/dsh.ts'
+import type { StateService } from './state.ts'
+
 const PROTOCOL = `You are running DSH Ethos, a role-and-evidence orchestration layer for DeepSeek Harness.
 
 Operating rules:
@@ -18,7 +21,7 @@ Operating rules:
 - Do not leave TODO placeholders, skipped tests, or stub implementations in place of the requested work.
 - One primary loop authority per Session: goal (autopilot), ralph tool, Team board, or plain execute. Do not run competing loops.`
 
-export function registerPrompt(ctx, state) {
+export function registerPrompt(ctx: HostContext, state: StateService): Disposer {
   return ctx.on('agent/created', ({ agent }) => {
     try {
       const presets = ctx.get('agentPresets')

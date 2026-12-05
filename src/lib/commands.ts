@@ -6,30 +6,39 @@
  * to the live Agent so the model loads the matching skill and starts a turn.
  */
 
-import { EXPECTED_COMMANDS, runDoctor } from '../src/lib/doctor.ts'
-import { deliverFollowup } from '../src/lib/messages.ts'
-import { resolveService } from '../src/lib/services.ts'
+import { EXPECTED_COMMANDS, runDoctor } from './doctor.ts'
+import { describeError } from './errors.ts'
+import { deliverFollowup } from './messages.ts'
+import { resolveService } from './services.ts'
+import type {
+  AgentRef,
+  CommandResult,
+  Disposer,
+  GoalHandle,
+  HostContext,
+} from '../types/dsh.ts'
+import type { StateService } from './state.ts'
 
 const MAX_GOAL_ROUNDS = 12
 
-function ok(text) {
+function ok(text: string): CommandResult {
   return { kind: 'success', text }
 }
 
-function fail(text) {
+function fail(text: string): CommandResult {
   return { kind: 'error', text }
 }
 
-function truncate(text, limit = 120) {
+function truncate(text: unknown, limit = 120): string {
   const value = String(text ?? '')
   return value.length <= limit ? value : `${value.slice(0, limit - 1)}…`
 }
 
-function taskText(rawInput) {
+function taskText(rawInput: string | undefined): string {
   return String(rawInput ?? '').trim()
 }
 
-function skillInvocation(command, skill, task, note = '') {
+function skillInvocation(command: string, skill: string, task: string, note = ''): string {
   const taskPart = task === ''
     ? '\n\nNo task text was provided. Ask the user for the target, then continue.'
     : `\n\nTask:\n${task}`
@@ -37,7 +46,12 @@ function skillInvocation(command, skill, task, note = '') {
   return `DSH Ethos command /${command}.\n\nLoad the \`${skill}\` skill with the \`skill\` tool now and follow it exactly.${taskPart}${notePart}`
 }
 
-function ensureGoal(ctx, agent, objective) {
+interface GoalArm {
+  goal: GoalHandle | null
+  warning: string | null
+}
+
+function ensureGoal(ctx: HostContext, agent: AgentRef, objective: string): GoalArm {
   const goals = resolveService(ctx, agent, 'goals')
   if (goals === undefined) return { goal: null, warning: 'goal service is unavailable in this profile' }
   try {
@@ -59,11 +73,11 @@ function ensureGoal(ctx, agent, objective) {
     goals.clear(agent, { id: current.id, revision: current.revision })
     return { goal: goals.create(agent, { objective, maxGoalRounds: MAX_GOAL_ROUNDS }), warning: null }
   } catch (error) {
-    return { goal: null, warning: `goal not armed: ${String(error?.message ?? error)}` }
+    return { goal: null, warning: `goal not armed: ${describeError(error)}` }
   }
 }
 
-function clearGoal(ctx, agent) {
+function clearGoal(ctx: HostContext, agent: AgentRef): string {
   const goals = resolveService(ctx, agent, 'goals')
   if (goals === undefined) return 'goal service unavailable'
   try {
@@ -72,11 +86,11 @@ function clearGoal(ctx, agent) {
     goals.clear(agent, { id: current.id, revision: current.revision })
     return `cleared ${current.phase} goal`
   } catch (error) {
-    return `goal not cleared: ${String(error?.message ?? error)}`
+    return `goal not cleared: ${describeError(error)}`
   }
 }
 
-function formatStatus(state, agent) {
+function formatStatus(state: StateService, agent: AgentRef): string {
   const status = state.status(agent)
   const goal = status.goal === null
     ? 'none'
@@ -92,9 +106,9 @@ function formatStatus(state, agent) {
   ].join('\n')
 }
 
-export function registerCommands(ctx, state) {
-  const disposers = []
-  const register = definition => {
+export function registerCommands(ctx: HostContext, state: StateService): Disposer {
+  const disposers: Disposer[] = []
+  const register = (definition: Parameters<HostContext['commands']['register']>[0]): void => {
     disposers.push(ctx.commands.register(definition))
   }
 
@@ -122,7 +136,7 @@ export function registerCommands(ctx, state) {
           'Optional: add one pointer line to AGENTS.md: "For multi-agent workflows, use dsh-ethos (/ethos)."',
         ].join('\n'))
       } catch (error) {
-        return fail(`cannot create .ethos: ${String(error?.message ?? error)}`)
+        return fail(`cannot create .ethos: ${describeError(error)}`)
       }
     },
   })
@@ -156,14 +170,14 @@ export function registerCommands(ctx, state) {
             : 'Plan mode is queued for the next accepted step. Do not edit files until approval.'
         }
       } catch (error) {
-        planNote = `Plan mode could not be selected: ${String(error?.message ?? error)}`
+        planNote = `Plan mode could not be selected: ${describeError(error)}`
       }
       state.write(agent, { mode: 'plan', phase: 'planning', task: task === '' ? null : task })
       try {
         deliverFollowup(agent, skillInvocation('ethos-plan', 'ethos-plan', task, planNote))
         return ok('DSH Ethos plan started. Plan mode is active; approval is required before implementation.')
       } catch (error) {
-        return fail(`plan armed but the follow-up turn could not start: ${String(error?.message ?? error)}`)
+        return fail(`plan armed but the follow-up turn could not start: ${describeError(error)}`)
       }
     },
   })
@@ -191,7 +205,7 @@ export function registerCommands(ctx, state) {
           ? 'DSH Ethos autopilot started without a goal; see the follow-up turn for the limitation.'
           : 'DSH Ethos autopilot started with a durable goal.')
       } catch (error) {
-        return fail(`autopilot state was written but the follow-up turn could not start: ${String(error?.message ?? error)}`)
+        return fail(`autopilot state was written but the follow-up turn could not start: ${describeError(error)}`)
       }
     },
   })
@@ -213,7 +227,7 @@ export function registerCommands(ctx, state) {
         ))
         return ok('DSH Ethos ralph started. The skill will build the PRD and use the native ralph tool.')
       } catch (error) {
-        return fail(`ralph armed but the follow-up turn could not start: ${String(error?.message ?? error)}`)
+        return fail(`ralph armed but the follow-up turn could not start: ${describeError(error)}`)
       }
     },
   })
@@ -230,7 +244,7 @@ export function registerCommands(ctx, state) {
         deliverFollowup(agent, skillInvocation('ethos-ralplan', 'ethos-ralplan', task))
         return ok('DSH Ethos ralplan started. Three independent planning passes will run before the final plan.')
       } catch (error) {
-        return fail(`ralplan armed but the follow-up turn could not start: ${String(error?.message ?? error)}`)
+        return fail(`ralplan armed but the follow-up turn could not start: ${describeError(error)}`)
       }
     },
   })
@@ -246,7 +260,7 @@ export function registerCommands(ctx, state) {
         deliverFollowup(agent, skillInvocation('ethos-interview', 'ethos-deep-interview', task))
         return ok('DSH Ethos interview started. The skill will ask one focused question at a time.')
       } catch (error) {
-        return fail(`interview armed but the follow-up turn could not start: ${String(error?.message ?? error)}`)
+        return fail(`interview armed but the follow-up turn could not start: ${describeError(error)}`)
       }
     },
   })
@@ -262,7 +276,7 @@ export function registerCommands(ctx, state) {
       try {
         await teams.setEnabled(agent, true)
       } catch (error) {
-        return fail(`cannot enable Team mode: ${String(error?.message ?? error)}`)
+        return fail(`cannot enable Team mode: ${describeError(error)}`)
       }
       state.write(agent, { mode: 'team', phase: 'plan', task: task === '' ? null : task })
       try {
@@ -274,7 +288,7 @@ export function registerCommands(ctx, state) {
         ))
         return ok('Team mode enabled. DSH Ethos team workflow started.')
       } catch (error) {
-        return fail(`Team mode enabled but the follow-up turn could not start: ${String(error?.message ?? error)}`)
+        return fail(`Team mode enabled but the follow-up turn could not start: ${describeError(error)}`)
       }
     },
   })
@@ -290,7 +304,7 @@ export function registerCommands(ctx, state) {
         deliverFollowup(agent, skillInvocation('ethos-execute', 'ethos-execute', task))
         return ok('DSH Ethos execute started.')
       } catch (error) {
-        return fail(`execute armed but the follow-up turn could not start: ${String(error?.message ?? error)}`)
+        return fail(`execute armed but the follow-up turn could not start: ${describeError(error)}`)
       }
     },
   })
@@ -306,7 +320,7 @@ export function registerCommands(ctx, state) {
         deliverFollowup(agent, skillInvocation('ethos-verify', 'ethos-verify', task))
         return ok('DSH Ethos verify started. Every PASS row needs an artifact and an exit code.')
       } catch (error) {
-        return fail(`verify armed but the follow-up turn could not start: ${String(error?.message ?? error)}`)
+        return fail(`verify armed but the follow-up turn could not start: ${describeError(error)}`)
       }
     },
   })
@@ -322,7 +336,7 @@ export function registerCommands(ctx, state) {
         deliverFollowup(agent, skillInvocation('ethos-review', 'ethos-review', task))
         return ok('DSH Ethos review started. The author must not be the same active context as the reviewer.')
       } catch (error) {
-        return fail(`review armed but the follow-up turn could not start: ${String(error?.message ?? error)}`)
+        return fail(`review armed but the follow-up turn could not start: ${describeError(error)}`)
       }
     },
   })
@@ -337,7 +351,7 @@ export function registerCommands(ctx, state) {
         deliverFollowup(agent, skillInvocation('ethos-remember', 'ethos-remember', task, 'Read .ethos/memory.md, .ethos/notepad.md, and .ethos/wiki/ before writing. Do not overwrite existing entries silently.'))
         return ok('DSH Ethos remember started.')
       } catch (error) {
-        return fail(`remember could not start: ${String(error?.message ?? error)}`)
+        return fail(`remember could not start: ${describeError(error)}`)
       }
     },
   })
@@ -346,7 +360,7 @@ export function registerCommands(ctx, state) {
     name: 'ethos-cancel',
     description: 'Stop Ethos modes, clear the goal, plan, and Team selections',
     handler: async ({ agent }) => {
-      const notes = []
+      const notes: string[] = []
       notes.push(clearGoal(ctx, agent))
 
       const planMode = resolveService(ctx, agent, 'planMode')
@@ -356,7 +370,7 @@ export function registerCommands(ctx, state) {
           planMode.set(agent, false)
           notes.push('plan mode off')
         } catch (error) {
-          notes.push(`plan mode not changed: ${String(error?.message ?? error)}`)
+          notes.push(`plan mode not changed: ${describeError(error)}`)
         }
       }
 
@@ -367,7 +381,7 @@ export function registerCommands(ctx, state) {
           await teams.setEnabled(agent, false)
           notes.push('team mode off')
         } catch (error) {
-          notes.push(`team mode not changed: ${String(error?.message ?? error)}`)
+          notes.push(`team mode not changed: ${describeError(error)}`)
         }
       }
 
