@@ -16,20 +16,34 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import type { Manifest } from './manifest.ts'
+
 const BLOCK_ITEM = /^(\s*)- id:\s*(\S+)\s*$/
 const TOOL_TODO_ID = 'tool-todo'
 
+/** One `- id: tool-todo` block and the config state it declares. */
+export interface ToolTodoBlock {
+  line: number
+  hasConfig: boolean
+  value: string | null
+}
+
+/** A block tagged with the patch file it came from. */
+export interface LintBlock extends ToolTodoBlock {
+  file: string
+}
+
 /** Patch files declared by the bundle manifest, in load order. */
-export function patchFilesFromManifest(manifest) {
+export function patchFilesFromManifest(manifest: Manifest | undefined): string[] {
   const entries = manifest?.dsh?.bundle?.patch
   if (!Array.isArray(entries)) return []
-  return entries.filter(entry => typeof entry === 'string' && entry.endsWith('.yml'))
+  return entries.filter((entry): entry is string => typeof entry === 'string' && entry.endsWith('.yml'))
 }
 
 /** Return one entry per `- id: tool-todo` block with its config state. */
-export function scanToolTodoBlocks(text) {
+export function scanToolTodoBlocks(text: string): ToolTodoBlock[] {
   const lines = String(text).split(/\r?\n/)
-  const blocks = []
+  const blocks: ToolTodoBlock[] = []
   for (let index = 0; index < lines.length; index += 1) {
     const item = lines[index].match(BLOCK_ITEM)
     if (item === null || item[2] !== TOOL_TODO_ID) continue
@@ -45,7 +59,7 @@ export function scanToolTodoBlocks(text) {
     const body = lines.slice(index + 1, end)
     const valueLine = body
       .map(line => line.match(/^\s*allowParallelInProgress:\s*(\S+)\s*$/))
-      .find(match => match !== null)
+      .find((match): match is RegExpMatchArray => match !== null)
     blocks.push({
       line: index + 1,
       hasConfig: body.some(line => /^\s*config:\s*$/.test(line)),
@@ -56,11 +70,11 @@ export function scanToolTodoBlocks(text) {
 }
 
 /** Lint every declared patch file; returns blocks plus human-readable issues. */
-export function lintPresetPatches(root, manifest) {
-  const blocks = []
-  const issues = []
+export function lintPresetPatches(root: string, manifest: Manifest | undefined): { blocks: LintBlock[]; issues: string[] } {
+  const blocks: LintBlock[] = []
+  const issues: string[] = []
   for (const relative of patchFilesFromManifest(manifest)) {
-    let text
+    let text: string
     try {
       text = readFileSync(join(root, relative), 'utf8')
     } catch {

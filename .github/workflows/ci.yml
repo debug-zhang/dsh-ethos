@@ -20,6 +20,6 @@ jobs:
       - name: Unit tests
         run: node --test tests/*.test.mjs
       - name: Repository check
-        run: node scripts/check.mjs
+        run: node scripts/check.ts
       - name: Packed file list
         run: npm pack --dry-run

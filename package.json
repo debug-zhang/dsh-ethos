@@ -50,8 +50,8 @@
   },
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "check": "node scripts/check.mjs",
-    "check:release": "node scripts/release-check.mjs",
+    "check": "node scripts/check.ts",
+    "check:release": "node scripts/release-check.ts",
     "typecheck": "tsc -p tsconfig.json",
     "build": "tsc -p tsconfig.build.json",
     "check:pack": "node scripts/check-pack.ts"

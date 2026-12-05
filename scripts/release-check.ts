@@ -2,7 +2,7 @@
 /**
  * Release gate for dsh-ethos.
  *
- * `scripts/check.mjs` is an offline repository health check; it must not need
+ * `scripts/check.ts` is an offline repository health check; it must not need
  * git history or a network. This script is the opposite: it is only meaningful
  * at the moment of a release, and it anchors every claim to git rather than to
  * the manifest it is checking.
@@ -15,29 +15,32 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import type { Manifest } from './manifest.ts'
+
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
-const manifest = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
+const manifest = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as Manifest
 const version = String(manifest.version)
 const expectedTag = `v${version}`
 
-const passes = []
-const failures = []
+const passes: string[] = []
+const failures: string[] = []
 
-function check(condition, label, detail = '') {
+function check(condition: boolean, label: string, detail = ''): void {
   const line = detail === '' ? label : `${label}: ${detail}`
   if (condition) passes.push(line)
   else failures.push(line)
 }
 
-function git(...args) {
+function git(...args: string[]): string {
   return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim()
 }
 
-function attempt(label, run) {
+function attempt<T>(label: string, run: () => T): T | undefined {
   try {
     return run()
   } catch (error) {
-    const message = String(error?.stderr ?? error?.message ?? error).trim().split('\n')[0]
+    const record = error as { stderr?: unknown; message?: unknown } | null | undefined
+    const message = String(record?.stderr ?? record?.message ?? error).trim().split('\n')[0]
     failures.push(`${label}: ${message}`)
     return undefined
   }

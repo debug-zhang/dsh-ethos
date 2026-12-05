@@ -2,8 +2,10 @@
 /**
  * Repository health check for dsh-ethos.
  *
- * This is intentionally a plain Node script: the bundle ships no dependencies
- * and the check must run on a clean checkout without an install step.
+ * This is intentionally a plain Node script: it imports only `node:` builtins
+ * and repository files, so the check runs on a clean checkout with no install
+ * step. The TypeScript it imports is executed through Node's native type
+ * stripping, which is why `engines.node` sets a floor of 22.18.
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
@@ -12,28 +14,29 @@ import { fileURLToPath } from 'node:url'
 
 import { loadSkillDefinitions } from '../src/lib/skills.ts'
 import { SCAFFOLD_DIRECTORIES } from '../src/lib/state.ts'
-import { lintPresetPatches } from './preset-lint.mjs'
+import type { Manifest } from './manifest.ts'
+import { lintPresetPatches } from './preset-lint.ts'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
-const failures = []
-const passes = []
+const failures: string[] = []
+const passes: string[] = []
 
-function check(condition, label, detail = '') {
+function check(condition: boolean, label: string, detail = ''): void {
   if (condition) passes.push(detail === '' ? label : `${label}: ${detail}`)
   else failures.push(detail === '' ? label : `${label}: ${detail}`)
 }
 
-function readJson(relative) {
-  return JSON.parse(readFileSync(join(ROOT, relative), 'utf8'))
+function readJson<T>(relative: string): T {
+  return JSON.parse(readFileSync(join(ROOT, relative), 'utf8')) as T
 }
 
-const manifest = readJson('package.json')
-check(manifest.name === 'dsh-ethos', 'package name', manifest.name)
-check(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(manifest.version), 'package version is semver', manifest.version)
+const manifest = readJson<Manifest>('package.json')
+check(manifest.name === 'dsh-ethos', 'package name', manifest.name ?? '')
+check(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(manifest.version ?? ''), 'package version is semver', manifest.version ?? '')
 const changelog = readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8')
-check(changelog.includes(`## [${manifest.version}]`), 'CHANGELOG section for package version', manifest.version)
+check(changelog.includes(`## [${manifest.version ?? ''}]`), 'CHANGELOG section for package version', manifest.version ?? '')
 check(manifest.type === 'module', 'ESM package')
-check(manifest.engines?.dsh === '>=0.2.2-rc.5 <0.3.0', 'engines.dsh', manifest.engines?.dsh)
+check(manifest.engines?.dsh === '>=0.2.2-rc.5 <0.3.0', 'engines.dsh', manifest.engines?.dsh ?? '')
 check(manifest.dependencies === undefined, 'no runtime dependencies')
 check(manifest.peerDependencies === undefined, 'no peer dependencies')
 check(manifest.bin === undefined, 'no standalone CLI')
@@ -63,13 +66,17 @@ for (const path of [
   check(existsSync(join(ROOT, path)), 'file exists', path)
 }
 
+interface LocaleFile {
+  meta?: { title?: unknown; description?: unknown; detail?: unknown }
+}
+
 for (const language of ['en', 'zh']) {
-  const locale = readJson(`locale/${language}.json`)
+  const locale = readJson<LocaleFile>(`locale/${language}.json`)
   check(typeof locale.meta?.title === 'string', `locale ${language} title`)
   check(typeof locale.meta?.description === 'string', `locale ${language} description`)
   const detail = locale.meta?.detail
-  check(typeof detail === 'string' && detail.endsWith('.md'), `locale ${language} detail path`, detail ?? '')
-  check(typeof detail === 'string' && existsSync(join(ROOT, detail)), `locale ${language} detail file`, detail ?? '')
+  check(typeof detail === 'string' && detail.endsWith('.md'), `locale ${language} detail path`, typeof detail === 'string' ? detail : '')
+  check(typeof detail === 'string' && existsSync(join(ROOT, detail)), `locale ${language} detail file`, typeof detail === 'string' ? detail : '')
 }
 
 const icon = join(ROOT, 'icon.svg')
@@ -80,7 +87,7 @@ const { definitions, error } = loadSkillDefinitions()
 check(error === undefined, 'skills directory readable')
 check(definitions.length === 22, 'skill count', String(definitions.length))
 
-const names = new Set()
+const names = new Set<string>()
 for (const definition of definitions) {
   check(definition.name.startsWith('ethos-'), 'skill prefix', definition.name)
   check(!names.has(definition.name), 'unique skill name', definition.name)
