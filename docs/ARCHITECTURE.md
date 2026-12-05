@@ -114,7 +114,7 @@ The injected message tells the model to load the named `ethos-*` skill with the 
 
 `/ethos-doctor` reads the live services and the filesystem and prints one row per check. Every row starts with `PASS`, `WARN`, or `FAIL`; only `FAIL` flips the report's `ok` flag, and every diagnostic stays on its own single line.
 
-- `ethos skills` compares the packaged definitions with the live registry and renders `shipped N / registered M`. An unreadable `skills/` directory is a `FAIL` carrying the read error, never a `0/0` pass.
+- `ethos skills` compares the packaged definition *names* with the live `ethos-` registry by set difference, so one broken frontmatter plus one project skill cannot cancel out into a false pass. A mismatch renders `FAIL missing …; unexpected …`; an unreadable `skills/` directory is a `FAIL` carrying the read error, never a `0/0` pass.
 - `stale sessions` counts `.ethos/state/*.json` files whose `mode` is not `idle` and whose `updatedAt` is older than seven days. It reports the count as a `WARN` and never deletes or rewrites a state file.
 - `artifact contract` samples `SCAFFOLD_FILES` before `ensureScaffold` runs, so a missing `memory.md`, `notepad.md`, or `wiki/index.md` is visible as a `WARN` instead of being repaired out of sight.
 

@@ -181,8 +181,10 @@ function requireCondition(condition: boolean, message: string): void {
 async function main(): Promise<number> {
   const provided = process.env.DSH_HOME ?? ''
   if (provided !== '' && !underTemporaryRoot(provided)) {
+    // A real profile home is a configuration error, not a skip: exit 1 keeps
+    // `2` meaning "no usable CLI" only.
     console.error(`FAIL DSH_HOME=${provided} is not under ${tmpdir()}; refusing to touch a real profile home (run with DSH_HOME=$(mktemp -d))`)
-    return 2
+    return 1
   }
 
   let home = ''

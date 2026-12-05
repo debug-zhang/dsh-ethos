@@ -148,10 +148,17 @@ const SCAFFOLD_ALLOWLIST = new Set([
   'prd-baseline.json',
 ])
 
-/** Entry paths of every fenced tree whose marker line is `.ethos/`. */
+/**
+ * Entry paths of every fenced tree whose marker line is `.ethos/`.
+ *
+ * The fence is matched line-anchored on purpose: a bare `/```[a-z]*\n/` misses
+ * an info string with a trailing space or a capital letter (```` ```text ````,
+ * ```` ```Text ````), and a missed fence drops the whole tree out of the
+ * allowlist check silently — a fail-open.
+ */
 function artifactTreeEntries(text: string): string[] {
   const entries: string[] = []
-  for (const block of text.matchAll(/```[a-z]*\n([\s\S]*?)```/g)) {
+  for (const block of text.matchAll(/^```[^\n]*\n([\s\S]*?)^```[ \t]*$/gm)) {
     const lines = (block[1] ?? '').split('\n')
     if (!lines.some(line => line.trim() === '.ethos/')) continue
     for (const line of lines) {
@@ -182,14 +189,24 @@ for (const surface of scaffoldSurfaces) {
   check(unknown.length === 0, `only scaffolded .ethos entries documented in ${surface}`, unknown.join(', '))
 }
 
+/**
+ * A tree entry as a `.ethos/`-relative path. Only tree decoration is removed
+ * (a leading `./`, a `.ethos/` prefix, a trailing `/` or backtick), never a
+ * path component: the reverse assertion must fail when `wiki/index.md` is
+ * missing just because some unrelated tree line is also called `index.md`.
+ */
+function scaffoldRelativePath(entry: string): string {
+  return entry.replace(/^\.\/+/, '').replace(/^\.ethos\//, '').replace(/[`/]+$/, '')
+}
+
 // The reverse direction: every starter file must be in the README tree, or a
 // renamed/removed entry could drift out of the docs while the allowlist stays green.
 for (const file of SCAFFOLD_FILES) {
-  const base = file.split('/').pop() ?? file
+  const target = scaffoldRelativePath(file)
   for (const surface of readmeSurfaces) {
     const entries = readmeTrees.get(surface) ?? []
-    const documented = entries.some(entry => (entry.split('/').pop() ?? entry) === base)
-    check(documented, `scaffold file documented in ${surface}`, base)
+    const documented = entries.some(entry => scaffoldRelativePath(entry) === target)
+    check(documented, `scaffold file documented in ${surface}`, file)
   }
 }
 
@@ -259,14 +276,18 @@ check(
 )
 
 /**
- * `docs/ARCHITECTURE.md` documents the host row's `name`; reading it out of the
- * patch file keeps the comment from describing a row that no longer exists.
+ * `docs/ARCHITECTURE.md` documents the host row's binding, not merely its bare
+ * name. A bare-name target is vacuous: `dsh-ethos` is the package name and
+ * appears all over the docs, so the dead 0.1.4/0.1.5 row `name: dsh-ethos`
+ * would still pass while `check:pack` fails. The assertion target is the
+ * quoted binding `name: '<row>'`, which only a real entry path produces.
  */
-const hostName = /- id: ethos-host\s*\n\s+name: '([^']+)'/.exec(readFileSync(join(ROOT, 'cordis.patch.yml'), 'utf8'))?.[1] ?? ''
+const hostRowName = /- id: ethos-host\s*\n\s+name: '([^']+)'/.exec(readFileSync(join(ROOT, 'cordis.patch.yml'), 'utf8'))?.[1] ?? ''
+const hostBinding = hostRowName === '' ? '' : `name: '${hostRowName}'`
 check(
-  hostName !== '' && readFileSync(join(ROOT, 'docs/ARCHITECTURE.md'), 'utf8').includes(hostName),
-  'ARCHITECTURE documents the host row name',
-  hostName === '' ? 'cordis.patch.yml: no ethos-host name' : `cordis.patch.yml names ${hostName}`,
+  hostBinding !== '' && readFileSync(join(ROOT, 'docs/ARCHITECTURE.md'), 'utf8').includes(hostBinding),
+  'ARCHITECTURE documents the host row binding',
+  hostBinding === '' ? 'cordis.patch.yml: no ethos-host name' : `cordis.patch.yml declares ${hostBinding}`,
 )
 
 // --- TypeScript 100% invariants -------------------------------------------
@@ -322,12 +343,28 @@ check(devDependencies.typescript === '5.9.3', 'typescript is pinned exactly', de
 const productionSources = tree.filter(path => /^(?:src|scripts)\//.test(path) && path.endsWith('.ts'))
 const testSources = tree.filter(path => path.startsWith('tests/') && path.endsWith('.ts'))
 
-const distCheck = spawnSync('git', ['check-ignore', '-v', 'dist/index.js'], { cwd: ROOT, encoding: 'utf8' })
-check(
-  distCheck.error !== undefined || distCheck.status !== 0,
-  'dist is not gitignored',
-  distCheck.error === undefined ? (distCheck.stdout.trim() || 'not ignored') : 'git unavailable',
-)
+/**
+ * Both repository-hygiene checks below need an observable git answer. A missing
+ * `git` binary and a checkout without `.git` (a tarball, a copied tree) are
+ * "cannot observe", which is a skip; only an observed answer may become a pass.
+ * Treating a non-zero `git check-ignore` exit as proof is what made a non-git
+ * run look green.
+ */
+const workTree = spawnSync('git', ['rev-parse', '--is-inside-work-tree'], { cwd: ROOT, encoding: 'utf8' })
+const gitGap: string | undefined = workTree.error !== undefined
+  ? `git unavailable (${workTree.error.message})`
+  : workTree.status !== 0 || workTree.stdout.trim() !== 'true' ? 'not a git work tree' : undefined
+
+if (gitGap !== undefined) {
+  skips.push(`dist is not gitignored: ${gitGap}`)
+} else {
+  const distCheck = spawnSync('git', ['check-ignore', '-v', 'dist/index.js'], { cwd: ROOT, encoding: 'utf8' })
+  if (distCheck.error !== undefined) {
+    skips.push(`dist is not gitignored: git unavailable (${distCheck.error.message})`)
+  } else {
+    check(distCheck.status !== 0, 'dist is not gitignored', distCheck.stdout.trim() || 'not ignored')
+  }
+}
 
 /**
  * Committed `dist/` must have no uncommitted changes. This only catches an
@@ -336,9 +373,8 @@ check(
  * `npm run build` followed by `git status --porcelain -- dist` is the gate for
  * that case. Outside a git work tree the check is skipped, never passed.
  */
-const workTree = spawnSync('git', ['rev-parse', '--is-inside-work-tree'], { cwd: ROOT, encoding: 'utf8' })
-if (workTree.error !== undefined || workTree.status !== 0 || workTree.stdout.trim() !== 'true') {
-  skips.push('dist has no uncommitted changes: not a git work tree')
+if (gitGap !== undefined) {
+  skips.push(`dist has no uncommitted changes: ${gitGap}`)
 } else {
   const distStatus = spawnSync('git', ['status', '--porcelain', '--', 'dist'], { cwd: ROOT, encoding: 'utf8' })
   if (distStatus.error !== undefined || distStatus.status !== 0) {
@@ -400,5 +436,5 @@ check(escapes.testUnknown.length <= 8, 'test double casts stay bounded', `${esca
 for (const line of passes) console.log(`PASS ${line}`)
 for (const line of skips) console.log(`SKIP ${line}`)
 for (const line of failures) console.error(`FAIL ${line}`)
-console.log(`\n${passes.length} checks passed, ${failures.length} failed.`)
+console.log(`\n${passes.length} checks passed, ${failures.length} failed, ${skips.length} skipped.`)
 process.exitCode = failures.length === 0 ? 0 : 1

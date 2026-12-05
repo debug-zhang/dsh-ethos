@@ -26,7 +26,12 @@ jobs:
           #
           # Skipped and todo tests are silent downgrades (a skipped test is still
           # reported as `ok`), so both must stay at zero.
-          expected=60
+          #
+          # `ok` is reported for diagnosis only and never constrained: the
+          # summary counters (`# tests` / `# pass`) count nested subtests
+          # correctly, while `grep '^ok '` only sees column-0 lines, so a suite
+          # that uses `t.test()` fails `ok == total` even when every test passes.
+          expected=62
           total=$(awk '$1=="#" && $2=="tests"{v=$3} END{print v+0}' /tmp/tap.txt)
           pass=$(awk '$1=="#" && $2=="pass"{v=$3} END{print v+0}' /tmp/tap.txt)
           fail=$(awk '$1=="#" && $2=="fail"{v=$3} END{print v+0}' /tmp/tap.txt)
@@ -39,8 +44,8 @@ jobs:
           echo "TAP summary: tests=$total pass=$pass fail=$fail skipped=$skipped todo=$todo ok=$ok not_ok=$not_ok"
           if [ "${total:-0}" -ne "$expected" ] || [ "${pass:-0}" -ne "${total:-0}" ] \
             || [ "${fail:-0}" -ne 0 ] || [ "${skipped:-0}" -ne 0 ] || [ "${todo:-0}" -ne 0 ] \
-            || [ "${ok:-0}" -ne "${total:-0}" ] || [ "${not_ok:-0}" -ne 0 ]; then
-            echo "unit tests: expected tests=$expected pass=$expected fail=0 skipped=0 todo=0 ok=$expected not_ok=0"
+            || [ "${not_ok:-0}" -ne 0 ]; then
+            echo "unit tests: expected tests=$expected pass=$expected fail=0 skipped=0 todo=0 not_ok=0"
             echo "unit tests: got      tests=${total:-missing} pass=${pass:-missing} fail=${fail:-missing} skipped=${skipped:-missing} todo=${todo:-missing} ok=${ok:-missing} not_ok=${not_ok:-missing}"
             exit 1
           fi

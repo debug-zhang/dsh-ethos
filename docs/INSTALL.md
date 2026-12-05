@@ -41,7 +41,7 @@ A row in the composed tree is not proof that anything registered: v0.1.4 and v0.
    npm run verify:install    # dsh plugin add into a temp DSH_HOME: skills=22 commands=14
    ```
 
-   `verify:install` prints `SKIP: <reason>` and exits `2` when it cannot find a DSH CLI; it never reports a pass it did not observe, and it refuses (exit `2`) to run unless `DSH_HOME` is under the OS temporary directory. If your shell exports a real `DSH_HOME`, run it as `DSH_HOME=$(mktemp -d) npm run verify:install`.
+   `verify:install` prints `SKIP: <reason>` and exits `2` when it cannot find a DSH CLI; it never reports a pass it did not observe, and it refuses (exit `1`) to run unless `DSH_HOME` is under the OS temporary directory. If your shell exports a real `DSH_HOME`, run it as `DSH_HOME=$(mktemp -d) npm run verify:install`.
 3. For the profile you actually use, start a new Session, choose the **DSH Ethos** preset, then run:
 
    ```text
