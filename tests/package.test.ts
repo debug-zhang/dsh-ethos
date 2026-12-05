@@ -20,6 +20,10 @@ test('manifest describes a prebuilt DSH bundle', () => {
   }
   assert.equal(typeof manifest.scripts?.build, 'string')
   assert.match(manifest.scripts.build, /tsc/)
+  assert.equal(manifest.exports?.['.'], './dist/index.js')
+  assert.equal(Array.isArray(manifest.files) && manifest.files.includes('dist'), true)
+  assert.equal(Array.isArray(manifest.files) && manifest.files.includes('src'), false)
+  assert.equal(Array.isArray(manifest.files) && manifest.files.includes('index.js'), false)
   assert.deepEqual(manifest.dsh?.bundle?.patch, [
     './cordis.patch.yml',
     './presets/ethos.patch.yml',

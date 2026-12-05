@@ -18,6 +18,7 @@ import type { Manifest } from './manifest.ts'
 import { lintPresetPatches } from './preset-lint.ts'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
+const SKIPPED_ROOTS = new Set(['node_modules', '.git', 'dist', '.ethos'])
 const failures: string[] = []
 const passes: string[] = []
 
@@ -134,6 +135,73 @@ for (const definition of definitions) {
   const hit = forbidden.find(token => definition.content.includes(token))
   check(hit === undefined, `no Claude-only token in ${definition.name}`, hit ?? '')
 }
+
+// --- TypeScript 100% invariants -------------------------------------------
+
+/** Walk the working tree; top-level generated or vendored roots are skipped. */
+function walk(directory: string, relative = ''): string[] {
+  const files: string[] = []
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const child = relative === '' ? entry.name : `${relative}/${entry.name}`
+    if (relative === '' && SKIPPED_ROOTS.has(entry.name)) continue
+    if (entry.isDirectory()) files.push(...walk(join(directory, entry.name), child))
+    else files.push(child)
+  }
+  return files
+}
+
+const tree = walk(ROOT)
+const handWritten = tree.filter(path => /\.(?:js|mjs|cjs|jsx)$/.test(path))
+check(handWritten.length === 0, 'no hand-written JavaScript outside dist', handWritten.join(', '))
+
+const sourceFiles = tree.filter(path => path.startsWith('src/') && path.endsWith('.ts')).sort()
+const expectedDist = sourceFiles.map(path => path.replace(/^src\//, 'dist/').replace(/\.ts$/, '.js'))
+const actualDist = existsSync(join(ROOT, 'dist')) ? walk(join(ROOT, 'dist')).map(path => `dist/${path}`).sort() : []
+check(
+  JSON.stringify(expectedDist) === JSON.stringify(actualDist),
+  'dist matches src one-to-one',
+  `${expectedDist.length} expected / ${actualDist.length} emitted`,
+)
+
+const entry = manifest.exports?.['.']
+check(
+  typeof entry === 'string' && entry.endsWith('.js') && existsSync(join(ROOT, entry)),
+  'package entry is compiled JavaScript',
+  typeof entry === 'string' ? entry : '',
+)
+const shipped = manifest.files ?? []
+check(shipped.includes('dist') && !shipped.includes('src'), 'files ships dist and not src', shipped.join(', '))
+
+const tsconfig = readJson<{ compilerOptions?: Record<string, unknown> }>('tsconfig.json')
+const compilerOptions = tsconfig.compilerOptions ?? {}
+for (const flag of ['strict', 'erasableSyntaxOnly', 'allowImportingTsExtensions']) {
+  check(compilerOptions[flag] === true, `tsconfig ${flag}`, String(compilerOptions[flag]))
+}
+
+const devDependencies = manifest.devDependencies ?? {}
+check(
+  JSON.stringify(Object.keys(devDependencies).sort()) === JSON.stringify(['@types/node', 'typescript']),
+  'devDependencies are bounded',
+  Object.keys(devDependencies).join(', '),
+)
+check(devDependencies.typescript === '5.9.3', 'typescript is pinned exactly', devDependencies.typescript ?? '')
+
+const productionSources = tree.filter(path => /^(?:src|scripts)\//.test(path) && path.endsWith('.ts'))
+const testSources = tree.filter(path => path.startsWith('tests/') && path.endsWith('.ts'))
+const escapes = { ignore: [] as string[], any: [] as string[], productionUnknown: [] as string[], testUnknown: [] as string[] }
+for (const file of [...productionSources, ...testSources]) {
+  const text = readFileSync(join(ROOT, file), 'utf8')
+  if (/@ts-(?:ignore|nocheck)\b/.test(text)) escapes.ignore.push(file)
+  if (/\bas\s+any\b/.test(text)) escapes.any.push(file)
+  if (/as\s+unknown\s+as/.test(text)) {
+    if (file.startsWith('tests/')) escapes.testUnknown.push(file)
+    else escapes.productionUnknown.push(file)
+  }
+}
+check(escapes.ignore.length === 0, 'no type-suppression directives', escapes.ignore.join(', '))
+check(escapes.any.length === 0, 'no explicit any casts', escapes.any.join(', '))
+check(escapes.productionUnknown.length === 0, 'no unchecked double cast in shipped code', escapes.productionUnknown.join(', '))
+check(escapes.testUnknown.length <= 8, 'test double casts stay bounded', `${escapes.testUnknown.length} files`)
 
 for (const line of passes) console.log(`PASS ${line}`)
 for (const line of failures) console.error(`FAIL ${line}`)
