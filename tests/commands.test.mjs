@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 
-import { EXPECTED_COMMANDS, EXPECTED_PRESETS } from '../lib/doctor.js'
+import { EXPECTED_COMMANDS, EXPECTED_PRESETS } from '../src/lib/doctor.ts'
 import { registerCommands } from '../lib/commands.js'
 import { createStateService } from '../src/lib/state.ts'
 

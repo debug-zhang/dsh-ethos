@@ -10,7 +10,11 @@ import { accessSync, constants, existsSync, readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 
-export const EXPECTED_PRESETS = Object.freeze([
+import type { AgentRef, HostContext } from '../types/dsh.ts'
+import { describeError } from './errors.ts'
+import type { StateService } from './state.ts'
+
+export const EXPECTED_PRESETS: readonly string[] = Object.freeze([
   'ethos',
   'ethos-explore',
   'ethos-plan',
@@ -19,7 +23,7 @@ export const EXPECTED_PRESETS = Object.freeze([
   'ethos-verify',
 ])
 
-export const EXPECTED_COMMANDS = Object.freeze([
+export const EXPECTED_COMMANDS: readonly string[] = Object.freeze([
   'ethos',
   'ethos-setup',
   'ethos-doctor',
@@ -36,9 +40,15 @@ export const EXPECTED_COMMANDS = Object.freeze([
   'ethos-remember',
 ])
 
-export async function runDoctor(ctx, state, agent) {
-  const lines = []
-  const add = (status, label, detail = '') => {
+/** Lines plus the overall verdict rendered by `/ethos-doctor`. */
+export interface DoctorReport {
+  lines: string[]
+  ok: boolean
+}
+
+export async function runDoctor(ctx: HostContext, state: StateService, agent: AgentRef): Promise<DoctorReport> {
+  const lines: string[] = []
+  const add = (status: string, label: string, detail = ''): void => {
     lines.push(`${status.padEnd(4)} ${label}${detail === '' ? '' : `: ${detail}`}`)
   }
 
@@ -46,7 +56,8 @@ export async function runDoctor(ctx, state, agent) {
   try {
     const installDirectory = process.env.DSH_INSTALL_DIR
     if (installDirectory !== undefined) {
-      version = JSON.parse(readFileSync(join(installDirectory, 'package.json'), 'utf8')).version ?? 'unknown'
+      const manifest = JSON.parse(readFileSync(join(installDirectory, 'package.json'), 'utf8')) as { version?: string }
+      version = manifest.version ?? 'unknown'
     }
   } catch {
     // Keep the unknown marker.
@@ -63,7 +74,7 @@ export async function runDoctor(ctx, state, agent) {
       missing.length === 0 ? `${ids.size} available` : `missing ${missing.join(', ')}`,
     )
   } catch (error) {
-    add('WARN', 'presets', String(error?.message ?? error))
+    add('WARN', 'presets', describeError(error))
   }
 
   try {
@@ -72,7 +83,7 @@ export async function runDoctor(ctx, state, agent) {
     const owned = skills.filter(skill => skill.name.startsWith('ethos-'))
     add(owned.length === 22 ? 'PASS' : 'FAIL', 'ethos skills', `${owned.length}/22 registered`)
   } catch (error) {
-    add('WARN', 'ethos skills', String(error?.message ?? error))
+    add('WARN', 'ethos skills', describeError(error))
   }
 
   try {
@@ -83,16 +94,16 @@ export async function runDoctor(ctx, state, agent) {
       missing.length === 0 ? 'all registered' : `missing ${missing.join(', ')}`,
     )
   } catch (error) {
-    add('WARN', 'ethos commands', String(error?.message ?? error))
+    add('WARN', 'ethos commands', describeError(error))
   }
 
-  let layout = null
+  let layout: ReturnType<StateService['ensureScaffold']> | null = null
   try {
     layout = state.ensureScaffold(agent)
     accessSync(layout.root, constants.W_OK)
     add('PASS', '.ethos writable', layout.root)
   } catch (error) {
-    add('FAIL', '.ethos writable', String(error?.message ?? error))
+    add('FAIL', '.ethos writable', describeError(error))
   }
 
   const workspace = layout?.workspace ?? state.paths(agent).workspace

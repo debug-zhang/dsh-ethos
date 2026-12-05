@@ -8,7 +8,7 @@
 
 import { registerCommands } from './lib/commands.js'
 import { registerPrompt } from './lib/prompt.js'
-import { registerSkills } from './lib/skills.js'
+import { registerSkills } from './src/lib/skills.ts'
 import { createStateService } from './src/lib/state.ts'
 
 export const name = 'ethos-host'

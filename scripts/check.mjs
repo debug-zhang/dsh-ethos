@@ -10,7 +10,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { loadSkillDefinitions } from '../lib/skills.js'
+import { loadSkillDefinitions } from '../src/lib/skills.ts'
 import { SCAFFOLD_DIRECTORIES } from '../src/lib/state.ts'
 import { lintPresetPatches } from './preset-lint.mjs'
 

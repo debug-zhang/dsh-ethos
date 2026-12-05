@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 
-import { loadSkillDefinitions } from '../lib/skills.js'
+import { loadSkillDefinitions } from '../src/lib/skills.ts'
 
 const SKILLS_ROOT = fileURLToPath(new URL('../skills/', import.meta.url))
 const DEFINITIONS = loadSkillDefinitions().definitions
