@@ -46,12 +46,14 @@
     }
   },
   "engines": {
-    "dsh": ">=0.2.2-rc.5 <0.3.0"
+    "dsh": ">=0.2.2-rc.5 <0.3.0",
+    "node": ">=22.18.0"
   },
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "check": "node scripts/check.mjs",
-    "check:release": "node scripts/release-check.mjs"
+    "check:release": "node scripts/release-check.mjs",
+    "typecheck": "tsc -p tsconfig.json"
   },
   "keywords": [
     "deepseek-harness",
@@ -61,5 +63,9 @@
     "orchestration",
     "agent-preset",
     "skills"
-  ]
+  ],
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "5.9.3"
+  }
 }

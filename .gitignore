@@ -9,3 +9,5 @@ node_modules/
 .ethos/config.json
 .ethos/.gitignore
 ethos-test/
+
+*.tsbuildinfo
