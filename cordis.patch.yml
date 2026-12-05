@@ -1,6 +1,14 @@
 # dsh-ethos: host-level orchestration layer.
 # Installed as a bundle, this row registers the global skills, /ethos-* commands,
 # session state service, doctor, and the per-session prompt context.
+#
+# The entry is a path beside this file, not the bare package name: DSH resolves
+# a bundle row named `dsh-ethos` as `<package>/index.js`, which this package has
+# not shipped since the TypeScript layout moved the entry to `dist/`. The mount
+# fails with `ENOENT ... /dsh-ethos/index.js` and the row never activates, while
+# `package.json#exports` is consulted only for a subpath specifier. v0.1.4 and
+# v0.1.5 shipped the bare name, so the host row was dead on every profile
+# install; `tests/package.test.ts` now fails if this path stops existing.
 - insert:
     - id: ethos-host
-      name: 'dsh-ethos'
+      name: './dist/index.js'

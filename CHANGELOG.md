@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.6] - 2026-12-05
+
+### Fixed
+
+- **The host row never mounted on a profile install.** DSH resolves a bundle row named `dsh-ethos` as `<package>/index.js`, and that file has not existed since the TypeScript layout moved the entry to `dist/`. Every profile install of 0.1.4 and 0.1.5 therefore failed with `ENOENT ... /dsh-ethos/index.js`: the 22 skills and 14 `/ethos-*` commands never registered, while the six preset rows loaded normally, so the breakage was invisible unless you looked for the skills. The row now names `./dist/index.js` beside the patch file, and `tests/package.test.ts` fails if that path stops resolving.
+
 ## [0.1.5] - 2026-12-05
 
 ### Changed

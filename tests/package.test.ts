@@ -68,8 +68,15 @@ test('locale files carry the bundle display metadata', () => {
   }
 })
 
-test('cordis patch inserts the host plugin', () => {
+test('cordis patch inserts the host plugin at a path the loader can open', () => {
   const patch = readFileSync(join(ROOT, 'cordis.patch.yml'), 'utf8')
   assert.match(patch, /id: ethos-host/)
-  assert.match(patch, /name: 'dsh-ethos'/)
+  // A bare package name is resolved as `<package>/index.js`, which this package
+  // has not shipped since the TypeScript layout moved the entry into `dist/`.
+  // The row must name a file beside the patch instead; assert both the exact
+  // specifier and that the file it points at exists, so a future layout change
+  // fails here rather than as a dead row in someone's profile.
+  const row = patch.match(/name: '([^']+)'/)?.[1] ?? ''
+  assert.equal(row, './dist/index.js')
+  assert.equal(existsSync(join(ROOT, row)), true)
 })
