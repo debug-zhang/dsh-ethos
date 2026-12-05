@@ -6,7 +6,23 @@ on:
   pull_request:
 
 jobs:
-  test:
+  clean:
+    name: clean checkout (no install)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Unit tests on native TypeScript
+        run: |
+          node --test --test-reporter=tap tests/*.test.ts | tee /tmp/tap.txt
+          test "$(grep -c '^ok ' /tmp/tap.txt)" -ge 41
+      - name: Repository check
+        run: node scripts/check.ts
+
+  verify:
+    name: typecheck, build, pack
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,9 +33,15 @@ jobs:
         run: npm ci
       - name: Typecheck
         run: npm run typecheck
+      - name: Build and verify the committed dist
+        run: |
+          npm run build
+          test -z "$(git status --porcelain -- dist)"
       - name: Unit tests
         run: node --test tests/*.test.ts
       - name: Repository check
         run: node scripts/check.ts
-      - name: Packed file list
-        run: npm pack --dry-run
+      - name: Packaging
+        run: |
+          npm pack --dry-run
+          npm run check:pack

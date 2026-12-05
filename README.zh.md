@@ -32,7 +32,7 @@ DSH Ethos 是一个 DeepSeek Harness 插件 bundle，把 [oh-my-claudecode](http
 - **14 个 `/ethos-*` 命令**：把每条工作流接入当前 Session。
 - **6 个 agent preset**：工具组合即边界，只读评审角色没有写入权限，也没有 shell。
 - **可审计的 `.ethos/` 工作区**：计划、交接、规格、验证证据、调研、记忆与 wiki。
-- **零运行时依赖、零构建**：纯 ESM，可直接从 GitHub 安装。
+- **零运行时依赖、安装期零构建**：预编译 ESM 随 `dist/` 发布，可直接从 GitHub 安装。
 
 <a id="what-it-isnt" name="what-it-isnt"></a>
 
@@ -75,7 +75,7 @@ DSH Ethos 是一个 DeepSeek Harness 插件 bundle，把 [oh-my-claudecode](http
 | 完成需要证据 | `/ethos-verify` 要求命令、退出码与产物文件；没有产物不算 PASS |
 | 状态可审计 | plans、handoffs、verification、memory、wiki 都在项目 `.ethos/` 下 |
 | 精选而非最大 | 22 个技能，让技能目录更便宜、工作流更锐利 |
-| 零构建安装 | 纯 JS、无依赖、无 `prepare`；GitHub 直装不需要 `allowBuilds` |
+| 安装期零构建 | `dist/` 内为预编译 ESM、无依赖、无 `prepare`；GitHub 直装不需要 `allowBuilds` |
 | 原生映射 | goal / plan mode / Team / ralph / subagent / workflow，不模拟 Claude 外壳 |
 
 <a id="quick-start" name="quick-start"></a>
@@ -243,7 +243,7 @@ DSH 生态里已经有 `oh-my-dsh`、`dsh-crew`、`dsh-ensemble`、`dsh-orchestr
 - 证据门禁与 `/ethos-doctor`，而不是靠自称完成。
 - 项目内可审计的 `.ethos/` 状态与交接。
 - 22 个精选技能，而不是最大化技能目录。
-- 纯 JS、零依赖、零构建，可从 GitHub 直装。
+- 预编译 ESM、零运行时依赖、安装期零构建，可从 GitHub 直装。
 
 <a id="faq" name="faq"></a>
 
@@ -297,22 +297,25 @@ DSH 生态里已经有 `oh-my-dsh`、`dsh-crew`、`dsh-ensemble`、`dsh-orchestr
 - **DSH**：`>=0.2.2-rc.5 <0.3.0`（`engines.dsh`）。不兼容的范围会拒绝安装与启动。
 - **Profile**：任何提供 `commands` 与 `skills` 服务的 profile，例如 Web、Desktop、Standard。
 - **平台**：macOS 与 Linux 用 `bash`，Windows 用 `pwsh`。
-- **Node**：无运行时依赖；仓库检查使用 DSH 自带的 Node 与 CI 版本。
+- **Node**：无运行时依赖；包内是预编译 JavaScript。开发需要 Node `>=22.18`（原生 TypeScript 类型擦除）并用 `npm install` 安装 TypeScript 工具链。
 
 <a id="development" name="development"></a>
 
 ## 开发
 
-以下命令在源码 checkout 内运行；`tests/` 与 `scripts/` 不随 npm 产物发布。
+以下命令在源码 checkout 内运行；`tests/`、`scripts/`、`src/` 不随 npm 产物发布。
 
 ```sh
-node --test tests/*.test.mjs
-node scripts/check.mjs
+npm ci                  # 仅开发用的 TypeScript 工具链
+npm run typecheck       # 对 src/、tests/、scripts/ 做严格 tsc 检查
+npm run build           # 把 src/ 编译进已入库的 dist/
+node --test tests/*.test.ts
+node scripts/check.ts
 npm pack --dry-run
 npm run check:release   # 仅在已打 tag 的发版提交上运行
 ```
 
-`node scripts/check.mjs` 是离线健康检查，覆盖 manifest、技能、preset、locale 与文档。`npm run check:release` 是以 tag 为锚的发版门禁：干净工作区、`HEAD == origin/main`、annotated tag 与 `package.json` 一致、CHANGELOG 首节与版本一致。
+`node scripts/check.ts` 是离线健康检查，覆盖 manifest、技能、preset、locale、文档，以及 TypeScript 不变量（无手写 JavaScript、`dist/` 与 `src/` 一一对应、类型逃逸有上限）。`node scripts/release-check.ts` 是以 tag 为锚的发版门禁：干净工作区、`HEAD == origin/main`、annotated tag 与 `package.json` 一致、CHANGELOG 首节与版本一致。
 
 <a id="contributing" name="contributing"></a>
 

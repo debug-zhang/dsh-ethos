@@ -6,6 +6,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-05
+
+### Changed
+
+- **The bundle is now TypeScript.** Every hand-written executable file lives in `src/`, `tests/`, or `scripts/` as `.ts`; `tsc` compiles `src/` into a committed `dist/`, and `package.json` points its entry at `dist/index.js`. Installation still runs no build: `dist/` ships in the tarball and there is no `prepare` or `prepack` hook.
+- Packaging layout: `files` ships `dist/` instead of `index.js` + `lib/`. This changes what the npm tarball contains and how a source checkout is built, not the `/ethos-*` command, skill, or preset surface.
+- The packaged skills root is no longer derived from a fixed directory depth; it is found by walking up to `package.json`, so a wrong layout fails loudly instead of silently registering zero skills.
+
+### Added
+
+- `npm run typecheck` (strict, `erasableSyntaxOnly`) and `npm run build`. CI runs both, verifies that `dist/` matches `src/`, packs the tarball, and imports the packed entry from a throwaway `node_modules`.
+- `scripts/check-pack.ts`, `scripts/check.ts` TypeScript invariants (no hand-written JavaScript outside `dist/`, `dist/` ↔ `src/` one-to-one, pinned `typescript`, bounded type escapes, docs gate for stale paths and build claims), `tests/golden.test.ts`, and `tests/dist.test.ts`.
+
+### Notes
+
+- Development needs Node `>=22.18` (native TypeScript type stripping) and `npm ci`. Consumers are unaffected.
+
 ## [0.1.3] - 2026-12-05
 
 ### Fixed
@@ -63,6 +80,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Build-free, dependency-free GitHub installation for DSH `0.2.2-rc.5`.
 
 [Unreleased]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.3...HEAD
+[0.1.4]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.0...v0.1.1

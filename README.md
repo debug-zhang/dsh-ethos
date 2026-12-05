@@ -32,7 +32,7 @@ DSH Ethos is a DeepSeek Harness plugin bundle that brings [oh-my-claudecode](htt
 - **14 `/ethos-*` commands** that wire each workflow into the live Session.
 - **6 agent presets** with capability-scoped tool sets, so a read-only reviewer cannot write or shell.
 - **An auditable `.ethos/` workspace** for plans, handoffs, specs, verification evidence, research, memory, and wiki pages.
-- **Zero runtime dependencies, zero build step.** Plain ESM, installable straight from GitHub.
+- **Zero runtime dependencies, no install-time build.** Prebuilt ESM ships in `dist/`, installable straight from GitHub.
 
 <a id="what-it-isnt" name="what-it-isnt"></a>
 
@@ -75,7 +75,7 @@ DSH Ethos is a DeepSeek Harness plugin bundle that brings [oh-my-claudecode](htt
 | Completion needs evidence | `/ethos-verify` requires commands, exit codes, and artifact files; a claim without an artifact is not a PASS |
 | State is auditable | Plans, handoffs, verification, memory, and wiki live under `.ethos/` in the project |
 | Curated, not maximal | 22 skills keep the catalog cheap and the workflows sharp |
-| Zero-build install | Plain JS, no dependencies, no `prepare`; a GitHub install needs no `allowBuilds` |
+| Zero-build install | Prebuilt ESM in `dist/`, no dependencies, no `prepare`; a GitHub install needs no `allowBuilds` |
 | Native mapping | goal / plan mode / Team / ralph / subagent / workflow, with no Claude shell to emulate |
 
 <a id="quick-start" name="quick-start"></a>
@@ -243,7 +243,7 @@ DSH already has orchestration projects such as `oh-my-dsh`, `dsh-crew`, `dsh-ens
 - An evidence gate and `/ethos-doctor`, rather than a completion claim.
 - Auditable `.ethos/` state and handoffs inside the project.
 - 22 curated skills instead of a maximal catalog.
-- Plain JS, zero dependencies, zero build, installable from GitHub.
+- Prebuilt ESM, zero runtime dependencies, no install-time build, installable from GitHub.
 
 <a id="faq" name="faq"></a>
 
@@ -297,22 +297,25 @@ More in [docs/INSTALL.md](docs/INSTALL.md#troubleshooting).
 - **DSH**: `>=0.2.2-rc.5 <0.3.0` (`engines.dsh`). An incompatible range refuses to install and start.
 - **Profiles**: any profile that provides the `commands` and `skills` services, such as Web, Desktop, and Standard.
 - **Platforms**: macOS and Linux use `bash`; Windows uses `pwsh`.
-- **Node**: no runtime dependency; the repository checks use the Node version shipped with DSH and CI.
+- **Node**: no runtime dependency; the package ships compiled JavaScript. Development needs Node `>=22.18` (native TypeScript type stripping) and `npm install` for the TypeScript toolchain.
 
 <a id="development" name="development"></a>
 
 ## Development
 
-Run these from a source checkout; `tests/` and `scripts/` are not part of the npm artifact.
+Run these from a source checkout; `tests/`, `scripts/`, and `src/` are not part of the npm artifact.
 
 ```sh
-node --test tests/*.test.mjs
-node scripts/check.mjs
+npm ci                  # dev-only TypeScript toolchain
+npm run typecheck       # strict tsc over src/, tests/, and scripts/
+npm run build           # compiles src/ into the committed dist/
+node --test tests/*.test.ts
+node scripts/check.ts
 npm pack --dry-run
 npm run check:release   # only on a tagged release commit
 ```
 
-`node scripts/check.mjs` is an offline health check for the manifest, skills, presets, locales, and docs. `node scripts/check:release` is the tag-anchored release gate; it verifies a clean worktree, `HEAD == origin/main`, an annotated tag matching `package.json`, and a matching top CHANGELOG section.
+`node scripts/check.ts` is an offline health check for the manifest, skills, presets, locales, docs, and the TypeScript invariants (no hand-written JavaScript, `dist/` matches `src/` one-to-one, bounded type escapes). `node scripts/release-check.ts` is the tag-anchored release gate; it verifies a clean worktree, `HEAD == origin/main`, an annotated tag matching `package.json`, and a matching top CHANGELOG section.
 
 <a id="contributing" name="contributing"></a>
 

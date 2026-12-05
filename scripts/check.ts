@@ -136,6 +136,31 @@ for (const definition of definitions) {
   check(hit === undefined, `no Claude-only token in ${definition.name}`, hit ?? '')
 }
 
+// --- documentation gate ----------------------------------------------------
+
+/** Stale paths or build claims that would mislead a reader after the rewrite. */
+const DOCUMENTATION_TOKENS: Array<{ pattern: RegExp; label: string }> = [
+  { pattern: /(?<!dist\/)index\.js/, label: 'bare index.js reference' },
+  { pattern: /(?<!\$DSH_INSTALL_DIR\/)lib\/[a-z-]+\.js/, label: 'lib/*.js reference' },
+  { pattern: /scripts\/[a-z-]+\.mjs/, label: '.mjs script reference' },
+  { pattern: /tests\/[a-z-]+\.test\.mjs/, label: '.mjs test reference' },
+  { pattern: /zero build step|Plain JS|(?<!安装期)零构建|build-free/i, label: 'stale zero-build claim' },
+]
+
+const documentationSurfaces = [
+  'README.md',
+  'README.zh.md',
+  'CONTRIBUTING.md',
+  '.github/PULL_REQUEST_TEMPLATE.md',
+  ...readdirSync(join(ROOT, 'docs')).filter(name => name.endsWith('.md')).map(name => `docs/${name}`),
+]
+for (const surface of documentationSurfaces) {
+  const text = readFileSync(join(ROOT, surface), 'utf8')
+  for (const token of DOCUMENTATION_TOKENS) {
+    check(!token.pattern.test(text), `docs clean: ${token.label}`, surface)
+  }
+}
+
 // --- TypeScript 100% invariants -------------------------------------------
 
 /** Walk the working tree; top-level generated or vendored roots are skipped. */

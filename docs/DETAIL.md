@@ -35,7 +35,7 @@ Skills also trigger from natural language. Their descriptions carry the trigger 
 
 - DeepSeek Harness `0.2.2-rc.5` or the same minor series (declared in `engines.dsh`).
 - `pnpm` on `PATH` (used by `dsh plugin`).
-- No `prepare`, no build, no runtime dependencies; a GitHub install needs no `allowBuilds`.
+- No `prepare` and no install-time build: the compiled `dist/` ships in the package. No runtime dependencies, so a GitHub install needs no `allowBuilds`.
 
 ## Uninstall
 

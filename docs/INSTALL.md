@@ -5,7 +5,7 @@
 - DeepSeek Harness `0.2.2-rc.5` or the same minor line. The bundle declares `engines.dsh: ">=0.2.2-rc.5 <0.3.0"`; a different major/minor is refused at install and at profile startup.
 - A profile that composes the `commands` and `skills` services (the Web, Desktop, and Standard-style profiles do; a minimal headless profile may not).
 - `pnpm` on `PATH` for `dsh plugin`.
-- No build tools, no native addons, no `allowBuilds` approval.
+- No build tools needed to install, no native addons, no `allowBuilds` approval.
 
 ## Install
 
@@ -148,8 +148,11 @@ The command result says so explicitly. Check the Session is interactive and the 
 ## Local development
 
 ```sh
-node --test tests/*.test.mjs
-node scripts/check.mjs
+npm ci
+npm run typecheck
+npm run build
+node --test tests/*.test.ts
+node scripts/check.ts
 npm pack --dry-run
 ```
 
@@ -157,7 +160,7 @@ Install a checkout directly with `dsh plugin ... add /absolute/path`. For an iso
 
 ```sh
 ELECTRON_RUN_AS_NODE=1 "$DSH_NODE_EXECUTABLE" "$DSH_INSTALL_DIR/lib/bin.js" \
-  --profile ethos-test --from-default-profile desktop --dump-config
+  --profile ethos-test --from-default-profile web --dump-config
 ELECTRON_RUN_AS_NODE=1 "$DSH_NODE_EXECUTABLE" "$DSH_INSTALL_DIR/lib/bin.js" \
   --profile ethos-test add /absolute/path/to/dsh-ethos
 ELECTRON_RUN_AS_NODE=1 "$DSH_NODE_EXECUTABLE" "$DSH_INSTALL_DIR/lib/bin.js" \

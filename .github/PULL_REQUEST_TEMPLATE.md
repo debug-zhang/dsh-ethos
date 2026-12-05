@@ -11,16 +11,18 @@
 <!-- Paste the real command output, not a summary. -->
 
 ```sh
-node --test tests/*.test.mjs
-node scripts/check.mjs
+npm run typecheck
+npm run build          # dist/ committed
+node --test tests/*.test.ts
+node scripts/check.ts
 npm pack --dry-run
 ```
 
 - [ ] The full test suite passes and new behavior has a regression test.
-- [ ] `scripts/check.mjs` passes.
+- [ ] `node scripts/check.ts` passes.
 - [ ] `README.md` and `README.zh.md` are updated when user-visible behavior changes.
 - [ ] `CHANGELOG.md` has an entry under `[Unreleased]`.
-- [ ] No runtime or build dependency was added.
+- [ ] No runtime dependency was added; TypeScript stays a dev-only dependency.
 
 ## Notes and risks
 

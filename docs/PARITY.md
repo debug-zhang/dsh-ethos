@@ -100,7 +100,7 @@ Several DSH projects already explore this space, including `hawk2048/oh-my-dsh` 
 2. **Evidence gates**: `/ethos-verify` plus `/ethos-doctor`.
 3. **Auditable artifacts** under `.ethos/` for resume and review.
 4. **Curated skill set** to keep the catalog cheap.
-5. **No build step, no dependencies**, so a GitHub install does not need `allowBuilds`.
+5. **No install-time build step and no dependencies**, so a GitHub install does not need `allowBuilds`.
 
 ## Attribution
 
