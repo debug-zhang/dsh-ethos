@@ -6,8 +6,9 @@ import test from 'node:test'
 
 import { EXPECTED_COMMANDS, EXPECTED_PRESETS } from '../src/lib/doctor.ts'
 import { registerCommands } from '../src/lib/commands.ts'
+import { loadSkillDefinitions } from '../src/lib/skills.ts'
 import type { StateService } from '../src/lib/state.ts'
-import { createStateService } from '../src/lib/state.ts'
+import { SCAFFOLD_FILES, createStateService } from '../src/lib/state.ts'
 import type {
   AgentRef,
   CommandDefinition,
@@ -98,7 +99,9 @@ function createHarness(directory: string): Harness {
     },
     skills: {
       register: () => () => {},
-      list: async () => Array.from({ length: 22 }, (_, index) => ({ name: `ethos-skill-${index}` })),
+      // Mirror a healthy install: the live registry exposes the packaged names,
+      // so the doctor's name-set reconciliation has real names to compare.
+      list: async () => loadSkillDefinitions().definitions.map(definition => ({ name: definition.name })),
     },
     get(name: string): unknown {
       return services[name]
@@ -272,6 +275,34 @@ test('/ethos-setup creates the artifact scaffold', () => {
     const result = harness.call('ethos-setup', { agent: harness.agent, rawInput: '' })
     assert.equal(result.kind, 'success')
     assert.match(result.text, /workspace ready/i)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('/ethos-setup lists created scaffold files on the first run only', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+    const root = join(directory, '.ethos')
+    const first = harness.call('ethos-setup', { agent: harness.agent, rawInput: '' })
+    assert.equal(first.kind, 'success')
+    for (const file of SCAFFOLD_FILES) {
+      assert.ok(
+        first.text.includes(`- ${join(root, file)}`),
+        `first /ethos-setup output must list the created ${file}:\n${first.text}`,
+      )
+    }
+
+    const second = harness.call('ethos-setup', { agent: harness.agent, rawInput: '' })
+    assert.equal(second.kind, 'success')
+    assert.match(second.text, /Everything already existed\./)
+    for (const file of SCAFFOLD_FILES) {
+      assert.ok(
+        !second.text.includes(join(root, file)),
+        `second /ethos-setup must not list ${file} again:\n${second.text}`,
+      )
+    }
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }

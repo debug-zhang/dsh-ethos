@@ -28,13 +28,17 @@ function isPersistedSession(value: unknown): value is PersistedSession {
   return value !== null && typeof value === 'object'
 }
 
-/** Count non-idle session files older than a week. Reporting only; never deletes. */
-function countStaleSessions(stateDirectory: string, now: number): number {
+/**
+ * Count non-idle session files older than a week; `null` when the directory
+ * cannot be read. An unmeasurable count is never reported as zero.
+ * Reporting only; never deletes.
+ */
+function countStaleSessions(stateDirectory: string, now: number): number | null {
   let names: string[]
   try {
     names = readdirSync(stateDirectory)
   } catch {
-    return 0
+    return null
   }
 
   let stale = 0
@@ -119,17 +123,29 @@ export async function runDoctor(ctx: HostContext, state: StateService, agent: Ag
   try {
     const layout = state.paths(agent)
     const skills = await ctx.skills.list({ cwd: layout.workspace })
-    const registered = skills.filter(skill => skill.name.startsWith('ethos-')).length
+    const registered = new Set(
+      skills.filter(skill => skill.name.startsWith('ethos-')).map(skill => skill.name),
+    )
     const shipped = loadSkillDefinitions()
     if (shipped.error !== undefined) {
       add('FAIL', 'ethos skills', describeError(shipped.error))
     } else {
-      const shippedCount = shipped.definitions.length
-      add(
-        shippedCount > 0 && registered === shippedCount ? 'PASS' : 'FAIL',
-        'ethos skills',
-        `shipped ${shippedCount} / registered ${registered}`,
-      )
+      // Reconcile by name, not by count: one skipped malformed skill plus one
+      // extra project skill would keep a count check green while a workflow is
+      // actually missing from the registry.
+      const shippedNames = shipped.definitions.map(definition => definition.name)
+      const missing = shippedNames.filter(name => !registered.has(name))
+      const extra = [...registered].filter(name => !shippedNames.includes(name)).sort()
+      if (shippedNames.length === 0) {
+        add('FAIL', 'ethos skills', 'no skill definitions found')
+      } else if (missing.length === 0 && extra.length === 0) {
+        add('PASS', 'ethos skills', `shipped ${shippedNames.length}, all registered`)
+      } else {
+        const details: string[] = []
+        if (missing.length > 0) details.push(`missing ${missing.join(', ')}`)
+        if (extra.length > 0) details.push(`unexpected ${extra.join(', ')}`)
+        add('FAIL', 'ethos skills', details.join('; '))
+      }
     }
   } catch (error) {
     add('WARN', 'ethos skills', describeError(error))
@@ -163,7 +179,7 @@ export async function runDoctor(ctx: HostContext, state: StateService, agent: Ag
   add(
     staleSessions === 0 ? 'PASS' : 'WARN',
     'stale sessions',
-    `${staleSessions} older than 7d`,
+    staleSessions === null ? 'unreadable' : `${staleSessions} older than 7d`,
   )
   add(
     missingArtifacts.length === 0 ? 'PASS' : 'WARN',

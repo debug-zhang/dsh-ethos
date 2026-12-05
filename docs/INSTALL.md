@@ -48,9 +48,11 @@ A row in the composed tree is not proof that anything registered: v0.1.4 and v0.
    /ethos-doctor
    ```
 
-   Expect the full counts — `PASS ethos skills: shipped 22 / registered 22`, `PASS ethos commands (14): all registered`, `PASS presets (6)`, `PASS stale sessions: 0 older than 7d`, `PASS artifact contract: 3 files present`, and `PASS .ethos writable`. `WARN` for a missing git repository, `gh`, or `DSH_INSTALL_DIR` is expected in a bare directory.
+   Expect the registration and write rows green on a healthy install — `PASS ethos skills: shipped 22, all registered`, `PASS ethos commands (14): all registered`, `PASS presets (6)`, and `PASS .ethos writable`. `WARN` for a missing git repository, `gh`, or `DSH_INSTALL_DIR` is expected in a bare directory.
 
-   `stale sessions` counts non-idle session files under `.ethos/state/` untouched for more than seven days; it reports them and never deletes. `artifact contract` samples the `memory.md`, `notepad.md`, and `wiki/index.md` starters before `/ethos-doctor` repairs them, so its `WARN` names what was missing instead of hiding it.
+   In a project that has no `.ethos/` yet, this first run samples the scaffold before repairing it, so it also shows `WARN artifact contract: missing memory.md, notepad.md, wiki/index.md` and `WARN stale sessions: unreadable`. `/ethos-doctor` creates the workspace during that same run, so a second run (or one after `/ethos-setup`) shows `PASS artifact contract: 3 files present` and `PASS stale sessions: 0 older than 7d`.
+
+   `stale sessions` counts non-idle session files under `.ethos/state/` untouched for more than seven days; it reports them and never deletes, and says `unreadable` when the directory cannot be read. `artifact contract` samples the `memory.md`, `notepad.md`, and `wiki/index.md` starters before `/ethos-doctor` repairs them, so its `WARN` names what was missing instead of hiding it.
 
 `dsh --profile <name> --dump-config` is still useful to confirm the host row mounts `dist/index.js`, but it only prints the composed tree. It cannot tell you that 22 skills and 14 commands registered, so do not treat it as the pass signal.
 
@@ -142,7 +144,7 @@ Use the **DSH Ethos** preset for the intended role-enforced workflows. The Stand
 ### Skills are not in the catalog
 
 - `tool-skill` must be composed in the selected preset.
-- `/ethos-doctor` reports `shipped 22 / registered 22` when the registry sees them.
+- `/ethos-doctor` reports `PASS ethos skills: shipped 22, all registered` when the registry sees every packaged name.
 - A project or user skill with the same `ethos-*` name can shadow a packaged one; rename or remove it.
 
 ### `/ethos-autopilot` says a goal is already active

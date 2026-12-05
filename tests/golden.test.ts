@@ -17,7 +17,7 @@ import { registerCommands } from '../src/lib/commands.ts'
 import { describeError } from '../src/lib/errors.ts'
 import { runDoctor } from '../src/lib/doctor.ts'
 import { registerPrompt } from '../src/lib/prompt.ts'
-import { registerSkills } from '../src/lib/skills.ts'
+import { loadSkillDefinitions, registerSkills } from '../src/lib/skills.ts'
 import type { StateService } from '../src/lib/state.ts'
 import { SCAFFOLD_FILES, createStateService } from '../src/lib/state.ts'
 import type { AgentRef, Disposer, HostContext } from '../src/types/dsh.ts'
@@ -229,10 +229,35 @@ test('doctor rows keep the four-character status column', async () => {
       assert.match(line, /^(PASS|WARN|FAIL) \S/)
     }
     const text = report.lines.join('\n')
-    assert.match(text, /^FAIL ethos skills: shipped 22 \/ registered 0$/m)
+    // `skills.list` returns nothing, so every packaged name must be reported
+    // missing: the row reconciles by name set, not by count.
+    const shippedNames = loadSkillDefinitions().definitions.map(definition => definition.name)
+    assert.match(text, new RegExp(`^FAIL ethos skills: missing ${shippedNames.join(', ')}$`, 'm'))
     assert.match(text, /^WARN stale sessions: 1 older than 7d$/m)
     assert.match(text, /^WARN artifact contract: missing memory\.md, notepad\.md, wiki\/index\.md$/m)
     assert.equal(existsSync(stalePath), true, 'doctor must not delete stale state')
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('doctor reports unreadable stale sessions and clears the row on the next run', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-golden-'))
+  try {
+    const ctx = fakeContext(directory)
+    const state = createStateService(ctx)
+    const agent = fakeAgent(directory)
+
+    const first = await runDoctor(ctx, state, agent)
+    const firstText = first.lines.join('\n')
+    assert.match(firstText, /^WARN stale sessions: unreadable$/m)
+    assert.match(firstText, /^WARN artifact contract: missing memory\.md, notepad\.md, wiki\/index\.md$/m)
+
+    // The first run repairs the scaffold, so the same rows become measurable.
+    const second = await runDoctor(ctx, state, agent)
+    const secondText = second.lines.join('\n')
+    assert.match(secondText, /^PASS stale sessions: 0 older than 7d$/m)
+    assert.match(secondText, /^PASS artifact contract: 3 files present$/m)
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }
