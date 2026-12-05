@@ -4,7 +4,10 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 
+import { lintPresetPatches } from '../scripts/preset-lint.mjs'
+
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
+const manifest = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
 const main = readFileSync(join(ROOT, 'presets', 'ethos.patch.yml'), 'utf8')
 const children = readFileSync(join(ROOT, 'presets', 'agents.patch.yml'), 'utf8')
 
@@ -39,6 +42,18 @@ test('read-only presets do not receive write or edit', () => {
 test('preset files use spaces, not tabs', () => {
   assert.equal(main.includes('\t'), false)
   assert.equal(children.includes('\t'), false)
+})
+
+test('every tool-todo block configures allowParallelInProgress', () => {
+  // DSH has no default for this value and refuses to load a composition that
+  // omits it (v0.1.2 shipped three child presets with exactly that defect).
+  const { blocks, issues } = lintPresetPatches(ROOT, manifest)
+  assert.deepEqual(issues, [])
+  assert.ok(blocks.length >= 4, `expected at least 4 tool-todo blocks, found ${blocks.length}`)
+  for (const block of blocks) {
+    assert.equal(block.hasConfig, true, `${block.file}:${block.line} has no config block`)
+    assert.match(block.value, /^(true|false)$/)
+  }
 })
 
 test('the rejected oh-my-dsh name does not appear in the composition', () => {

@@ -39,7 +39,7 @@ The install links or copies the package, adds it to the profile's `dsh.profile.b
 /ethos
 ```
 
-`/ethos-setup` creates `.ethos/` with `state/`, `plans/`, `handoffs/`, `verification/`, `wiki/`, a local `.gitignore`, and `config.json`. It does not modify `AGENTS.md`; add a pointer line yourself if you want one:
+`/ethos-setup` creates `.ethos/` with `state/`, `plans/`, `handoffs/`, `specs/`, `verification/`, `research/`, `wiki/`, a local `.gitignore`, and `config.json`. It does not modify `AGENTS.md`; add a pointer line yourself if you want one:
 
 ```markdown
 For multi-agent work, use dsh-ethos (`/ethos`).

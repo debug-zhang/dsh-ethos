@@ -31,6 +31,7 @@ dsh-ethos/
 │  ├─ commands.js        # 14 /ethos-* commands, follow-up injection
 │  ├─ doctor.js          # live health check
 │  ├─ messages.js        # user message + Agent#followup
+│  ├─ services.js        # per-Agent service resolution
 │  └─ prompt.js          # agent/created → ethos:protocol + ethos:state
 ├─ skills/               # 22 packaged skills
 ├─ presets/              # 6 preset declarations
@@ -96,7 +97,7 @@ The injected message tells the model to load the named `ethos-*` skill with the 
 - `ETHOS_STATE_DIR` can move the root outside the workspace; a relative value resolves against the workspace.
 - Durable goal, plan, and Team state stay in their owning DSH services. `state.js` only reads them for status and prompt context.
 
-`ensureScaffold` creates `state/`, `plans/`, `handoffs/`, `verification/`, `wiki/`, a local `.gitignore`, and `config.json`. It is idempotent and never overwrites an existing file.
+`ensureScaffold` creates `state/`, `plans/`, `handoffs/`, `specs/`, `verification/`, `research/`, `wiki/`, a local `.gitignore`, and `config.json`. It is idempotent and never overwrites an existing file.
 
 ### Prompt contribution
 

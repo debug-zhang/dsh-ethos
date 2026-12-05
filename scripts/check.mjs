@@ -11,6 +11,8 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { loadSkillDefinitions } from '../lib/skills.js'
+import { SCAFFOLD_DIRECTORIES } from '../lib/state.js'
+import { lintPresetPatches } from './preset-lint.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const failures = []
@@ -27,7 +29,9 @@ function readJson(relative) {
 
 const manifest = readJson('package.json')
 check(manifest.name === 'dsh-ethos', 'package name', manifest.name)
-check(manifest.version === '0.1.2', 'package version', manifest.version)
+check(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(manifest.version), 'package version is semver', manifest.version)
+const changelog = readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8')
+check(changelog.includes(`## [${manifest.version}]`), 'CHANGELOG section for package version', manifest.version)
 check(manifest.type === 'module', 'ESM package')
 check(manifest.engines?.dsh === '>=0.2.2-rc.5 <0.3.0', 'engines.dsh', manifest.engines?.dsh)
 check(manifest.dependencies === undefined, 'no runtime dependencies')
@@ -95,6 +99,27 @@ for (const preset of ['explore', 'plan', 'exec', 'review', 'verify']) {
   check(childPatch.includes(`id: preset-ethos-${preset}\n`), 'child preset', preset)
 }
 check(!mainPatch.includes('\t') && !childPatch.includes('\t'), 'YAML uses spaces')
+
+const { blocks: todoBlocks, issues: todoIssues } = lintPresetPatches(ROOT, manifest)
+check(todoBlocks.length >= 4, 'tool-todo blocks declared', String(todoBlocks.length))
+for (const issue of todoIssues) check(false, 'tool-todo config', issue)
+
+const readmeFiles = readdirSync(ROOT, { withFileTypes: true })
+  .filter(entry => entry.isFile() && /^README.*\.md$/.test(entry.name))
+  .map(entry => entry.name)
+  .sort()
+check(readmeFiles.length >= 2, 'bilingual README files', readmeFiles.join(', '))
+for (const surface of [...readmeFiles, 'docs/ARCHITECTURE.md', 'docs/INSTALL.md']) {
+  let text = ''
+  try {
+    text = readFileSync(join(ROOT, surface), 'utf8')
+  } catch {
+    check(false, 'artifact docs readable', surface)
+    continue
+  }
+  const missing = SCAFFOLD_DIRECTORIES.filter(name => !text.includes(`${name}/`))
+  check(missing.length === 0, `scaffold dirs documented in ${surface}`, missing.join(', '))
+}
 
 const forbidden = ['.omc/', 'CLAUDE.md', 'Task(subagent_type', 'mcp__', 'tmux', 'statusline', 'haiku', 'sonnet', 'opus']
 for (const definition of definitions) {

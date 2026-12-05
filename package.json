@@ -41,7 +41,8 @@
   },
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "check:release": "node scripts/release-check.mjs"
   },
   "keywords": [
     "deepseek-harness",

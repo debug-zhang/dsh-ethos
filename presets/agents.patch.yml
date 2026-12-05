@@ -94,6 +94,8 @@
               searchTimeoutMs: 60000
           - id: tool-todo
             name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
           - id: compaction
             name: cordis:group
             group: true
@@ -155,6 +157,8 @@
               searchTimeoutMs: 60000
           - id: tool-todo
             name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
           - id: compaction
             name: cordis:group
             group: true
@@ -265,6 +269,8 @@
             name: '@deepseek-ai/dsh-tool-jobs'
           - id: tool-todo
             name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
           - id: compaction
             name: cordis:group
             group: true
