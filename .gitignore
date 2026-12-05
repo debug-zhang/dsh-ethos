@@ -1,0 +1,11 @@
+node_modules/
+.DS_Store
+*.log
+.ethos/state/
+.ethos/plans/
+.ethos/handoffs/
+.ethos/verification/
+.ethos/prd.json
+.ethos/config.json
+.ethos/.gitignore
+ethos-test/

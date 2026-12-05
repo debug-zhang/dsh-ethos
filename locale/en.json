@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "DSH Ethos",
+    "description": "Multi-agent orchestration for DeepSeek Harness: enforced roles, verification gates, and auditable state.",
+    "detail": "docs/DETAIL.md"
+  }
+}

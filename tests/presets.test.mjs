@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import test from 'node:test'
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url))
+const main = readFileSync(join(ROOT, 'presets', 'ethos.patch.yml'), 'utf8')
+const children = readFileSync(join(ROOT, 'presets', 'agents.patch.yml'), 'utf8')
+
+test('main preset declares the ethos composition', () => {
+  assert.match(main, /id: preset-ethos\n/)
+  assert.match(main, /^ {8}id: ethos$/m)
+  assert.match(main, /agentPreset: ethos-exec/)
+  assert.match(main, /allowedAgentPresets:/)
+  for (const preset of ['ethos-explore', 'ethos-plan', 'ethos-exec', 'ethos-review', 'ethos-verify']) {
+    assert.match(main, new RegExp(`^ {20}- ${preset}$`, 'm'))
+  }
+  assert.match(main, /tool-ralph/)
+  assert.match(main, /maxDepth: 1/)
+})
+
+test('child patch declares five capability-scoped presets', () => {
+  for (const preset of ['explore', 'plan', 'exec', 'review', 'verify']) {
+    assert.match(children, new RegExp(`id: preset-ethos-${preset}\\n`))
+    assert.match(children, new RegExp(`^ {8}id: ethos-${preset}$`, 'm'))
+  }
+})
+
+test('read-only presets do not receive write or edit', () => {
+  for (const section of children.split('- id: preset-ethos-').slice(1)) {
+    if (/id: ethos-(explore|plan|review|verify)\b/.test(section)) {
+      assert.match(section, /write: false/)
+      assert.match(section, /edit: false/)
+    }
+  }
+})
+
+test('preset files use spaces, not tabs', () => {
+  assert.equal(main.includes('\t'), false)
+  assert.equal(children.includes('\t'), false)
+})
+
+test('the rejected oh-my-dsh name does not appear in the composition', () => {
+  assert.equal(main.includes('oh-my-dsh'), false)
+  assert.equal(children.includes('oh-my-dsh'), false)
+})

@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import test from 'node:test'
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url))
+const manifest = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
+
+test('manifest describes a build-free DSH bundle', () => {
+  assert.equal(manifest.name, 'dsh-ethos')
+  assert.equal(manifest.type, 'module')
+  assert.equal(manifest.private, false)
+  assert.equal(manifest.engines?.dsh, '>=0.2.2-rc.5 <0.3.0')
+  assert.equal(manifest.dependencies, undefined)
+  assert.equal(manifest.peerDependencies, undefined)
+  assert.equal(manifest.bin, undefined)
+  assert.equal(manifest.scripts?.prepare, undefined)
+  assert.equal(manifest.scripts?.build, undefined)
+  assert.deepEqual(manifest.dsh?.bundle?.patch, [
+    './cordis.patch.yml',
+    './presets/ethos.patch.yml',
+    './presets/agents.patch.yml',
+  ])
+})
+
+test('manifest files exist', () => {
+  for (const path of [
+    'index.js',
+    'cordis.patch.yml',
+    'presets/ethos.patch.yml',
+    'presets/agents.patch.yml',
+    'locale/en.json',
+    'locale/zh.json',
+    'icon.svg',
+    'LICENSE',
+    'NOTICE',
+    'README.md',
+    'README.en.md',
+    'docs/DETAIL.md',
+  ]) {
+    assert.equal(existsSync(join(ROOT, path)), true, `missing ${path}`)
+  }
+})
+
+test('icon is a small SVG', () => {
+  const icon = join(ROOT, 'icon.svg')
+  assert.ok(statSync(icon).size < 256 * 1024)
+  assert.match(readFileSync(icon, 'utf8'), /^<svg\b/)
+})
+
+test('locale files carry the bundle display metadata', () => {
+  for (const language of ['en', 'zh']) {
+    const locale = JSON.parse(readFileSync(join(ROOT, 'locale', `${language}.json`), 'utf8'))
+    assert.equal(typeof locale.meta?.title, 'string')
+    assert.equal(typeof locale.meta?.description, 'string')
+    assert.equal(locale.meta?.detail, 'docs/DETAIL.md')
+  }
+})
+
+test('cordis patch inserts the host plugin', () => {
+  const patch = readFileSync(join(ROOT, 'cordis.patch.yml'), 'utf8')
+  assert.match(patch, /id: ethos-host/)
+  assert.match(patch, /name: 'dsh-ethos'/)
+})

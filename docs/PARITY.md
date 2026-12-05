@@ -1,0 +1,107 @@
+# Parity with oh-my-claudecode
+
+This document records what was carried over from [oh-my-claudecode](https://github.com/Yeachan-Heo/oh-my-claudecode) (OMC, v5.8.10, MIT), what was rewritten, and what was deliberately dropped. Parity here means **workflow and role-discipline parity**, not a 1:1 file count.
+
+## OMC in numbers
+
+- 19 agents: 7 opus, 10 sonnet, 2 haiku; 9 are tool-level read-only (`agents/*.md` frontmatter, `docs/ARCHITECTURE.md:58-100`).
+- About 85 skills, 21 commands, 11 hook events with 21 scripts, and 55 MCP tools (`docs/HOOKS.md:3`, `docs/REFERENCE.md:5`).
+- Two install surfaces: a Claude Code plugin and an npm CLI.
+
+Its architecture has four layers:
+
+1. **Workflow protocol** — plan → execute → review → verify, autopilot, ralph, team, ralplan, deep-interview.
+2. **Role discipline** — read-only vs writable boundaries and model tiers per agent.
+3. **Skill content** — the concrete procedures.
+4. **Claude Code operations shell** — hook subprocess bridge, keyword injection, statusline HUD, MCP tool server, tmux workers, installer.
+
+DSH Ethos keeps 1–3 and replaces 4 with DSH-native primitives.
+
+## Direct migration
+
+| OMC | Ethos | DSH mechanism |
+|---|---|---|
+| plan / omc-plan | `ethos-plan` | plan mode + ask_user_question |
+| execute | `ethos-execute` | native tools + subagent |
+| review | `ethos-review` | two-axis parallel subagents |
+| verify | `ethos-verify` | evidence matrix + `.ethos/verification/` |
+| research | `ethos-research` | web tools + subagents |
+| tdd / sdd | `ethos-tdd` / `ethos-sdd` | discipline + spec artifacts |
+| deep-interview | `ethos-deep-interview` | ask_user_question + ambiguity scoring |
+| ralplan | `ethos-ralplan` | planner/architect/critic subagents |
+| autopilot | `ethos-autopilot` | durable goal + phases + subagents |
+| ralph | `ethos-ralph` | native ralph tool + PRD-lite |
+| team | `ethos-team` | agentTeams + shared task board |
+| debug | `ethos-debug` | session/filesystem evidence |
+| deepinit | `ethos-init` | hierarchical AGENTS.md |
+| ai-slop-cleaner | `ethos-slop-cleaner` | deletion-first cleanup |
+| pr | `ethos-pr` | diff + evidence + `gh` |
+| skillify | `ethos-skillify` | write a DSH skill |
+| remember/recall/wiki | `ethos-remember/recall/wiki` | `.ethos/` files |
+| 19 agents | 5 subagent presets + `ethos-roles` | `allowedAgentPresets` + persona |
+
+## Adapted migration
+
+| OMC | Ethos adaptation |
+|---|---|
+| keyword detector hook | No hook: trigger words live in skill descriptions plus a routing section in the `ethos` preset. The model loads the skill with the `skill` tool. |
+| Stop hook continuation | DSH goal rounds. Autopilot creates a goal; ralph uses the native ralph tool. There is no stop-state machine. |
+| haiku/sonnet/opus model tiers | No fixed aliases. The subagent tool exposes `modelSelection`; role briefs recommend a route, and the user owns the session model. |
+| cancel state machine | `/ethos-cancel` plus a short skill: pause/clear the goal, leave plan mode, disable Team, clear `.ethos/state`. |
+| verification TSV ledger | A per-session evidence matrix under `.ethos/verification/`, with command logs and exit codes. No concurrent ledger engine. |
+| setup / doctor | `/ethos-setup` and `/ethos-doctor`; project-local only, no global config edits. |
+| HUD | Not implemented. DSH's GoalBar, Team panel, and Trajectory cover live visibility; a composer-dock badge is an optional follow-up. |
+| notifications / session search / LSP / AST | Out of the orchestration core. Notifications belong to DSH webhook plugins; session search and LSP are separate optional capabilities. |
+| graph / checkpoint / lookout | Not in the MVP. Workflow, git, and DSH approvals cover most of the value. |
+
+## Dropped
+
+| Category | What |
+|---|---|
+| Claude process shell | `hooks/hooks.json`, 21 hook scripts, `run.cjs`, `system-reminder` injection |
+| Terminal orchestration | `omc team` tmux workers, project-session-manager, qa-tester's tmux, reply listener, five-hour guard, rate-limit wait |
+| Tool bridge | 55 MCP tools, `.mcp.json`, in-process/standalone MCP servers, `ToolSearch` adaptation |
+| Install/update | npm CLI installer, CLAUDE.md marker merging, plugin-market files, auto-update |
+| Integrations | Telegram/Discord/Slack/OpenClaw, Jev judgment, session friction, cost telemetry |
+| Methodology family | shipyard (drydock, harbor, loft, launch, intent, ask-navigator, map, figure-it-out, stacked-delivery, and related skills) |
+| Niche skills | ketchup, bro, in-your-own-words, reframe, sharpen, arena, hillclimb, self-improve, autoresearch, trace, visual-verdict, statechart, TLA+/Lean/Kani, teach/how/why, diagram, personal-mode, reflect/refit/session-flow/show-me-your-work/what-did-i-get-done |
+| Replaced by native DSH | ultragoal (DSH goal), cancel state machine (command), keyword detector (skill descriptions) |
+| Non-core product | website, seminar, missions, receipts, shellmark, factory/graph runtimes, VS Code notes, Agent SDK exports |
+
+## Why these numbers
+
+| Dimension | OMC | Ethos | Reason |
+|---|---|---|---|
+| Skills | ~85 | 22 | Keep the four-piece workflow, memory, verification, and discipline; drop variants and methodology families that add maintenance without changing outcomes. |
+| Agents | 19 | 6 presets + 19 briefs | A preset enforces capability; a brief carries domain knowledge. Conflating the two was OMC's `planner` mismatch (writable tools, prompt-only read-only claim). |
+| Commands | 21 | 14 | Drop aliases, install/notification commands, and commands that only exist to serve the Claude shell. |
+| Hooks | 11 events / 21 scripts | 1 listener | Only `agent/created` is needed, to attach protocol/state context to the `ethos` preset. |
+| Tools | 55 MCP | 0 new | DSH's native tools and services already cover the orchestration surface. |
+
+## Platform workarounds dropped
+
+| OMC mechanism | What it worked around | DSH replacement |
+|---|---|---|
+| tmux panes | Claude Code cannot run non-Claude workers concurrently | `subagent` with provider/model, `workflow` fan-out |
+| Stop-hook continuation | Claude Code stops at the end of a turn and has no cross-turn goal | DSH goal rounds |
+| statusline HUD | No visual surface in the terminal | Web GUI GoalBar / Team panel / Trajectory |
+| MCP state tools | Plugins had no built-in persistence API | session log, storage, goal, plan, team services |
+| `ToolSearch` delayed loading | Claude delays MCP tool exposure | native tool registry |
+| `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` probe | version-dependent delegation depth | explicit `maxDepth` |
+| `/goal` guard and ultragoal | `/goal` can only be entered by the human | `create_goal` / `update_goal` tools |
+| implicit Team after `TeamCreate` removal | half-removed native team tools | subagent tree + `send_message` |
+| `AskUserQuestion` | Claude's human-question primitive | `ask_user_question` |
+
+## Differentiation from existing DSH projects
+
+Several DSH projects already explore this space, including `hawk2048/oh-my-dsh` (OMC-style skills and commands), `amplifthq/oh-my-dsh` (a curated distribution), `dsh-crew`, `dsh-ensemble`, `dsh-orchestrator`, and `dsh-council`. DSH Ethos does not compete on skill count or dispatcher breadth. Its differences are:
+
+1. **Tool-level role enforcement** through five child presets, not prompt-only role text.
+2. **Evidence gates**: `/ethos-verify` plus `/ethos-doctor`.
+3. **Auditable artifacts** under `.ethos/` for resume and review.
+4. **Curated skill set** to keep the catalog cheap.
+5. **No build step, no dependencies**, so a GitHub install does not need `allowBuilds`.
+
+## Attribution
+
+OMC is MIT, Copyright (c) 2025 Yeachan Heo. Workflow concepts, role boundaries, and several skill structures are adapted; the implementation and wording are rewritten for DSH. See [NOTICE](../NOTICE).

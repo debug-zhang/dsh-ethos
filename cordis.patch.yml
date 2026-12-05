@@ -1,0 +1,6 @@
+# dsh-ethos: host-level orchestration layer.
+# Installed as a bundle, this row registers the global skills, /ethos-* commands,
+# session state service, doctor, and the per-session prompt context.
+- insert:
+    - id: ethos-host
+      name: 'dsh-ethos'

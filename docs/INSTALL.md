@@ -1,0 +1,154 @@
+# Install and operate DSH Ethos
+
+## Requirements
+
+- DeepSeek Harness `0.2.2-rc.5` or the same minor line. The bundle declares `engines.dsh: ">=0.2.2-rc.5 <0.3.0"`; a different major/minor is refused at install and at profile startup.
+- A profile that composes the `commands` and `skills` services (the Web, Desktop, and Standard-style profiles do; a minimal headless profile may not).
+- `pnpm` on `PATH` for `dsh plugin`.
+- No build tools, no native addons, no `allowBuilds` approval.
+
+## Install
+
+From GitHub:
+
+```sh
+dsh plugin --profile web add github:debug-zhang/dsh-ethos
+```
+
+From a local checkout:
+
+```sh
+dsh plugin --profile web add /absolute/path/to/dsh-ethos
+```
+
+From the Web UI: **Plugins → Add plugin**, then choose the checkout directory. Confirm the **DSH Ethos** row and enable it.
+
+The install links or copies the package, adds it to the profile's `dsh.profile.bundles`, and activates the host row. If the profile uses HMR, the change applies live; otherwise restart the profile.
+
+## Verify
+
+1. Open **Plugins** and confirm `dsh-ethos` is installed and enabled.
+2. `dsh --profile web --dump-config` should show `ethos-host` and six `preset-*` rows.
+3. Start a new Session and choose the **DSH Ethos** preset.
+4. Run `/ethos-doctor`. Expect `PASS` for the DSH version, six presets, 22 skills, 14 commands, and `.ethos` writability. `WARN` for a missing git repository or `gh` is expected in a bare directory.
+
+## First run
+
+```text
+/ethos-setup
+/ethos
+```
+
+`/ethos-setup` creates `.ethos/` with `state/`, `plans/`, `handoffs/`, `verification/`, `wiki/`, a local `.gitignore`, and `config.json`. It does not modify `AGENTS.md`; add a pointer line yourself if you want one:
+
+```markdown
+For multi-agent work, use dsh-ethos (`/ethos`).
+```
+
+Pick a workflow:
+
+| Intent | Command |
+|---|---|
+| Plan first | `/ethos-plan <task>` |
+| Execute an approved task | `/ethos-execute <task>` |
+| Prove a change | `/ethos-verify` |
+| Independent review | `/ethos-review` |
+| End-to-end autonomy | `/ethos-autopilot <idea>` |
+| Persistence loop | `/ethos-ralph <task>` |
+| Consensus plan | `/ethos-ralplan <task>` |
+| Clarify a vague idea | `/ethos-interview <idea>` |
+| Coordinated workers | `/ethos-team <task>` |
+| Save knowledge | `/ethos-remember <note>` |
+| Stop | `/ethos-cancel` |
+
+Natural language also works; the skills carry trigger words in their descriptions.
+
+## Update
+
+```sh
+dsh plugin --profile web remove dsh-ethos
+dsh plugin --profile web add github:debug-zhang/dsh-ethos
+```
+
+Or use **Plugins → Update** when the update is available. Pin a commit for reproducible installations:
+
+```sh
+dsh plugin --profile web add github:debug-zhang/dsh-ethos#<40-char-commit>
+```
+
+HMR can stop the old plugin and load the new one; without HMR, restart the process. A running Session keeps its original composition; verify changes in a new Session.
+
+## Uninstall
+
+```sh
+dsh plugin --profile web remove dsh-ethos
+```
+
+This removes the bundle, its commands, and its skills. `.ethos/` is project data and is not deleted; remove it manually if you want a clean project.
+
+## Troubleshooting
+
+### The plugin is installed but `/ethos` is unknown
+
+- The host row needs `commands` and `skills` services. Check the profile composition with `dsh --profile <name> --dump-config`.
+- Confirm `ethos-host` is active in **Plugins**.
+- Start a new Session; command registration does not retroactively change an already-created Agent's catalog.
+
+### The preset is missing
+
+- The bundle patch is an ordered list. Confirm `presets/ethos.patch.yml` and `presets/agents.patch.yml` are present and packaged.
+- A profile patch that overrides `preset-ethos` with a broken `config` wins over the bundle; check `cordis.patch.yml`.
+- A version refusal appears as a skipped bundle; match the `engines.dsh` range.
+
+### Skills are not in the catalog
+
+- `tool-skill` must be composed in the selected preset.
+- `/ethos-doctor` reports `ethos skills: 22/22` when the registry sees them.
+- A project or user skill with the same `ethos-*` name can shadow a packaged one; rename or remove it.
+
+### `/ethos-autopilot` says a goal is already active
+
+- One loop authority per Session. Finish or cancel the current goal first (`/ethos-cancel`), or continue the existing goal instead of starting a second one.
+- A completed goal can be replaced; a paused or blocked goal is resumed when budget remains.
+
+### Team commands are missing
+
+- Team tools appear only while Team mode is enabled. Run `/ethos-team`, or enable Team in the Session UI.
+- Team is a subagent-tree feature; a profile without `agentTeams`/`tool-agent-team` cannot use it.
+
+### The follow-up turn did not start
+
+The command result says so explicitly. Check the Session is interactive and the Agent is live; then type the task as a normal message and load the named skill manually. This is a limitation of the command plane, not a silent success.
+
+### State permissions
+
+- `.ethos` is created under the Session working directory. Ensure it is writable.
+- Set `ETHOS_STATE_DIR` to an absolute path to move state elsewhere.
+- A malformed state file is treated as idle and rewritten on the next command.
+
+## Local development
+
+```sh
+node --test tests/*.test.mjs
+node scripts/check.mjs
+npm pack --dry-run
+```
+
+Install a checkout directly with `dsh plugin ... add /absolute/path`. For an isolated test profile:
+
+```sh
+ELECTRON_RUN_AS_NODE=1 "$DSH_NODE_EXECUTABLE" "$DSH_INSTALL_DIR/lib/bin.js" \
+  --profile ethos-test --from-default-profile desktop --dump-config
+ELECTRON_RUN_AS_NODE=1 "$DSH_NODE_EXECUTABLE" "$DSH_INSTALL_DIR/lib/bin.js" \
+  --profile ethos-test add /absolute/path/to/dsh-ethos
+ELECTRON_RUN_AS_NODE=1 "$DSH_NODE_EXECUTABLE" "$DSH_INSTALL_DIR/lib/bin.js" \
+  --profile ethos-test --dump-config | grep -E 'ethos-host|preset-ethos'
+```
+
+Remove `~/.dsh/profiles/ethos-test` when finished.
+
+## Version compatibility
+
+- The bundle declares `engines.dsh`; installation and startup refuse an incompatible range.
+- No `peerDependencies` are declared, so the bundle does not pull a second copy of DSH packages.
+- Upgrading DSH to a new minor may require a bundle update; re-run `/ethos-doctor` and `--dump-config` after the upgrade.

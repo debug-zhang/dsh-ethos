@@ -1,0 +1,25 @@
+/**
+ * dsh-ethos Host plugin.
+ *
+ * Global contributions: the `ethos-*` skill set and the `/ethos-*` command
+ * surface. Per-Session contribution: the prompt protocol, attached only to
+ * Agents whose preset id is `ethos`.
+ */
+
+import { registerCommands } from './lib/commands.js'
+import { registerPrompt } from './lib/prompt.js'
+import { registerSkills } from './lib/skills.js'
+import { createStateService } from './lib/state.js'
+
+export const name = 'ethos-host'
+export const inject = ['commands', 'skills']
+
+export function apply(ctx, config = {}) {
+  const state = createStateService(ctx, config)
+
+  ctx.effect(() => registerSkills(ctx), 'dsh-ethos: register skills')
+  ctx.effect(() => registerCommands(ctx, state), 'dsh-ethos: register commands')
+  ctx.effect(() => registerPrompt(ctx, state), 'dsh-ethos: register prompt context')
+
+  ctx.logger?.info?.('dsh-ethos: host plugin active')
+}
