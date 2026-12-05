@@ -36,8 +36,9 @@ test('manifest files exist', () => {
     'LICENSE',
     'NOTICE',
     'README.md',
-    'README.en.md',
+    'README.zh.md',
     'docs/DETAIL.md',
+    'docs/DETAIL.zh.md',
   ]) {
     assert.equal(existsSync(join(ROOT, path)), true, `missing ${path}`)
   }
@@ -50,11 +51,13 @@ test('icon is a small SVG', () => {
 })
 
 test('locale files carry the bundle display metadata', () => {
+  const details = { en: 'docs/DETAIL.md', zh: 'docs/DETAIL.zh.md' }
   for (const language of ['en', 'zh']) {
     const locale = JSON.parse(readFileSync(join(ROOT, 'locale', `${language}.json`), 'utf8'))
     assert.equal(typeof locale.meta?.title, 'string')
     assert.equal(typeof locale.meta?.description, 'string')
-    assert.equal(locale.meta?.detail, 'docs/DETAIL.md')
+    assert.equal(locale.meta?.detail, details[language])
+    assert.equal(existsSync(join(ROOT, details[language])), true)
   }
 })
 

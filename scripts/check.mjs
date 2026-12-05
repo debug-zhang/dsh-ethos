@@ -65,7 +65,9 @@ for (const language of ['en', 'zh']) {
   const locale = readJson(`locale/${language}.json`)
   check(typeof locale.meta?.title === 'string', `locale ${language} title`)
   check(typeof locale.meta?.description === 'string', `locale ${language} description`)
-  check(locale.meta?.detail === 'docs/DETAIL.md', `locale ${language} detail`)
+  const detail = locale.meta?.detail
+  check(typeof detail === 'string' && detail.endsWith('.md'), `locale ${language} detail path`, detail ?? '')
+  check(typeof detail === 'string' && existsSync(join(ROOT, detail)), `locale ${language} detail file`, detail ?? '')
 }
 
 const icon = join(ROOT, 'icon.svg')
@@ -104,10 +106,7 @@ const { blocks: todoBlocks, issues: todoIssues } = lintPresetPatches(ROOT, manif
 check(todoBlocks.length >= 4, 'tool-todo blocks declared', String(todoBlocks.length))
 for (const issue of todoIssues) check(false, 'tool-todo config', issue)
 
-const readmeFiles = readdirSync(ROOT, { withFileTypes: true })
-  .filter(entry => entry.isFile() && /^README.*\.md$/.test(entry.name))
-  .map(entry => entry.name)
-  .sort()
+const readmeFiles = (manifest.files ?? []).filter(entry => /^README.*\.md$/.test(entry)).sort()
 check(readmeFiles.length >= 2, 'bilingual README files', readmeFiles.join(', '))
 for (const surface of [...readmeFiles, 'docs/ARCHITECTURE.md', 'docs/INSTALL.md']) {
   let text = ''

@@ -9,16 +9,18 @@
 
 ## Install
 
+Replace `<name>` with the profile you use (`web`, `desktop`, `tui`, …).
+
 From GitHub:
 
 ```sh
-dsh plugin --profile web add github:debug-zhang/dsh-ethos
+dsh plugin --profile <name> add github:debug-zhang/dsh-ethos
 ```
 
 From a local checkout:
 
 ```sh
-dsh plugin --profile web add /absolute/path/to/dsh-ethos
+dsh plugin --profile <name> add /absolute/path/to/dsh-ethos
 ```
 
 From the Web UI: **Plugins → Add plugin**, then choose the checkout directory. Confirm the **DSH Ethos** row and enable it.
@@ -28,9 +30,9 @@ The install links or copies the package, adds it to the profile's `dsh.profile.b
 ## Verify
 
 1. Open **Plugins** and confirm `dsh-ethos` is installed and enabled.
-2. `dsh --profile web --dump-config` should show `ethos-host` and six `preset-*` rows.
+2. `dsh --profile <name> --dump-config` should show `ethos-host` and six `preset-*` rows.
 3. Start a new Session and choose the **DSH Ethos** preset.
-4. Run `/ethos-doctor`. Expect `PASS` for the DSH version, six presets, 22 skills, 14 commands, and `.ethos` writability. `WARN` for a missing git repository or `gh` is expected in a bare directory.
+4. Run `/ethos-doctor`. Expect `PASS` for the DSH version when `DSH_INSTALL_DIR` is set (otherwise `WARN`), and `PASS` for six presets, 22 skills, 14 commands, and `.ethos` writability. `WARN` for a missing git repository or `gh` is expected in a bare directory.
 
 ## First run
 
@@ -66,14 +68,14 @@ Natural language also works; the skills carry trigger words in their description
 ## Update
 
 ```sh
-dsh plugin --profile web remove dsh-ethos
-dsh plugin --profile web add github:debug-zhang/dsh-ethos
+dsh plugin --profile <name> remove dsh-ethos
+dsh plugin --profile <name> add github:debug-zhang/dsh-ethos
 ```
 
 Or use **Plugins → Update** when the update is available. Pin a commit for reproducible installations:
 
 ```sh
-dsh plugin --profile web add github:debug-zhang/dsh-ethos#<40-char-commit>
+dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#<40-char-commit>
 ```
 
 HMR can stop the old plugin and load the new one; without HMR, restart the process. A running Session keeps its original composition; verify changes in a new Session.
@@ -81,7 +83,7 @@ HMR can stop the old plugin and load the new one; without HMR, restart the proce
 ## Uninstall
 
 ```sh
-dsh plugin --profile web remove dsh-ethos
+dsh plugin --profile <name> remove dsh-ethos
 ```
 
 This removes the bundle, its commands, and its skills. `.ethos/` is project data and is not deleted; remove it manually if you want a clean project.

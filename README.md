@@ -1,147 +1,337 @@
-# DSH Ethos
+<p align="center">
+  <img src="icon.svg" width="96" alt="DSH Ethos">
+</p>
 
-**DeepSeek Harness 的多智能体编排层：角色、关卡、证据。**
+<h1 align="center">DSH Ethos</h1>
 
-DSH Ethos 把 oh-my-claudecode 的核心工作流协议迁移到 DSH 原生能力上：`plan → execute → review → verify` 四件套、autopilot、ralph、ralplan、deep-interview、team，以及一套角色边界清晰的 subagent preset。
+<p align="center"><b>Multi-agent orchestration for DeepSeek Harness: enforced roles, verification gates, auditable state.</b></p>
 
-它不模拟 Claude Code 的 Stop hook、MCP 工具桥、tmux worker 或 statusline。目标、计划、团队、持久循环分别由 DSH 的 goal、plan mode、agentTeams、ralph 原生承接。
+**English** · [简体中文](README.zh.md)
 
-## 为什么是 DSH Ethos
+<p align="center">
+  <a href="https://github.com/debug-zhang/dsh-ethos/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/debug-zhang/dsh-ethos/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/debug-zhang/dsh-ethos/releases"><img alt="Release" src="https://img.shields.io/github/v/tag/debug-zhang/dsh-ethos?label=release&color=blue"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/debug-zhang/dsh-ethos"></a>
+  <img alt="DSH" src="https://img.shields.io/badge/DSH-%3E%3D0.2.2--rc.5%20%3C0.3.0-4b5563">
+  <img alt="Runtime dependencies: 0" src="https://img.shields.io/badge/runtime%20dependencies-0-2ea043">
+</p>
 
-| 差异点 | 做法 |
+> Plan → execute → review → verify. Roles are enforced by tool boundaries, and "done" requires evidence.
+
+DSH Ethos is a DeepSeek Harness plugin bundle that brings [oh-my-claudecode](https://github.com/Yeachan-Heo/oh-my-claudecode)'s workflow protocol to DSH-native primitives. It does not emulate Claude Code Stop hooks, MCP tool bridges, tmux workers, or a statusline. DSH owns goals, plan mode, Team, and the native ralph loop; Ethos owns the protocol, the presets, and the artifacts.
+
+[Quick start](#quick-start) · [Commands](#commands) · [Skills](#skills) · [Presets](#presets) · [Architecture](#architecture) · [FAQ](#faq) · [Install guide](docs/INSTALL.md)
+
+---
+
+<a id="what-it-is" name="what-it-is"></a>
+
+## What it is
+
+- **22 curated skills** for planning, execution, review, verification, autonomous work, memory, and engineering discipline.
+- **14 `/ethos-*` commands** that wire each workflow into the live Session.
+- **6 agent presets** with capability-scoped tool sets, so a read-only reviewer cannot write or shell.
+- **An auditable `.ethos/` workspace** for plans, handoffs, specs, verification evidence, research, memory, and wiki pages.
+- **Zero runtime dependencies, zero build step.** Plain ESM, installable straight from GitHub.
+
+<a id="what-it-isnt" name="what-it-isnt"></a>
+
+## What it isn't
+
+- Not a DSH distribution or a profile takeover; there is no standalone CLI.
+- Not a Claude Code compatibility layer: no hooks, MCP bridge, tmux workers, or statusline.
+- No changes to global `~/.dsh` configuration; only the project's `.ethos/` directory is written.
+- Not competing on skill count. Every skill is here because a workflow needs it.
+
+<details>
+<summary><b>Table of contents</b></summary>
+
+- [Why DSH Ethos](#why)
+- [Quick start](#quick-start)
+- [Commands](#commands)
+- [Skills](#skills)
+- [Presets](#presets)
+- [Architecture](#architecture)
+- [Artifacts](#artifacts)
+- [Relationship to oh-my-claudecode](#oh-my-claudecode)
+- [How it compares](#comparison)
+- [FAQ](#faq)
+- [Troubleshooting](#troubleshooting)
+- [Compatibility](#compatibility)
+- [Development](#development)
+- [Contributing](#contributing)
+- [Security](#security)
+- [License](#license)
+
+</details>
+
+<a id="why" name="why"></a>
+
+## Why DSH Ethos
+
+| Difference | How it works |
 |---|---|
-| 角色不是一句话 | 5 个 subagent preset 用工具组合强制只读/可写边界 |
-| 完成不是自称 | `/ethos-verify` 要求命令、退出码、证据文件；无 artifact 不算 PASS |
-| 状态可审计 | `.ethos/` 下的 plans、handoffs、verification、memory、wiki |
-| 不以数量竞争 | 22 个精选技能，控制技能目录的上下文预算 |
-| 零构建安装 | 纯 JS、无依赖、无 `prepare`，GitHub 直装不需要 `allowBuilds` |
-| 原生映射 | goal / plan / team / ralph / subagent / workflow，不模拟 Claude 外壳 |
+| Roles are enforced, not requested | Five subagent presets compose their tools; read-only roles receive no write, edit, or shell |
+| Completion needs evidence | `/ethos-verify` requires commands, exit codes, and artifact files; a claim without an artifact is not a PASS |
+| State is auditable | Plans, handoffs, verification, memory, and wiki live under `.ethos/` in the project |
+| Curated, not maximal | 22 skills keep the catalog cheap and the workflows sharp |
+| Zero-build install | Plain JS, no dependencies, no `prepare`; a GitHub install needs no `allowBuilds` |
+| Native mapping | goal / plan mode / Team / ralph / subagent / workflow, with no Claude shell to emulate |
 
-## 安装
+<a id="quick-start" name="quick-start"></a>
 
-要求：DeepSeek Harness `0.2.2-rc.5` 或同一 minor 系列，`pnpm` 在 `PATH` 中。
+## Quick start
 
-```sh
-dsh plugin --profile web add github:debug-zhang/dsh-ethos
-```
+**Requirements:** DeepSeek Harness `0.2.2-rc.5` (same minor series) and `pnpm` on `PATH`.
 
-本地开发目录：
+Install into a DSH profile. Replace `<name>` with your profile (`web`, `desktop`, `tui`, …):
 
 ```sh
-dsh plugin --profile web add /absolute/path/to/dsh-ethos
+dsh plugin --profile <name> add github:debug-zhang/dsh-ethos
 ```
 
-也可以从 Web UI 的 **Plugins → Add plugin** 选择克隆目录。安装后重启 profile（或让 HMR 完成重组）。
-
-卸载：
+From a local checkout:
 
 ```sh
-dsh plugin --profile web remove dsh-ethos
+dsh plugin --profile <name> add /absolute/path/to/dsh-ethos
 ```
 
-## 第一次使用
+You can also use **Plugins → Add plugin** in the Web UI. Restart the profile, or let HMR recompose it.
 
-1. 新建会话，在 preset 选择器中选择 **DSH Ethos**。
-2. 输入 `/ethos` 查看状态与命令。
-3. 输入 `/ethos-setup` 创建项目 `.ethos/` 工作区。
-4. 选择一条工作流：
-   - `/ethos-plan <任务>`：进入 plan mode，先计划后写代码。
-   - `/ethos-execute <任务>`：执行已批准的任务。
-   - `/ethos-verify`：用证据矩阵证明改动有效。
-   - `/ethos-autopilot <想法>`：从想法到验证的自主流程，带持久 goal。
-   - `/ethos-ralph <任务>`：PRD + fresh-agent 轮次的持久循环。
-   - `/ethos-team <任务>`：共享任务板上的团队流水线。
+Then:
 
-也可以直接用自然语言触发，例如“用 autopilot 做一个 REST API”“ralplan 一下这个迁移”“team 修掉所有类型错误”。技能描述里带有触发词。
+1. Create a Session and select the **DSH Ethos** preset.
+2. Run `/ethos` to see mode, goal, plan, team, and artifact paths.
+3. Run `/ethos-setup` to create the project `.ethos/` workspace.
+4. Pick a workflow:
 
-## 命令
-
-| 命令 | 作用 |
+| Workflow | Start with |
 |---|---|
-| `/ethos` | 模式、goal、plan、team、产物路径 |
-| `/ethos-setup` | 创建 `.ethos/` 与本地 `.gitignore` |
-| `/ethos-doctor` | 检查 presets、技能、命令、状态目录、git、可选 `gh` |
-| `/ethos-plan` | 进入 plan mode + 运行 `ethos-plan` |
-| `/ethos-execute` | 运行 `ethos-execute` |
-| `/ethos-review` | 独立双轴评审 |
-| `/ethos-verify` | 证据矩阵 |
-| `/ethos-autopilot` | 六阶段自主流程 + durable goal |
-| `/ethos-ralph` | PRD + 原生 ralph 循环 |
-| `/ethos-ralplan` | planner → architect → critic 共识 |
-| `/ethos-interview` | Socratic 深访 + 歧义门禁 |
-| `/ethos-team` | 开启 Team + 阶段流水线 |
-| `/ethos-remember` | 写入 durable memory / wiki |
-| `/ethos-cancel` | 清理 goal、plan、team、状态 |
+| Plan before code | `/ethos-plan <task>` |
+| Carry an approved task to verified code | `/ethos-execute <task>` |
+| Independent review | `/ethos-review` |
+| Evidence matrix | `/ethos-verify` |
+| Autonomous work with a durable goal | `/ethos-autopilot <idea>` |
+| PRD plus fresh-agent rounds | `/ethos-ralph <task>` |
+| Consensus planning | `/ethos-ralplan <task>` |
+| Socratic clarification | `/ethos-interview <idea>` |
+| Staged team pipeline | `/ethos-team <task>` |
 
-## 22 个技能
+Natural language works too: "autopilot a REST API", "ralplan this migration", "team fix the TypeScript errors". The skill descriptions carry the triggers.
 
-**核心工作流**：`ethos-plan`、`ethos-execute`、`ethos-review`、`ethos-verify`、`ethos-autopilot`、`ethos-ralph`、`ethos-ralplan`、`ethos-deep-interview`、`ethos-team`、`ethos-cancel`。
+Remove the bundle with `dsh plugin --profile <name> remove dsh-ethos`.
 
-**记忆与上下文**：`ethos-remember`、`ethos-recall`、`ethos-wiki`。
+<a id="commands" name="commands"></a>
 
-**工程纪律**：`ethos-debug`、`ethos-research`、`ethos-tdd`、`ethos-sdd`、`ethos-init`、`ethos-slop-cleaner`、`ethos-pr`、`ethos-skillify`。
+## Commands
 
-**角色库**：`ethos-roles`（19 份角色 brief + preset 映射）。
+| Command | Purpose |
+|---|---|
+| `/ethos` | Show mode, goal, plan, team, and artifact paths |
+| `/ethos-setup` | Create `.ethos/` and its local gitignore |
+| `/ethos-doctor` | Check presets, skills, commands, state, git, and optional `gh` |
+| `/ethos-plan` | Enter plan mode and run the planning workflow |
+| `/ethos-execute` | Carry an approved task through to verified code |
+| `/ethos-review` | Independent standards and intent review |
+| `/ethos-verify` | Build an evidence matrix with commands and exit codes |
+| `/ethos-autopilot` | Six-phase autonomous workflow with a durable goal |
+| `/ethos-ralph` | PRD plus the native ralph loop |
+| `/ethos-ralplan` | Planner → architect → critic consensus planning |
+| `/ethos-interview` | Socratic interview with an ambiguity gate |
+| `/ethos-team` | Enable Team mode and run the staged pipeline |
+| `/ethos-remember` | Write durable memory, notepad notes, or a wiki page |
+| `/ethos-cancel` | Clear goal, plan, team, and Ethos state |
 
-## 6 个 preset
+<a id="skills" name="skills"></a>
 
-| preset | 用途 | 工具边界 |
+## Skills
+
+**Workflow** — [plan](skills/ethos-plan/SKILL.md), [execute](skills/ethos-execute/SKILL.md), [review](skills/ethos-review/SKILL.md), [verify](skills/ethos-verify/SKILL.md), [autopilot](skills/ethos-autopilot/SKILL.md), [ralph](skills/ethos-ralph/SKILL.md), [ralplan](skills/ethos-ralplan/SKILL.md), [deep interview](skills/ethos-deep-interview/SKILL.md), [team](skills/ethos-team/SKILL.md), [cancel](skills/ethos-cancel/SKILL.md).
+
+**Memory and context** — [remember](skills/ethos-remember/SKILL.md), [recall](skills/ethos-recall/SKILL.md), [wiki](skills/ethos-wiki/SKILL.md).
+
+**Engineering discipline** — [debug](skills/ethos-debug/SKILL.md), [research](skills/ethos-research/SKILL.md), [tdd](skills/ethos-tdd/SKILL.md), [sdd](skills/ethos-sdd/SKILL.md), [init](skills/ethos-init/SKILL.md), [slop cleaner](skills/ethos-slop-cleaner/SKILL.md), [pr](skills/ethos-pr/SKILL.md), [skillify](skills/ethos-skillify/SKILL.md).
+
+**Role library** — [roles](skills/ethos-roles/SKILL.md): 19 role briefs plus the preset map.
+
+<a id="presets" name="presets"></a>
+
+## Presets
+
+| Preset | Use | Tool boundary |
 |---|---|---|
-| `ethos` | 主会话 | 全量工具 + goal/plan/team/ralph/workflow |
-| `ethos-explore` | 只读检索 | 无写、无编辑、无 shell |
-| `ethos-plan` | 只读规划 | 无写、无编辑；有 web |
-| `ethos-exec` | 实现 | shell、文件、jobs、todo |
-| `ethos-review` | 只读评审 | 无写、无编辑、无 shell |
-| `ethos-verify` | 验证 | shell、只读文件、jobs、todo |
+| `ethos` | Main Session | Full tools plus goal, plan mode, Team, ralph, workflow |
+| `ethos-explore` | Read-only discovery | No write, edit, or shell |
+| `ethos-plan` | Read-only planning | No write or edit; web fetch and search |
+| `ethos-exec` | Implementation | Shell, filesystem, jobs, todo |
+| `ethos-review` | Read-only review | No write, edit, or shell |
+| `ethos-verify` | Verification | Shell, read-only filesystem, jobs, todo |
 
-主 preset 的 `subagent` 通过 `allowedAgentPresets` 暴露这 5 个子 preset；模型可以按任务选择 `agent_preset`，而不是只靠提示词约束。
+The main preset exposes the five child presets through `allowedAgentPresets`, so the model chooses `agent_preset` per task instead of relying on a prompt-only boundary. `subagent` calls that omit `agent_preset` default to `ethos-exec`.
 
-## `.ethos/` 产物
+<a id="architecture" name="architecture"></a>
+
+## Architecture
+
+```mermaid
+flowchart TD
+  U[Human] --> C["/ethos-* commands (14)"]
+  C --> S["ethos-* skills (22)"]
+  S --> P["subagent presets (5)"]
+  S --> G["DSH goal"]
+  S --> PM["DSH plan mode"]
+  S --> T["DSH Team"]
+  S --> R["native ralph loop"]
+  P --> W["shell / filesystem / web tools"]
+  S --> E[".ethos/ artifacts"]
+  W --> E
+```
+
+One host row registers the global skills, the command surface, per-session state, and the prompt contribution. A single `agent/created` listener attaches the protocol and state context to Sessions whose preset is `ethos`. Deeper detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+<details>
+<summary>ASCII version</summary>
+
+```text
+human
+  │  /ethos-* commands (14)
+  ▼
+ethos-* skills (22)
+  ├─ subagent presets (explore / plan / exec / review / verify)
+  ├─ DSH goal, plan mode, Team, ralph
+  └─ .ethos/ artifacts
+        ▲
+        └── shell / filesystem / web tools
+```
+
+</details>
+
+<a id="artifacts" name="artifacts"></a>
+
+## Artifacts
 
 ```text
 .ethos/
-├─ state/<sessionId>.json   # Ethos 模式/阶段/任务（本地）
-├─ plans/*.md               # 计划与共识计划
-├─ handoffs/*.md            # 阶段交接
-├─ specs/*.md               # 深访/SDD 规格
-├─ verification/*.md        # 证据矩阵与命令日志
-├─ research/*.md            # 调研记录
-├─ memory.md                # durable 项目记忆（建议提交）
-├─ notepad.md               # 工作笔记（建议本地）
-└─ wiki/*.md                # 可复用知识（建议提交）
+├─ state/<sessionId>.json   # per-session mode, phase, task (local)
+├─ plans/*.md               # plans and consensus plans (local)
+├─ handoffs/*.md            # stage handoffs (local)
+├─ specs/*.md               # interview and SDD specs (shareable)
+├─ verification/*.md        # evidence matrices and command logs (local)
+├─ research/*.md            # research notes (local)
+├─ memory.md                # durable project memory (shareable)
+├─ notepad.md               # working notes (local)
+└─ wiki/*.md                # reusable knowledge (shareable)
 ```
 
-`ETHOS_STATE_DIR` 可把状态根移出工作区。状态、计划、handoff、验证默认被 `.ethos/.gitignore` 忽略；`memory.md` 与 `wiki/` 保留给团队共享。
+`.ethos/.gitignore` ignores `state/`, `plans/`, `handoffs/`, `verification/`, `research/`, `prd.json`, and `config.json`. Commit `specs/`, `memory.md`, and `wiki/` when you want the team to share them.
 
-## 与 oh-my-claudecode 的关系
+Set `ETHOS_STATE_DIR` to move the artifact root outside the workspace.
 
-DSH Ethos 受 [oh-my-claudecode](https://github.com/Yeachan-Heo/oh-my-claudecode)（MIT，Copyright (c) 2025 Yeachan Heo）的工作流协议、角色边界与若干技能结构启发，并针对 DSH 重写。没有复制其 hook、MCP 工具、tmux 或安装器代码。完整迁移/剔除矩阵见 [docs/PARITY.md](docs/PARITY.md)。
+<a id="oh-my-claudecode" name="oh-my-claudecode"></a>
 
-## 与既有 DSH 编排插件的差异
+## Relationship to oh-my-claudecode
 
-DSH 生态里已经有 `oh-my-dsh`、`dsh-crew`、`dsh-ensemble`、`dsh-orchestrator` 等项目。DSH Ethos 不以技能数量或调度器功能竞争，差异点是：
+DSH Ethos is inspired by [oh-my-claudecode](https://github.com/Yeachan-Heo/oh-my-claudecode) (MIT, Copyright (c) 2025 Yeachan Heo): its workflow protocol, role boundaries, and several skill structures. It is rewritten for DSH and does not copy the hook, MCP tool, tmux, or installer code. See [docs/PARITY.md](docs/PARITY.md) for the full keep/adapt/drop matrix.
 
-- 5 个角色 preset 的工具级强制边界；
-- 证据门禁与 `/ethos-doctor`；
-- 可审计的 `.ethos/` 状态与 handoff；
-- 22 个精选技能，而不是最大化技能数量；
-- 纯 JS、零依赖、零构建的 GitHub 直装。
+<a id="comparison" name="comparison"></a>
 
-## 设计边界
+## How it compares
 
-- 不是发行版，不接管 profile，不提供独立 CLI。
-- 不实现 Claude Code hook 兼容层、MCP 工具桥、tmux worker、statusline。
-- 不修改全局 `~/.dsh` 配置；只写项目 `.ethos/`。
-- HUD、插件市场索引、npm 发布是后续可选项。
+DSH already has orchestration projects such as `oh-my-dsh`, `dsh-crew`, `dsh-ensemble`, and `dsh-orchestrator`. DSH Ethos does not compete on skill count or scheduler features. It is different in five ways:
 
-## 开发
+- Tool-level enforcement for five read-only or capability-scoped roles.
+- An evidence gate and `/ethos-doctor`, rather than a completion claim.
+- Auditable `.ethos/` state and handoffs inside the project.
+- 22 curated skills instead of a maximal catalog.
+- Plain JS, zero dependencies, zero build, installable from GitHub.
+
+<a id="faq" name="faq"></a>
+
+## FAQ
+
+**Do I need the DSH Ethos preset, or do the commands work anywhere?**
+The commands work in any preset that provides the `commands` and `skills` services, but the role boundaries are enforced by the Ethos presets. With the Standard preset you get the workflow without the tool-level guarantees; see [docs/INSTALL.md](docs/INSTALL.md#standard-preset-compatibility).
+
+**Why is `/ethos-plan` not editing files?**
+It selects DSH plan mode and starts the planning skill. Plan mode stays on until you approve, so implementation cannot start silently.
+
+**Where does Ethos keep state?**
+`.ethos/state/<sessionId>.json`, unless `ETHOS_STATE_DIR` moves the root. The file stores mode, phase, and task; goals, plan mode, and Team stay owned by DSH.
+
+**What should I commit?**
+`specs/`, `memory.md`, and `wiki/`. Plans, handoffs, verification logs, research notes, and per-session state are local by default.
+
+**Can a child agent load an `ethos-*` skill?**
+The child presets do not bundle the skill loader. Give each child a self-contained brief; the parent keeps the skill protocol.
+
+**Why only 22 skills?**
+A smaller catalog keeps routing cheap and each skill sharp. The parity matrix explains what was dropped from oh-my-claudecode and why: [docs/PARITY.md](docs/PARITY.md).
+
+**Does it work on Windows?**
+Yes. The presets provide `pwsh` on Windows and `bash` elsewhere; the two are mutually exclusive by platform.
+
+**Can I pin a version?**
+Yes: `dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.1.3` (or a commit SHA). Remove and re-add to change the pin.
+
+**Does it touch my global configuration?**
+No. It registers skills, commands, presets, and a state service in the profile; project artifacts go under `.ethos/`.
+
+**Is there an npm package?**
+Not for 0.1.3. Install from GitHub; the repository is the source of truth.
+
+<a id="troubleshooting" name="troubleshooting"></a>
+
+## Troubleshooting
+
+- **`/ethos` is unknown** — the bundle is not active in this profile. Run `/ethos-doctor`, check `dsh --profile <name> --dump-config` for `ethos-host`, then restart the profile.
+- **The DSH Ethos preset is missing** — the patch layer did not load. Confirm the profile lists the bundle, and restart rather than only reloading the page.
+- **The follow-up turn did not start** — commands need an interactive Session; the command result says so explicitly instead of pretending success.
+- **A child preset fails to start on 0.1.2 or earlier** — upgrade to 0.1.3. Earlier releases omitted the required `tool-todo` configuration, so `ethos-plan`, `ethos-exec`, and `ethos-verify` could not be instantiated.
+
+More in [docs/INSTALL.md](docs/INSTALL.md#troubleshooting).
+
+<a id="compatibility" name="compatibility"></a>
+
+## Compatibility
+
+- **DSH**: `>=0.2.2-rc.5 <0.3.0` (`engines.dsh`). An incompatible range refuses to install and start.
+- **Profiles**: any profile that provides the `commands` and `skills` services, such as Web, Desktop, and Standard.
+- **Platforms**: macOS and Linux use `bash`; Windows uses `pwsh`.
+- **Node**: no runtime dependency; the repository checks use the Node version shipped with DSH and CI.
+
+<a id="development" name="development"></a>
+
+## Development
+
+Run these from a source checkout; `tests/` and `scripts/` are not part of the npm artifact.
 
 ```sh
 node --test tests/*.test.mjs
 node scripts/check.mjs
 npm pack --dry-run
+npm run check:release   # only on a tagged release commit
 ```
+
+`node scripts/check.mjs` is an offline health check for the manifest, skills, presets, locales, and docs. `node scripts/check:release` is the tag-anchored release gate; it verifies a clean worktree, `HEAD == origin/main`, an annotated tag matching `package.json`, and a matching top CHANGELOG section.
+
+<a id="contributing" name="contributing"></a>
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Bug reports are most useful with the `/ethos-doctor` output and the exact DSH version.
+
+<a id="security" name="security"></a>
+
+## Security
+
+Report vulnerabilities privately through GitHub Security Advisories; see [SECURITY.md](SECURITY.md). Do not open a public issue for a vulnerability.
+
+<a id="license" name="license"></a>
 
 ## License
 
-MIT。见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。
+MIT. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+---
+
+<p align="center">If DSH Ethos saves you a review round, <a href="https://github.com/debug-zhang/dsh-ethos">star the repo</a> — it helps other DSH users find it.</p>

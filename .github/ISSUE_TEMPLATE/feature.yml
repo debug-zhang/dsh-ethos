@@ -1,0 +1,42 @@
+name: Feature request
+description: Propose a workflow, command, skill, or preset change.
+title: "[feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        DSH Ethos is deliberately small: a new skill or command needs a workflow that the existing surface cannot express.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the workflow you cannot complete today, not just the feature you want.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: Which command, skill, or preset would change, and what would it do?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Existing skills, DSH-native primitives, or another approach.
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Affected surface
+      options:
+        - Command
+        - Skill
+        - Preset
+        - Documentation
+        - Packaging or installation
+    validations:
+      required: true

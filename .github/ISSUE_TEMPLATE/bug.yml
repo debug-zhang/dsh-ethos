@@ -1,0 +1,63 @@
+name: Bug report
+description: Something in DSH Ethos does not work as documented.
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Run `/ethos-doctor` and paste the output below; it makes most reports reproducible in one pass.
+  - type: input
+    id: ethos-version
+    attributes:
+      label: DSH Ethos version
+      placeholder: 0.1.3
+    validations:
+      required: true
+  - type: input
+    id: dsh-version
+    attributes:
+      label: DeepSeek Harness version
+      placeholder: 0.2.2-rc.5
+    validations:
+      required: true
+  - type: dropdown
+    id: preset
+    attributes:
+      label: Session preset
+      options:
+        - DSH Ethos
+        - Standard
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: /ethos-doctor output
+      description: Paste the full report. Remove paths or secrets you do not want to publish.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `/ethos-plan ...`
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the exact error text and whether a subagent or follow-up turn was involved.
+    validations:
+      required: true
