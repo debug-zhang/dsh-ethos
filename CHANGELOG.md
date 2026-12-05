@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Fix: resolve preset-isolated services through the Agent context, so `/ethos-plan`, `/ethos-cancel`, and the `ethos:state` context see the Session's `planMode` instance instead of the host-level absence.
+- Document Standard-preset compatibility and the exact gaps versus the DSH Ethos preset.
+
 ## 0.1.0
 
 - Initial release.

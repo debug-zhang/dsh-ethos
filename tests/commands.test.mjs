@@ -209,3 +209,33 @@ test('/ethos-doctor returns a readable report', async () => {
     rmSync(directory, { recursive: true, force: true })
   }
 })
+
+test('resolves isolated preset services through the Agent context', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+    const scoped = {
+      active: false,
+      get() {
+        return { active: this.active }
+      },
+      set(_agent, active) {
+        this.active = active
+        return 'committed'
+      },
+    }
+    harness.services.planMode = undefined
+    harness.agent.ctx = {
+      get(name) {
+        return name === 'planMode' ? scoped : undefined
+      },
+    }
+
+    const result = harness.commands.get('ethos-plan').handler({ agent: harness.agent, rawInput: 'add a cache' })
+    assert.equal(result.kind, 'success')
+    assert.equal(scoped.active, true)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
