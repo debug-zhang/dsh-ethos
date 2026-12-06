@@ -301,6 +301,20 @@ export function registerCommands(ctx: HostContext, state: StateService): Dispose
       const task = taskText(rawInput)
       if (task === '') return fail('Usage: /ethos-swarm <task>')
 
+      const presets = resolveService(ctx, agent, 'agentPresets')
+      if (presets === undefined) {
+        return fail('Agent preset service is unavailable; /ethos-swarm requires the DSH Ethos preset.')
+      }
+      let presetId: string | undefined
+      try {
+        presetId = presets.presetForSession(agent.session)
+      } catch (error) {
+        return fail(`cannot read the session preset: ${describeError(error)}`)
+      }
+      if (presetId !== 'ethos') {
+        return fail(`/ethos-swarm requires the DSH Ethos preset (current: ${presetId ?? 'unknown'}); switch the session preset and retry.`)
+      }
+
       const goals = resolveService(ctx, agent, 'goals')
       try {
         const goal = goals?.get(agent)

@@ -152,13 +152,15 @@ Team services are not duplicated: the host base already mounts `agentTeams` and 
 
 The boundary is the tool list, not a sentence. `ethos-explore`, `ethos-plan`, and `ethos-review` cannot write or edit; only `ethos-verify` and `ethos-exec` get a shell, and only `ethos-exec` gets write/edit.
 
-All child presets include compaction, a `time-context`, and `tool-subagent-control` (`send_message`, `list_agents`, `wait_agent`). The host disables the Web app's host-level control plugin, so each child preset mounts its own copy. None includes a nested spawn tool, goal, plan mode, or the Team plugin; `team_task_*` arrives from the host base and is gated by the root Session's Team mode.
+All child presets include compaction, a `time-context`, and `tool-subagent-control` (`send_message`, `list_agents`, `wait_agent`). The host disables the Web app's host-level control plugin, so each child preset mounts its own copy. None includes a nested spawn tool, goal, plan mode, or the Team plugin; `team_task_*` arrives from the host base and is gated by the root Session's Team mode. `ethos-exec` states `write: true`/`edit: true` explicitly; `ethos-verify` has a shell, so its read-only guarantee is the tool surface plus the protocol, not a sandbox.
 
 ### Swarm
 
 `/ethos-swarm <task>` is a flat parallel mode on the same Team board. The Lead stays thin: it captures a baseline, creates one task per slice (`write_scopes` for write lanes, none for audit lanes), spawns two workers (an `ethos-exec` write lane or an `ethos-explore`/`ethos-review` audit lane, chosen per slice) and one `ethos-verify` verifier in one batch, then integrates. Every child inherits the Session model; there is no second orchestrator model.
 
-Workers claim their own task, keep it `in_progress` until the verifier replies `VERDICT: PASS`, and complete it themselves. Coordination is peer to peer through `send_message`, not a Lead relay. There is no board file: the Team task board is authoritative, and the Web Team panel is the live view. `maxDepth: 1` keeps the tree flat. `/ethos-cancel` clears the mode without force-stopping children, because the subagent service's drain closes admission for the whole Session. Token multipliers for parallel lanes are **not measured**.
+Workers claim their own task, keep it `in_progress` until the verifier replies `VERDICT: PASS`, and complete it themselves. Coordination is peer to peer through `send_message`, not a Lead relay. There is no board file: the Team task board is authoritative, and the Web Team panel is the live view. `maxDepth: 1` keeps the tree flat. `/ethos-cancel` clears the mode without force-stopping children, because the subagent service's drain closes admission for the whole Session.
+
+A read-only audit lane is `ethos-explore` or `ethos-review`: it has no shell and no write tool, so it returns findings with `path:line` and the Lead records them. An audit that must run commands uses `ethos-verify`, whose shell can write; the Lead records the artifact and the verifier reports `git status` changes. The command refuses a Session whose preset is not `ethos`, because lane roles depend on `agent_preset` and the Standard preset has no such field. A live swarm run is the acceptance test; it and the token multiplier are **not measured** in this change.
 
 ## Data flow
 

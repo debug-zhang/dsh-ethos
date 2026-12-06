@@ -54,8 +54,23 @@ test('every child preset carries peer messaging without a nested spawn tool', ()
   const exec = sections.find(section => section.includes('id: ethos-exec'))
   assert.ok(exec !== undefined, 'ethos-exec preset is missing')
   assert.match(exec, /- id: tool-fs\n\s+name: '@deepseek-ai\/dsh-tool-fs'\n/)
-  assert.equal(/write: false/.test(exec), false, 'ethos-exec must keep write enabled')
-  assert.equal(/edit: false/.test(exec), false, 'ethos-exec must keep edit enabled')
+  assert.match(exec, /write: true/)
+  assert.match(exec, /edit: true/)
+
+  for (const section of sections) {
+    assert.equal(/- id: tool-workflow\n/.test(section), false, 'child presets must not run a workflow loop')
+    assert.equal(/- id: tool-ralph\n/.test(section), false, 'child presets must not run ralph')
+  }
+
+  const verify = sections.find(section => section.includes('id: ethos-verify'))
+  assert.ok(verify !== undefined, 'ethos-verify preset is missing')
+  assert.match(verify, /- id: tool-bash\n/)
+
+  for (const section of sections) {
+    if (/- id: ethos-(explore|plan|review)\b/.test(section)) {
+      assert.equal(/- id: tool-bash\n/.test(section), false, 'read-only presets must not get a shell')
+    }
+  }
 })
 
 test('preset files use spaces, not tabs', () => {

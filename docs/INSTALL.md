@@ -86,7 +86,7 @@ Pick a workflow:
 | Save knowledge | `/ethos-remember <note>` |
 | Stop | `/ethos-cancel` |
 
-Natural language also works; the skills carry trigger words in their descriptions. For a swarm, the Web Team panel is the live observation surface: it shows the task board, owners, and write-scope warnings. `/ethos` shows the swarm mode and the Team flag; the final report lives in `.ethos/handoffs/swarm-final.md`.
+Natural language also works; the skills carry trigger words in their descriptions. For a swarm, the Web Team panel is the live observation surface: it shows the task board, owners, and write-scope warnings. `/ethos` shows the swarm mode and the Team flag; the final report lives in `.ethos/handoffs/swarm-final.md`. `/ethos-swarm` refuses a Session whose preset is not `ethos`, and a live swarm run is the manual acceptance test: the repository checks cover the command and the preset composition, not a running swarm.
 
 ## Update
 
@@ -121,7 +121,7 @@ The host plugin registers the `ethos-*` skills and `/ethos-*` commands at profil
 | `/ethos-plan`, `/ethos-execute`, `/ethos-review`, `/ethos-verify` | Yes, but role boundaries are prompt-only | Yes, with child presets |
 | `/ethos-autopilot` | Yes; the goal tools are already in Standard | Yes, plus the Ethos protocol context |
 | `/ethos-team` | Yes when Team mode and the team tools are present | Yes |
-| `/ethos-swarm` | Degraded: Team tools work, but the Standard subagent has no preset field, so lanes use the default child | Yes, with preset-selected lanes and an `ethos-verify` verifier |
+| `/ethos-swarm` | No: requires the DSH Ethos preset, because the Standard subagent has no `agent_preset` field | Yes, with preset-selected lanes and an `ethos-verify` verifier |
 | `/ethos-ralph` | Degraded: no native `ralph` tool, the skill falls back to manual subagent rounds | Yes, native `ralph` |
 | `agent_preset: ethos-*` on `subagent` | No; Standard's subagent schema has no preset field | Yes, via `allowedAgentPresets` |
 | `ethos:protocol` and `ethos:state` prompt context | No; only when a skill loads | Yes, attached to the Session |

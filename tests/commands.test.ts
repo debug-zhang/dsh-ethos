@@ -82,6 +82,7 @@ function createHarness(directory: string): Harness {
     },
     agentPresets: {
       list: async () => EXPECTED_PRESETS.map(id => ({ id })),
+      presetForSession: () => 'ethos',
     },
   }
 
@@ -290,6 +291,29 @@ test('/ethos-swarm requires a task and leaves Team mode untouched', async () => 
     assert.equal(harness.getTeam(), false)
     assert.equal(harness.messages.length, 0)
     assert.equal(harness.state.read(harness.agent).mode, 'idle')
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('/ethos-swarm requires the DSH Ethos preset', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+
+    harness.services.agentPresets = { list: async () => [], presetForSession: () => 'standard' }
+    const standard = await harness.callAsync('ethos-swarm', { agent: harness.agent, rawInput: 'x' })
+    assert.equal(standard.kind, 'error')
+    assert.equal(standard.text, '/ethos-swarm requires the DSH Ethos preset (current: standard); switch the session preset and retry.')
+    assert.equal(harness.getTeam(), false)
+    assert.equal(harness.messages.length, 0)
+
+    harness.services.agentPresets = undefined
+    const missing = await harness.callAsync('ethos-swarm', { agent: harness.agent, rawInput: 'x' })
+    assert.equal(missing.kind, 'error')
+    assert.equal(missing.text, 'Agent preset service is unavailable; /ethos-swarm requires the DSH Ethos preset.')
+    assert.equal(harness.getTeam(), false)
+    assert.equal(harness.messages.length, 0)
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }

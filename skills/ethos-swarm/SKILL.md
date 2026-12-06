@@ -31,8 +31,9 @@ Run the top-level check once, before any worker edits: the repository's test com
 ## Lane types
 
 - A **write lane** uses `agent_preset: ethos-exec` and gets a disjoint write scope, code changes, and an evidence file.
-- A **read-only audit lane** uses `agent_preset: ethos-explore` or `ethos-review`, gets no write scope, and returns a report. It must not edit anything.
-- The **verifier** uses `ethos-verify`: shell plus read-only source tools.
+- A **read-only audit lane** uses `agent_preset: ethos-explore` or `ethos-review`. It has no shell and no write tool: it reads, cites `path:line`, and returns its findings in the final message. It must not edit anything.
+- An **audit lane that must run commands** uses `ethos-verify` (shell plus read-only source tools). It still must not edit source, and the Lead records its command output.
+- The **verifier** also uses `ethos-verify`, but it is a separate child with the verification brief.
 - The `subagent` default is `ethos-exec`, so name the preset explicitly for every audit lane. Never start an audit target on a writable lane.
 
 ## Create the tasks
@@ -59,14 +60,14 @@ PARK: when no message needs an answer, end the turn; do not poll the board, do n
 PEER: message only the agent who must act; one recipient per call; no acknowledgements, no broadcasts
 ```
 
-For a read-only audit lane, replace the WRITE line with `WRITE: none; report only` and make DONE MEANS a report path under `.ethos/verification/` plus the exact commands it ran. The lane still sends its findings to the verifier and the Lead.
+For a read-only audit lane, replace the WRITE line with `WRITE: none; report only`. An `ethos-explore`/`ethos-review` lane has no shell, so it cannot run commands and must not claim it did; it returns findings with `path:line`, and the Lead records them. An audit lane that needs commands uses `ethos-verify` and reports the exact command and exit code; the Lead writes the artifact.
 
 
 ## The worker loop
 
 1. Handshake: confirm the board is visible, then message the Lead.
 2. Claim with `team_task_get` and the current revision. On a stale or already-claimed error, re-read; never overwrite another owner.
-3. Work only inside OWN. Run the narrowest check as you go and write the evidence file.
+3. Work only inside OWN. Run the narrowest check as you go and write the evidence file. A read-only audit lane without a shell cannot write or run anything: it returns findings, and the Lead records them.
 4. Send the verifier a short request: task id, changed files, exact commands, exit codes, evidence paths, risks. At most 15 lines.
 5. Keep the task `in_progress` until the verifier replies `VERDICT: PASS`. Only then `complete` it and send the Lead a summary of at most 10 lines.
 6. On `VERDICT: FAIL`, fix the numbered findings and ask again. Three rounds maximum; after that, stop and report the residual defect.
@@ -75,12 +76,12 @@ End the turn when nothing needs an answer. An idle worker costs nothing; `send_m
 
 ## The verifier loop
 
-The verifier is a separate child with a fresh context and the `ethos-verify` preset: shell plus read-only source tools. It is independent in procedure, not in model weights.
+The verifier is a separate child with a fresh context and the `ethos-verify` preset: shell plus read-only source tools. The shell can still write files, so read-only is a tool-surface and protocol constraint, not a sandbox. It is independent in procedure, not in model weights.
 
 - On a request, read the task, the baseline, and every path the author cited.
 - Re-run the commands the author claims, then at least one command the author's brief did not name, for example the full test suite, the type check, or `git diff --check`. Quote exit codes and the last 20 lines.
 - Check the diff against the task's write scopes, skipped or weakened tests, TODO/stub leftovers, and both directions of the acceptance criteria: nothing missing, nothing extra.
-- Do not accept the author's prose as evidence. Do not run commands that rewrite the tree, such as a build that regenerates `dist/`; the Lead builds.
+- Do not accept the author's prose as evidence. Do not run commands that rewrite the tree, such as a build that regenerates `dist/`; the Lead builds. Run `git status --porcelain` before and after the review and report any change.
 - Reply with `VERDICT: PASS task=<id> round=<n>` plus evidence, or `VERDICT: FAIL task=<id> round=<n>` plus a numbered list naming a command, file, or behavior per item.
 - Message the author and the Lead. Do not edit shared artifacts.
 
@@ -111,4 +112,4 @@ There is no board file. Do not create `.ethos/swarm/board.md`, do not add a boar
 
 ## Cost
 
-Parallelism costs tokens; the exact multiplier for this harness is **not measured**. Two workers plus a verifier is the default for a reason: it is enough to overlap real work without a notification storm. Idle workers are free, but every settlement wakes the Lead, so keep summaries short and handle one notice at a time.
+Parallelism costs tokens; the exact multiplier for this harness is **not measured**. A live swarm is the acceptance test for this protocol: the repository's static checks exercise the command and the preset composition, not a running swarm, so runtime behavior and cost are **not measured** here. Two workers plus a verifier is the default for a reason: it is enough to overlap real work without a notification storm. Idle workers are free, but every settlement wakes the Lead, so keep summaries short and handle one notice at a time.
