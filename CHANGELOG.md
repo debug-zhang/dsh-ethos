@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-06
+
 ### Added
 
 - `/ethos-doctor` reports `stale sessions: N`: session files under `.ethos/state/` whose `mode` is not `idle` and whose `updatedAt` is more than seven days old. The row is a `WARN` when the count is non-zero, and the files are only reported, never deleted.
@@ -108,7 +110,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `.ethos/` artifact workspace for plans, handoffs, specs, verification, research, memory, and wiki.
 - Build-free, dependency-free GitHub installation for DSH `0.2.2-rc.5`.
 
-[Unreleased]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.6...HEAD
+[Unreleased]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.7...HEAD
+[0.1.7]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.6...v0.1.7
 [0.1.6]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.3...v0.1.4
