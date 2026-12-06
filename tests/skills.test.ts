@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 
 import { loadSkillDefinitions } from '../src/lib/skills.ts'
+import { withoutFencedBlocks } from '../scripts/markdown.ts'
 
 const SKILLS_ROOT = fileURLToPath(new URL('../skills/', import.meta.url))
 const DEFINITIONS = loadSkillDefinitions().definitions
@@ -68,30 +69,33 @@ test('bodies are substantive and contain no Claude-only infrastructure', () => {
  * An enumerated schema key is inert until the prose says what each value does:
  * `repoQualityClass` was declared in ethos-ralph and consumed by nothing, so a
  * `library` repository got the same acceptance bar as a prototype. The prose is
- * the body minus its fenced blocks, because `definition.content` is the body
- * verbatim (src/lib/skills.ts:72) and the schema lives inside a fence. The first
- * assertion is the fail-closed half: if a fence is ever re-indented or re-tagged
- * the strip stops matching that block, and every value would then be "found" in
- * the schema line that declares it.
+ * the parsed body (src/lib/skills.ts:72, trimmed at src/lib/frontmatter.ts:46)
+ * minus its column-0 fenced blocks, because the schema lives inside one. The
+ * assertion that the declaration is gone is the fail-closed half: if a fence is
+ * ever indented, the strip stops matching that block and every value would then
+ * be "found" in the schema line that declares it.
  */
 const ENUM_SCHEMA = /"([A-Za-z][A-Za-z0-9]*)":\s*"([^"|]+(?:\|[^"|]+)+)"/g
-const FENCED_BLOCK = /^```[^\n]*\n[\s\S]*?^```[ \t]*$/gm
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-test('every enumerated schema key is explained in prose', () => {
+test('every enumerated schema key names its values in prose', () => {
   for (const definition of DEFINITIONS) {
-    const prose = definition.content.replace(FENCED_BLOCK, '')
+    const prose = withoutFencedBlocks(definition.content)
     for (const declaration of definition.content.matchAll(ENUM_SCHEMA)) {
       const key = declaration[1] ?? ''
       assert.equal(
         prose.includes(declaration[0]),
         false,
-        `${definition.name}: the ${key} declaration was not stripped, so the assertions below would pass on the schema line itself`,
+        `${definition.name}: put the ${key} declaration in a column-0 fenced block; until it is, the assertions below pass on the schema line itself`,
+      )
+      assert.ok(
+        new RegExp(`\\b${escapeRegExp(key)}\\b`).test(prose),
+        `${definition.name}: ${key} is never named outside its fence, so its values describe a key nothing reads`,
       )
       for (const value of (declaration[2] ?? '').split('|').map(entry => entry.trim())) {
-        const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
         assert.ok(
-          new RegExp(`\\b${escaped}\\b`).test(prose),
-          `${definition.name}: ${key} never explains ${value}`,
+          new RegExp(`\\b${escapeRegExp(value)}\\b`).test(prose),
+          `${definition.name}: ${key} never explains ${value} outside its fence`,
         )
       }
     }

@@ -34,10 +34,15 @@ Create `.ethos/prd.json` before the first round:
 - Derive `feedbackCommands` from the repository's actual scripts; run them once and record the pre-existing failures in `.ethos/prd-baseline.json`.
 - A story is `passes: true` only when fresh command output proves every acceptance criterion. A worker report is not evidence.
 - If a criterion is empirically wrong, amend it with the measured correction, reason, and evidence; keep the original text in `criterionAmendments`. Never silently delete a criterion.
-- Set `repoQualityClass` once, before the first round, and record why in `repoQualityClassBasis`: one fact about this repository — does CI run more than lint and unit tests, does it publish to a registry, does it expose a public surface. Ask the user; when headless, infer it and write the fact down so the inference can be contested. The class changes what each story must prove; it never changes how a verdict is reached — `passes: true` still needs fresh command output for every criterion.
-  - `prototype` — proof breadth narrows: one command per story is enough, named in that story's `evidence`; run the full `feedbackCommands` once before reporting `complete`.
-  - `production` — the default bar, unchanged: every criterion is proven by fresh output, and `feedbackCommands` comes from the repository's real scripts as described above.
-  - `library` — `production`, plus one criterion per story that changes a public surface (exported symbol, CLI flag, config key, wire format, error code) proving the previously documented behavior still works, or an explicit breaking-change note in `.ethos/handoffs/ralph.md`.
+- Set `repoQualityClass` once, before the first round, and record why in `repoQualityClassBasis`: one fact about this repository — does CI run more than lint and unit tests, does it publish to a registry, does it expose a public surface. Ask the user; when headless, infer it and write the fact down so the inference can be contested.
+
+## Quality classes
+
+The class changes what each story must prove. It never changes how a verdict is reached: `passes: true` still needs fresh command output for every criterion, and no class lets a criterion go unproven.
+
+- `prototype` — one command may prove several criteria when it exercises all of them; the story names it in `evidence`, and the full `feedbackCommands` run once before reporting `complete`. A criterion that command does not exercise needs its own.
+- `production` — each criterion is proven by fresh output from a command named for it, and the full `feedbackCommands` set runs before a story is marked passed.
+- `library` — `production`, plus one criterion per story that changes a public surface (exported symbol, CLI flag, config key, wire format, error code) proving the previously documented behavior still works, or an explicit breaking-change note in `.ethos/handoffs/ralph.md`.
 
 ## Run the loop
 
