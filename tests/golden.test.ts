@@ -294,7 +294,7 @@ test('doctor fails the skills row and names a skill directory with broken frontm
   }
 })
 
-test('doctor reports unreadable stale sessions and clears the row on the next run', async () => {
+test('a workspace with no state directory reports zero stale sessions, not unreadable', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-golden-'))
   try {
     const ctx = fakeContext(directory)
@@ -303,14 +303,34 @@ test('doctor reports unreadable stale sessions and clears the row on the next ru
 
     const first = await runDoctor(ctx, state, agent)
     const firstText = first.lines.join('\n')
-    assert.match(firstText, /^WARN stale sessions: unreadable$/m)
+    // No `.ethos/state` yet: that is "no sessions", not "cannot measure".
+    assert.match(firstText, /^PASS stale sessions: 0 older than 7d$/m)
     assert.match(firstText, /^WARN artifact contract: missing memory\.md, notepad\.md, wiki\/index\.md$/m)
 
-    // The first run repairs the scaffold, so the same rows become measurable.
+    // The first run repairs the scaffold, so the same rows stay measurable.
     const second = await runDoctor(ctx, state, agent)
     const secondText = second.lines.join('\n')
     assert.match(secondText, /^PASS stale sessions: 0 older than 7d$/m)
     assert.match(secondText, /^PASS artifact contract: 3 files present$/m)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('a state path that exists but cannot be listed reports unreadable', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-golden-'))
+  try {
+    const ctx = fakeContext(directory)
+    const state = createStateService(ctx)
+    const agent = fakeAgent(directory)
+
+    // A regular file where the directory belongs: `readdirSync` fails with
+    // ENOTDIR on every platform, so this fixture does not depend on chmod.
+    mkdirSync(join(directory, '.ethos'), { recursive: true })
+    writeFileSync(join(directory, '.ethos', 'state'), 'not a directory', 'utf8')
+
+    const report = await runDoctor(ctx, state, agent)
+    assert.match(report.lines.join('\n'), /^WARN stale sessions: unreadable$/m)
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }

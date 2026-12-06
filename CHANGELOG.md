@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `/ethos-doctor` no longer reports `WARN stale sessions: unreadable` for a workspace that has never run a mode. A missing `.ethos/state/` directory is zero sessions; only a directory that exists but cannot be listed stays `unreadable`. Every first `/ethos-doctor` run used to carry that warning.
+
 ## [0.1.7] - 2026-12-06
 
 ### Added
@@ -16,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The `/ethos-doctor` skills row compares the packaged definition names with the live `ethos-` registry by set difference and reports `missing …; unexpected …`. A count comparison let one broken frontmatter and one project skill cancel out; an unreadable `skills/` directory is a `FAIL` carrying the read error instead of passing at zero. `stale sessions` reports `unreadable` rather than `0` when the directory cannot be listed.
+- The `/ethos-doctor` skills row compares the packaged definition names with the live `ethos-` registry by set difference and reports `missing …; unexpected …`. A count comparison let one broken frontmatter and one project skill cancel out; an unreadable `skills/` directory is a `FAIL` carrying the read error instead of passing at zero. `stale sessions` reports `unreadable` rather than `0` when the directory cannot be listed. A missing `.ethos/state/` directory counts as zero: only an existing-but-unreadable directory is unmeasurable.
 - `node scripts/check.ts` fails when `dist/` has uncommitted changes in a git work tree, and prints `SKIP` instead of a pass outside one. That check cannot catch "`src/` changed but `dist/` was not rebuilt", because no `dist/` file changes in that case; CI's `npm run build` followed by `git status --porcelain -- dist` is the gate for it.
 - `node scripts/check.ts` rejects any `.ethos/` top-level entry named by the READMEs or `docs/*.md` that the scaffold never creates, and asserts that every `SCAFFOLD_FILES` starter appears in both README artifact trees.
 - `tests/commands.test.ts` pins the exact command → skill map for all ten workflow commands, including the `ethos-interview → ethos-deep-interview` exception, so a command cannot silently load a different real skill. CI pins the new total (`63`).

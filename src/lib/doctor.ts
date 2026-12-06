@@ -29,11 +29,16 @@ function isPersistedSession(value: unknown): value is PersistedSession {
 }
 
 /**
- * Count non-idle session files older than a week; `null` when the directory
- * cannot be read. An unmeasurable count is never reported as zero.
+ * Count non-idle session files older than a week.
+ *
+ * A missing `state/` directory is `0`, not an error: a workspace that never ran
+ * a mode has no sessions, and reporting that as unmeasurable made every first
+ * run look suspicious. A directory that exists but cannot be listed is `null`,
+ * because an unmeasurable count must never render as zero.
  * Reporting only; never deletes.
  */
 function countStaleSessions(stateDirectory: string, now: number): number | null {
+  if (!existsSync(stateDirectory)) return 0
   let names: string[]
   try {
     names = readdirSync(stateDirectory)
