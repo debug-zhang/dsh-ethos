@@ -41,7 +41,7 @@ Create `.ethos/prd.json` before the first round:
 The class changes what each story must prove. It never changes how a verdict is reached: `passes: true` still needs fresh command output for every criterion, and no class lets a criterion go unproven.
 
 - `prototype` — one command may prove several criteria when it exercises all of them; the story names it in `evidence`, and the full `feedbackCommands` run once before reporting `complete`. A criterion that command does not exercise needs its own.
-- `production` — each criterion is proven by fresh output from a command named for it, and the full `feedbackCommands` set runs before a story is marked passed.
+- `production` — the default bar, with nothing relaxed: every criterion is proven by fresh output, and the feedback commands and their baseline come from the steps above.
 - `library` — `production`, plus one criterion per story that changes a public surface (exported symbol, CLI flag, config key, wire format, error code) proving the previously documented behavior still works, or an explicit breaking-change note in `.ethos/handoffs/ralph.md`.
 
 ## Run the loop

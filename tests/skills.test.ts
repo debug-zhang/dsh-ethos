@@ -66,14 +66,16 @@ test('bodies are substantive and contain no Claude-only infrastructure', () => {
 })
 
 /**
- * An enumerated schema key is inert until the prose says what each value does:
+ * An enumerated schema key is inert until the prose names it and its values:
  * `repoQualityClass` was declared in ethos-ralph and consumed by nothing, so a
- * `library` repository got the same acceptance bar as a prototype. The prose is
- * the parsed body (src/lib/skills.ts:72, trimmed at src/lib/frontmatter.ts:46)
- * minus its column-0 fenced blocks, because the schema lives inside one. The
- * assertion that the declaration is gone is the fail-closed half: if a fence is
- * ever indented, the strip stops matching that block and every value would then
- * be "found" in the schema line that declares it.
+ * `library` repository got the same acceptance bar as a prototype. This asserts
+ * presence, not meaning — a prose sentence naming all three values passes, and
+ * only review can judge whether the rules are right. The prose is the parsed
+ * body (src/lib/skills.ts:72, trimmed at src/lib/frontmatter.ts:46) minus its
+ * column-0 fenced blocks, because the schema lives inside one. The assertion
+ * that the declaration is gone is the fail-closed half: if a fence is ever
+ * indented, the strip stops matching that block and every value would then be
+ * "found" in the schema line that declares it.
  */
 const ENUM_SCHEMA = /"([A-Za-z][A-Za-z0-9]*)":\s*"([^"|]+(?:\|[^"|]+)+)"/g
 const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -95,7 +97,7 @@ test('every enumerated schema key names its values in prose', () => {
       for (const value of (declaration[2] ?? '').split('|').map(entry => entry.trim())) {
         assert.ok(
           new RegExp(`\\b${escapeRegExp(value)}\\b`).test(prose),
-          `${definition.name}: ${key} never explains ${value} outside its fence`,
+          `${definition.name}: ${key} never names ${value} outside its fence`,
         )
       }
     }
