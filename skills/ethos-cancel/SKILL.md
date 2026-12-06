@@ -14,7 +14,7 @@ Cancellation is a human command with side effects. The authoritative path is `/e
 2. If the command has run, verify the result:
    - `get_goal` reports no active goal (or a paused/cleared phase).
    - The session is no longer in plan mode (the UI shows the mode control off).
-   - Team mode is off and no worker is still running; use `list_agents` and stop any child that is still working.
+   - Team mode is off; list any child still running and ask the user to interrupt it from the Agents panel. The subagent control tools cannot force-stop a child.
    - `.ethos/state/<session>.json` is gone or reports `mode: idle`.
 3. Preserve durable artifacts. Cancellation clears transient state; it does not delete `.ethos/plans/`, `.ethos/handoffs/`, `.ethos/verification/`, `memory.md`, or `wiki/`.
 4. Report what was cancelled and what remains for a resume.

@@ -118,7 +118,7 @@ Then:
 | Staged team pipeline | `/ethos-team <task>` |
 | Flat parallel swarm with an independent verifier | `/ethos-swarm <task>` |
 
-Natural language works too: "autopilot a REST API", "ralplan this migration", "team fix the TypeScript errors", "swarm the audit across src and docs". The skill descriptions carry the triggers.
+Natural language works too: "autopilot a REST API", "ralplan this migration", "team fix the TypeScript errors", "swarm the audit across src and docs" (the swarm requires the DSH Ethos preset). The skill descriptions carry the triggers.
 
 Remove the bundle with `dsh plugin --profile <name> remove dsh-ethos`.
 
@@ -253,7 +253,7 @@ DSH already has orchestration projects such as `oh-my-dsh`, `dsh-crew`, `dsh-ens
 ## FAQ
 
 **Do I need the DSH Ethos preset, or do the commands work anywhere?**
-The commands work in any preset that provides the `commands` and `skills` services, but the role boundaries are enforced by the Ethos presets. With the Standard preset you get the workflow without the tool-level guarantees; see [docs/INSTALL.md](docs/INSTALL.md#standard-preset-compatibility).
+Most commands work in any preset that provides the `commands` and `skills` services, but the role boundaries are enforced by the Ethos presets. With the Standard preset you get the workflow without the tool-level guarantees. `/ethos-swarm` is the exception: it requires the DSH Ethos preset and refuses a Standard session, because lane roles depend on `agent_preset`. See [docs/INSTALL.md](docs/INSTALL.md#standard-preset-compatibility).
 
 **Why is `/ethos-plan` not editing files?**
 It selects DSH plan mode and starts the planning skill. Plan mode stays on until you approve, so implementation cannot start silently.

@@ -65,7 +65,7 @@ Each registration is wrapped in `ctx.effect` and returns a disposer, so unload r
 
 The commands and skills are useful before a session selects the `ethos` preset: a user can run `/ethos-setup` or `/ethos-doctor` from any DSH preset that has `commands` and `skills`. Skills are registered globally with the `ethos-` prefix, so they cannot collide with first-party names, and `tool-skill` decides whether the catalog is rendered in a given preset.
 
-The prompt protocol is different: it is attached only to Agents whose preset id is `ethos`, through `agentPresets.presetForSession(session)`. That keeps the operating instructions out of every other session while still letting the commands work globally.
+The prompt protocol is different: it is attached only to Agents whose preset id is `ethos`, through `agentPresets.presetForSession(session)`. That keeps the operating instructions out of every other session while still letting most commands work globally. `/ethos-swarm` is the exception: lane roles depend on `agent_preset`, which the Standard subagent does not expose, so the command and the skill both refuse a non-`ethos` session.
 
 ### Skill registration
 

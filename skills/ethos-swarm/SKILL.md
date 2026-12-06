@@ -6,7 +6,7 @@ whenToUse: The user asks for a swarm, parallel lanes, peer-coordinated workers, 
 
 # Ethos Swarm
 
-A swarm is two or more workers on independent slices, a verifier in the room from the start, and a thin Lead. The Lead does not relay messages: workers and the verifier talk to each other with `send_message`. Everyone inherits the session model; there is no second orchestrator model.
+A swarm is two or more workers on independent slices, a verifier in the room from the start, and a thin Lead. The Lead does not relay messages: workers and the verifier talk to each other with `send_message`. Everyone inherits the session model by default; the Lead does not select a different route, and there is no second orchestrator model.
 
 ## When to use it
 
@@ -18,11 +18,12 @@ A swarm is two or more workers on independent slices, a verifier in the room fro
 
 Stop before spawning if any check fails; report the failed check instead of improvising.
 
-1. `team_task_list` is callable, so Team mode is on. The command enabled it; if the tool is missing, stop.
-2. No goal is active, paused, or blocked, and plan mode is off. The command refuses these; re-check before writing tasks.
-3. There are at least two independent slices with disjoint write scopes, or at least two read-only audit targets. If not, stop and name `ethos-execute` for sequential write work, or `ethos-review` for a single review.
-4. The tree will have at most 3 active children: 2 workers and 1 verifier. The runtime pool is 8; leave room for fixes.
-5. Shared files are Lead-owned and excluded from every worker scope: package manifests and locks, `README*`, `CHANGELOG.md`, `docs/`, `dist/`, `.github/`.
+1. The session is the DSH Ethos preset: `subagent` exposes `agent_preset` with the ethos presets, and the Ethos protocol context is present. A Standard session cannot set lane presets, so stop and ask the user to switch. `/ethos-swarm` refuses it, and a directly loaded skill must refuse it too.
+2. `team_task_list` is callable, so Team mode is on. The command enabled it; if the tool is missing, stop.
+3. No goal is active, paused, or blocked, and plan mode is off. The command refuses these; re-check before writing tasks.
+4. There are at least two independent slices with disjoint write scopes, or at least two read-only audit targets. If not, stop and name `ethos-execute` for sequential write work, or `ethos-review` for a single review.
+5. The tree will have at most 3 active children: 2 workers and 1 verifier. The runtime pool is 8; leave room for fixes.
+6. Shared files are Lead-owned and excluded from every worker scope: package manifests and locks, `README*`, `CHANGELOG.md`, `docs/`, `dist/`, `.github/`.
 
 ## Baseline before spawning
 
@@ -60,14 +61,14 @@ PARK: when no message needs an answer, end the turn; do not poll the board, do n
 PEER: message only the agent who must act; one recipient per call; no acknowledgements, no broadcasts
 ```
 
-For a read-only audit lane, replace the WRITE line with `WRITE: none; report only`. An `ethos-explore`/`ethos-review` lane has no shell, so it cannot run commands and must not claim it did; it returns findings with `path:line`, and the Lead records them. An audit lane that needs commands uses `ethos-verify` and reports the exact command and exit code; the Lead writes the artifact.
+For a read-only audit lane, replace the WRITE line with `WRITE: none; report only`. An `ethos-explore`/`ethos-review` lane has no shell, so it cannot run commands and must not claim it did; it returns findings with `path:line`, and the Lead records them. An audit lane that needs commands uses `ethos-verify` and reports the exact command and exit code; the Lead writes the artifact. That lane runs `git status --porcelain` before and after its commands and reports any change, so it cannot silently pollute the diff.
 
 
 ## The worker loop
 
 1. Handshake: confirm the board is visible, then message the Lead.
 2. Claim with `team_task_get` and the current revision. On a stale or already-claimed error, re-read; never overwrite another owner.
-3. Work only inside OWN. Run the narrowest check as you go and write the evidence file. A read-only audit lane without a shell cannot write or run anything: it returns findings, and the Lead records them.
+3. Work only inside OWN. Run the narrowest check as you go and write the evidence file. A read-only audit lane without a shell cannot write or run anything: it returns findings, and the Lead records them. An `ethos-verify` audit lane runs `git status --porcelain` before and after and reports any change.
 4. Send the verifier a short request: task id, changed files, exact commands, exit codes, evidence paths, risks. At most 15 lines.
 5. Keep the task `in_progress` until the verifier replies `VERDICT: PASS`. Only then `complete` it and send the Lead a summary of at most 10 lines.
 6. On `VERDICT: FAIL`, fix the numbered findings and ask again. Three rounds maximum; after that, stop and report the residual defect.

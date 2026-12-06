@@ -86,7 +86,7 @@ Pick a workflow:
 | Save knowledge | `/ethos-remember <note>` |
 | Stop | `/ethos-cancel` |
 
-Natural language also works; the skills carry trigger words in their descriptions. For a swarm, the Web Team panel is the live observation surface: it shows the task board, owners, and write-scope warnings. `/ethos` shows the swarm mode and the Team flag; the final report lives in `.ethos/handoffs/swarm-final.md`. `/ethos-swarm` refuses a Session whose preset is not `ethos`, and a live swarm run is the manual acceptance test: the repository checks cover the command and the preset composition, not a running swarm.
+Natural language also works; the skills carry trigger words in their descriptions. For a swarm, the Web Team panel is the live observation surface: it shows the task board, owners, and write-scope warnings. `/ethos` shows the swarm mode and the Team flag; the final report lives in `.ethos/handoffs/swarm-final.md`. `/ethos-swarm` refuses a Session whose preset is not `ethos`, and the skill's preflight refuses it too if the skill is loaded directly. A live swarm run is the manual acceptance test and is **not measured** by the repository checks: those cover the command and the preset composition, not a running swarm.
 
 ## Update
 
@@ -127,7 +127,7 @@ The host plugin registers the `ethos-*` skills and `/ethos-*` commands at profil
 | `ethos:protocol` and `ethos:state` prompt context | No; only when a skill loads | Yes, attached to the Session |
 | Ethos persona | No | Yes |
 
-Use the **DSH Ethos** preset for the intended role-enforced workflows. The Standard preset is fine for a quick `/ethos-plan`, `/ethos-verify`, memory, or setup/doctor command, with the limitations above.
+Use the **DSH Ethos** preset for the intended role-enforced workflows. `/ethos-swarm` is enforced at both the command and the skill preflight; it has no Standard fallback. The Standard preset is fine for a quick `/ethos-plan`, `/ethos-verify`, memory, or setup/doctor command, with the limitations above.
 
 ## Troubleshooting
 

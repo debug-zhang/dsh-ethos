@@ -118,7 +118,7 @@ dsh plugin --profile <name> add /absolute/path/to/dsh-ethos
 | 阶段式团队流水线 | `/ethos-team <任务>` |
 | 并行蜂群 + 独立校验者 | `/ethos-swarm <任务>` |
 
-自然语言也能触发，例如“用 autopilot 做一个 REST API”“ralplan 一下这个迁移”“team 修掉所有类型错误”“swarm 审计 src 和 docs”。技能描述里带有触发词。
+自然语言也能触发，例如“用 autopilot 做一个 REST API”“ralplan 一下这个迁移”“team 修掉所有类型错误”“swarm 审计 src 和 docs”（swarm 需要 DSH Ethos preset）。技能描述里带有触发词。
 
 卸载：`dsh plugin --profile <name> remove dsh-ethos`。
 
@@ -253,7 +253,7 @@ DSH 生态里已经有 `oh-my-dsh`、`dsh-crew`、`dsh-ensemble`、`dsh-orchestr
 ## FAQ
 
 **必须用 DSH Ethos preset 吗？普通 preset 能用命令吗？**
-只要 profile 提供 `commands` 与 `skills` 服务，命令就能用；但角色边界由 Ethos 的 preset 强制。用 Standard preset 时你得到工作流，但没有工具级保证，见 [docs/INSTALL.md](docs/INSTALL.md#standard-preset-compatibility)。
+只要 profile 提供 `commands` 与 `skills` 服务，大多数命令就能用；但角色边界由 Ethos 的 preset 强制。用 Standard preset 时你得到工作流，但没有工具级保证。`/ethos-swarm` 是例外：它要求 DSH Ethos preset，会拒绝 Standard 会话，因为 lane 角色依赖 `agent_preset`。见 [docs/INSTALL.md](docs/INSTALL.md#standard-preset-compatibility)。
 
 **为什么 `/ethos-plan` 不改文件？**
 它会选中 DSH plan mode 并启动规划技能。在批准之前 plan mode 一直生效，实现不会悄悄开始。
