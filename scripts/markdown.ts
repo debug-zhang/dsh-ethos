@@ -6,8 +6,9 @@
  * trailing space or a capital letter (```` ```text ````, ```` ```Text ````), and
  * a missed fence drops the whole block out of whatever check was walking it
  * silently — a fail-open. Indented fences (a block nested in a list) are
- * deliberately not matched: callers that must fail closed on one assert that the
- * declaration they care about did not survive the strip.
+ * deliberately not matched, which leaves the documentation allowlist fail-open
+ * for them; the skill corpus test closes that for itself by asserting that the
+ * declaration it cares about did not survive the strip.
  */
 const FENCE = /^```[^\n]*\n([\s\S]*?)^```[ \t]*$/gm
 

@@ -1,7 +1,7 @@
 ---
 name: ethos-pr
 description: Draft a pull request from the real diff and evidence, then respond to red CI, review threads, and conflicts.
-whenToUse: The user asks for a PR description, a change is ready for review, an opened PR has failing checks, an unanswered review thread, or a merge conflict.
+whenToUse: The user asks for a PR description, a change is ready for review, an opened PR has failing checks, an unanswered review thread, or conflicts with its base.
 ---
 
 # Ethos PR
@@ -24,11 +24,11 @@ Write the PR a reviewer can trust. Do not push, open, or merge without explicit 
 
 ## Respond
 
-This half starts only when a PR already exists. The authorization rule stands: prepare, verify, and report on your own. Ask before pushing or posting a comment; while you respond, one re-run of a flaky job is in scope, and so is stating a dismissal reason on a thread the user asked you to answer. Merging is not part of this half: it still needs the separate instruction the workflow above requires.
+This half starts only when a PR already exists. The authorization rule stands: prepare, verify, and report on your own. Ask before pushing or posting a comment. Two actions are in scope without asking, because the steps below require them: re-running a job that failed without a code change, and stating a dismissal reason on the thread you are answering. Merging is not part of this half: it still needs the separate instruction the workflow above requires.
 
 1. **Classify red CI before touching code.** Read `gh pr checks <pr>`, then the failing job's log. Name the cause: *real* (the log's own command fails locally too), *flaky* (same commit, different outcome — re-run once and say so), or *environmental* (runner image, network, quota, missing secret, disk). Fix a real failure at its cause; when the cause is genuinely unknown, hand it to `ethos-debug` instead of guessing. Never make a check green by weakening, skipping, or deleting it.
 2. **Triage review threads before answering them.** Fetch with `gh pr view <pr> --comments` and `gh api repos/{owner}/{repo}/pulls/<n>/comments`; dedupe by path + line + body, because one finding often arrives as several comments. Give each item one verdict — *fix*, *dismiss* with the reason stated in the thread, or *ask* the reviewer a question. Treat a bot finding as a claim: reproduce it before accepting or dismissing it.
-3. **Resolve conflicts from intent, not from the diff.** Read both sides' commits for what each was trying to do, keep both intents when they can coexist, and ask which one wins when they cannot. Re-run the checks the branch already runs against the merged tree. Never delete one side silently, and never force-push a shared branch.
+3. **Resolve conflicts from intent, not from the diff.** Read both sides' commits for what each was trying to do, keep both intents when they can coexist, and ask which one wins when they cannot. Run the branch's own checks against the merged tree. Never delete one side silently, and never force-push.
 4. **Report evidence, not assurances.** Every response carries the command, the exit code, and the artifact under `.ethos/verification/`, the same rule as **Collect evidence** above. If `gh` is unavailable, ask the user for the checks output and the thread text; the classification rules do not change.
 
 ## Rules
