@@ -24,7 +24,7 @@ Write the PR a reviewer can trust. Do not push, open, or merge without explicit 
 
 ## Respond
 
-This half starts only when a PR already exists. The authorization rule stands: prepare, verify, and report on your own; push, re-run a job, or post a comment only when the user asked for it. Merging stays off the table.
+This half starts only when a PR already exists. The authorization rule stands: prepare, verify, and report on your own. Ask before pushing or posting a comment; while you respond, one re-run of a flaky job is in scope, and so is stating a dismissal reason on a thread the user asked you to answer. Merging is not part of this half: it still needs the separate instruction the workflow above requires.
 
 1. **Classify red CI before touching code.** Read `gh pr checks <pr>`, then the failing job's log. Name the cause: *real* (the log's own command fails locally too), *flaky* (same commit, different outcome — re-run once and say so), or *environmental* (runner image, network, quota, missing secret, disk). Fix a real failure at its cause; when the cause is genuinely unknown, hand it to `ethos-debug` instead of guessing. Never make a check green by weakening, skipping, or deleting it.
 2. **Triage review threads before answering them.** Fetch with `gh pr view <pr> --comments` and `gh api repos/{owner}/{repo}/pulls/<n>/comments`; dedupe by path + line + body, because one finding often arrives as several comments. Give each item one verdict — *fix*, *dismiss* with the reason stated in the thread, or *ask* the reviewer a question. Treat a bot finding as a claim: reproduce it before accepting or dismissing it.
@@ -38,7 +38,7 @@ This half starts only when a PR already exists. The authorization rule stands: p
 - One PR, one coherent change; split unrelated work.
 - Respect the repository's PR template and commit conventions.
 - In the Respond half the PR is someone else's review surface: a fix that changes behavior beyond the reported finding gets its own note in the thread, not a silent extra edit.
-- Never merge, never force-push, and never dismiss a thread without a stated reason.
+- In the Respond half, never merge, never force-push, and never dismiss a thread without a stated reason.
 
 ## Output
 

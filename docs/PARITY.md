@@ -4,7 +4,7 @@ This document records what was carried over from [oh-my-claudecode](https://gith
 
 ## Upstream baselines
 
-One row per upstream tree this document is written against, with the decision applied to the upstream as a whole: `keep` = adopted as-is, `adapt` = principles carried and the Claude Code process shell rewritten, `drop` = surveyed and not carried. `scripts/check.ts` parses this table — every row needs a full 40-character commit, an ISO date, one of those decisions, and a reason — and the `## Dropped` rows must name every skill from that OMC release this document previously left unaccounted for. The check is offline on purpose: it proves the record has not eroded, not that the upstream has not moved. Drift is a network question, and it belongs to a scheduled job, not to a local gate.
+One row per upstream tree this document is written against, with the decision applied to the upstream as a whole: `keep` = adopted as-is, `adapt` = principles carried and the Claude Code process shell rewritten, `drop` = surveyed and not carried. `Date` is the commit date of the tagged ref. `scripts/check.ts` parses this table offline: it asserts two rows, that both upstreams are named, and that each row carries a repository link, a version-shaped ref, a full 40-character commit, an ISO date, one of the three decisions, and a stated reason. It also asserts that the `## Dropped` rows *name* — not justify — every skill from that OMC release this document previously left unaccounted for. What it cannot do is tell whether a commit, a date, or a disposition is true, or whether the upstream has moved since: drift is a network question and belongs to a scheduled job that does not exist yet.
 
 | Upstream | Ref | Commit | Date | Decision | Why |
 |---|---|---|---|---|---|
@@ -76,9 +76,9 @@ DSH Ethos keeps 1–3 and replaces 4 with DSH-native primitives.
 | Niche skills | ketchup, bro, in-your-own-words, reframe, sharpen, arena, hillclimb, self-improve, autoresearch, trace, visual-verdict, statechart, TLA+/Lean/Kani, teach/how/why, diagram, personal-mode, reflect/refit/session-flow/show-me-your-work/what-did-i-get-done |
 | Replaced by native DSH | ultragoal (DSH goal), cancel state machine (command), keyword detector (skill descriptions) |
 | Non-core product | website, seminar, missions, receipts, shellmark, factory/graph runtimes, VS Code notes, Agent SDK exports |
-| PR follow-through | `get-pr-comments`, `fix-ci`, `fix-merge-conflicts`, `babysit` — the triage, classification, and evidence rules are carried by the `ethos-pr` Respond half; the drive-to-merge loop and auto-merge are not carried. |
-| Engineering-discipline content | `minimal-code-discipline`, `minimal-prose-discipline`, `typescript-best-practices`, `technical-writing`, `agent-doc-discipline`, `principles` — rule text rather than a workflow: `ethos-review` already reviews against the repository's own standards, and a second standards list in the catalog would be a second source of truth. |
-| Single-purpose utilities | `architecture-survey`, `blast-radius`, `benchmark-checklist`, `interrogate`, `correct`, `release` — narrower than the workflow they would join; the useful part is one instruction already owned by `ethos-plan` (scope), `ethos-verify` (the acceptance check), and `ethos-pr` (delivery). |
+| PR follow-through | `get-pr-comments`, `fix-ci`, `fix-merge-conflicts`, `babysit` — triage, classification, and evidence rules carried by the `ethos-pr` Respond half; the drive-to-merge loop and auto-merge are not carried |
+| Engineering-discipline content | `minimal-code-discipline`, `minimal-prose-discipline`, `typescript-best-practices`, `technical-writing`, `agent-doc-discipline`, `principles` — rule text rather than a workflow: `ethos-review` already reviews against the repository's own standards, and a second standards list in the catalog would be a second source of truth |
+| Single-purpose utilities | `architecture-survey`, `blast-radius`, `benchmark-checklist`, `interrogate`, `correct`, `release` — narrower than the workflow they would join; the useful part is one instruction already owned by `ethos-plan` (scope), `ethos-verify` (the acceptance check), and `ethos-pr` (delivery) |
 
 ## Why these numbers
 

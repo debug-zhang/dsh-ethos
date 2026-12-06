@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url'
 import { loadSkillDefinitions } from '../src/lib/skills.ts'
 import { SCAFFOLD_DIRECTORIES, SCAFFOLD_FILES } from '../src/lib/state.ts'
 import type { Manifest } from './manifest.ts'
+import { artifactTreeEntries } from './markdown.ts'
 import { lintPresetPatches } from './preset-lint.ts'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -149,30 +150,6 @@ const SCAFFOLD_ALLOWLIST = new Set([
   'prd-baseline.json',
 ])
 
-/**
- * Entry paths of every fenced tree whose marker line is `.ethos/`.
- *
- * The fence is matched line-anchored on purpose: a bare `/```[a-z]*\n/` misses
- * an info string with a trailing space or a capital letter (```` ```text ````,
- * ```` ```Text ````), and a missed fence drops the whole tree out of the
- * allowlist check silently — a fail-open.
- */
-function artifactTreeEntries(text: string): string[] {
-  const entries: string[] = []
-  for (const block of text.matchAll(/^```[^\n]*\n([\s\S]*?)^```[ \t]*$/gm)) {
-    const lines = (block[1] ?? '').split('\n')
-    if (!lines.some(line => line.trim() === '.ethos/')) continue
-    for (const line of lines) {
-      if (line.trim() === '.ethos/') continue
-      const cleaned = line.replace(/^[\s│├└─|`-]+/, '').trim()
-      if (cleaned === '' || cleaned.startsWith('#')) continue
-      const entry = cleaned.split(/\s+/)[0] ?? ''
-      if (entry !== '') entries.push(entry)
-    }
-  }
-  return entries
-}
-
 const readmeSurfaces = ['README.md', 'README.zh.md']
 const readmeTrees = new Map<string, string[]>()
 const scaffoldSurfaces = [
@@ -267,8 +244,18 @@ const parityText = existsSync(join(ROOT, 'docs/PARITY.md'))
   ? readFileSync(join(ROOT, 'docs/PARITY.md'), 'utf8')
   : ''
 const baselines = tableRows(parityText, 'Upstream baselines')
-check(baselines.length === 2, 'PARITY baseline rows', String(baselines.length))
-check(baselines.some(row => (row[0] ?? '').includes('oh-my-codex')), 'PARITY baseline names oh-my-codex')
+check(baselines.length === 2, 'PARITY baseline rows', `${baselines.length} (expected 2)`)
+/**
+ * Both trees are named, not just counted: swapping one row for any other
+ * repository of the same shape would otherwise keep every check green.
+ */
+for (const required of ['oh-my-claudecode', 'oh-my-codex']) {
+  check(
+    baselines.some(row => (row[0] ?? '').includes(required)),
+    'PARITY baseline names an upstream',
+    required,
+  )
+}
 for (const row of baselines) {
   const upstream = bare(row[0] ?? '')
   const slug = /github\.com\/([^/)\s]+\/[^/)\s]+)/.exec(row[0] ?? '')?.[1] ?? ''
@@ -279,12 +266,11 @@ for (const row of baselines) {
   const decision = bare(row[4] ?? '')
   const why = row[5] ?? ''
   check(upstream.includes('github.com/'), 'PARITY baseline upstream is a repository link', label)
-  check(/^v\d+\.\d+\.\d+$/.test(ref), 'PARITY baseline ref is a version tag', `${label}: ${ref}`)
+  check(/^v\d+\.\d+\.\d+$/.test(ref), 'PARITY baseline ref is a version tag', `${label}: ${ref} (expected vX.Y.Z)`)
   check(/^[0-9a-f]{40}$/.test(commit), 'PARITY baseline commit is a full sha', `${label}: ${commit}`)
   check(/^\d{4}-\d{2}-\d{2}$/.test(date), 'PARITY baseline date is ISO', `${label}: ${date}`)
   check(['keep', 'adapt', 'drop'].includes(decision), 'PARITY baseline decision', `${label}: ${decision}`)
-  if (decision === 'keep') check(why.length > 0, 'PARITY kept baseline states why', label)
-  if (decision === 'drop') check(why.length > 20, 'PARITY dropped baseline states a reason', label)
+  check(why.length > 20, 'PARITY baseline states a reason of 20+ characters', `${label}: ${why.length} characters`)
 }
 
 /**
@@ -303,7 +289,7 @@ const droppedNames = new Set(
   tableRows(parityText, 'Dropped').flatMap(row => [...row.join(' ').matchAll(/`([^`]+)`/g)].map(match => match[1] ?? '')),
 )
 const unaccounted = UNACCOUNTED_UPSTREAM_SKILLS.filter(name => !droppedNames.has(name))
-check(UNACCOUNTED_UPSTREAM_SKILLS.length === 16, 'PARITY unaccounted list size', String(UNACCOUNTED_UPSTREAM_SKILLS.length))
+check(UNACCOUNTED_UPSTREAM_SKILLS.length === 16, 'PARITY unaccounted list size', `${UNACCOUNTED_UPSTREAM_SKILLS.length} (expected 16)`)
 check(unaccounted.length === 0, 'PARITY Dropped table names every unaccounted upstream skill', unaccounted.sort().join(', '))
 
 // --- version and documentation consistency --------------------------------
