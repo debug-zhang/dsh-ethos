@@ -1,6 +1,15 @@
 # Parity with oh-my-claudecode
 
-This document records what was carried over from [oh-my-claudecode](https://github.com/Yeachan-Heo/oh-my-claudecode) (OMC, v5.8.10, MIT), what was rewritten, and what was deliberately dropped. Parity here means **workflow and role-discipline parity**, not a 1:1 file count.
+This document records what was carried over from [oh-my-claudecode](https://github.com/Yeachan-Heo/oh-my-claudecode) (OMC) and [oh-my-codex](https://github.com/Yeachan-Heo/oh-my-codex) (OMX), what was rewritten, and what was deliberately dropped. The trees it describes are pinned in **Upstream baselines** below. Parity here means **workflow and role-discipline parity**, not a 1:1 file count.
+
+## Upstream baselines
+
+One row per upstream tree this document is written against, with the decision applied to the upstream as a whole: `keep` = adopted as-is, `adapt` = principles carried and the Claude Code process shell rewritten, `drop` = surveyed and not carried. `scripts/check.ts` parses this table — every row needs a full 40-character commit, an ISO date, one of those decisions, and a reason — and the `## Dropped` rows must name every skill from that OMC release this document previously left unaccounted for. The check is offline on purpose: it proves the record has not eroded, not that the upstream has not moved. Drift is a network question, and it belongs to a scheduled job, not to a local gate.
+
+| Upstream | Ref | Commit | Date | Decision | Why |
+|---|---|---|---|---|---|
+| [oh-my-claudecode](https://github.com/Yeachan-Heo/oh-my-claudecode) (OMC) | `v5.8.10` | `a1ae209c28689111e35f71886a04f4ebf61d3188` | 2026-12-01 | adapt | Workflow protocol, role discipline, and skill content were adapted; the hook, MCP, and tmux shell was replaced with DSH primitives. |
+| [oh-my-codex](https://github.com/Yeachan-Heo/oh-my-codex) (OMX) | `v0.22.36` | `83858a5c892bdf2ae3838dd56c13234e9ea6d81b` | 2026-12-05 | drop | Codex-specific state CLI, plugin runtime, and model instructions; no skill was adopted. Its capability-lockfile idea informed the baseline table. |
 
 ## OMC in numbers
 
@@ -35,7 +44,7 @@ DSH Ethos keeps 1–3 and replaces 4 with DSH-native primitives.
 | debug | `ethos-debug` | session/filesystem evidence |
 | deepinit | `ethos-init` | hierarchical AGENTS.md |
 | ai-slop-cleaner | `ethos-slop-cleaner` | deletion-first cleanup |
-| pr | `ethos-pr` | diff + evidence + `gh` |
+| pr | `ethos-pr` | diff, evidence, `gh`, and the Respond half for red CI, review threads, and conflicts |
 | skillify | `ethos-skillify` | write a DSH skill |
 | remember/recall/wiki | `ethos-remember/recall/wiki` | `.ethos/` files |
 | 19 agents | 5 subagent presets + `ethos-roles` | `allowedAgentPresets` + persona |
@@ -44,7 +53,7 @@ DSH Ethos keeps 1–3 and replaces 4 with DSH-native primitives.
 
 | OMC | Ethos adaptation |
 |---|---|
-| keyword detector hook | No hook: trigger words live in skill descriptions plus a routing section in the `ethos` preset. The model loads the skill with the `skill` tool. |
+| keyword detector hook | No hook: trigger words live in the skill frontmatter `description` and `whenToUse`, which the `tool-skill` route reads. The `ethos` preset only registers the tool. |
 | Stop hook continuation | DSH goal rounds. Autopilot creates a goal; ralph uses the native ralph tool. There is no stop-state machine. |
 | haiku/sonnet/opus model tiers | No fixed aliases. The subagent tool exposes `modelSelection`; role briefs recommend a route, and the user owns the session model. |
 | cancel state machine | `/ethos-cancel` plus a short skill: pause/clear the goal, leave plan mode, disable Team, clear `.ethos/state`. |
@@ -67,6 +76,9 @@ DSH Ethos keeps 1–3 and replaces 4 with DSH-native primitives.
 | Niche skills | ketchup, bro, in-your-own-words, reframe, sharpen, arena, hillclimb, self-improve, autoresearch, trace, visual-verdict, statechart, TLA+/Lean/Kani, teach/how/why, diagram, personal-mode, reflect/refit/session-flow/show-me-your-work/what-did-i-get-done |
 | Replaced by native DSH | ultragoal (DSH goal), cancel state machine (command), keyword detector (skill descriptions) |
 | Non-core product | website, seminar, missions, receipts, shellmark, factory/graph runtimes, VS Code notes, Agent SDK exports |
+| PR follow-through | `get-pr-comments`, `fix-ci`, `fix-merge-conflicts`, `babysit` — the triage, classification, and evidence rules are carried by the `ethos-pr` Respond half; the drive-to-merge loop and auto-merge are not carried. |
+| Engineering-discipline content | `minimal-code-discipline`, `minimal-prose-discipline`, `typescript-best-practices`, `technical-writing`, `agent-doc-discipline`, `principles` — rule text rather than a workflow: `ethos-review` already reviews against the repository's own standards, and a second standards list in the catalog would be a second source of truth. |
+| Single-purpose utilities | `architecture-survey`, `blast-radius`, `benchmark-checklist`, `interrogate`, `correct`, `release` — narrower than the workflow they would join; the useful part is one instruction already owned by `ethos-plan` (scope), `ethos-verify` (the acceptance check), and `ethos-pr` (delivery). |
 
 ## Why these numbers
 

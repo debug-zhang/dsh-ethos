@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `docs/PARITY.md` pins both upstreams in an **Upstream baselines** table — repository, ref, full 40-character commit, ISO date, decision, and reason — and names the 16 skills in the pinned OMC release that the matrix previously left unaccounted for. `oh-my-codex` had been surveyed, excluded, and named nowhere; it now has a `drop` row that states why. `node scripts/check.ts` parses the table offline: two rows, each shape-checked, one of them OMX, plus a pinned 16-name coverage list read from the backticked names in the `## Dropped` table and a length pin on that list. The gate proves the record has not eroded, not that the upstream has not moved; drift stays a scheduled, network-bound question. The adaptation table's stale "routing section in the `ethos` preset" claim now describes the frontmatter route that actually exists.
+
 ### Changed
 
 - `/ethos-doctor` no longer reports `WARN stale sessions: unreadable` for a workspace that has never run a mode. A missing `.ethos/state/` directory is zero sessions; only a directory that exists but cannot be listed stays `unreadable`. Every first `/ethos-doctor` run used to carry that warning.

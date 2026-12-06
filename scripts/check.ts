@@ -242,6 +242,70 @@ for (const surface of documentationSurfaces) {
   }
 }
 
+// --- upstream parity baseline ---------------------------------------------
+
+/**
+ * `docs/PARITY.md` pins the trees this repository was written against, and
+ * nothing used to read the pin: OMX was surveyed, excluded, and named nowhere.
+ * The table is parsed rather than mirrored into a second machine-readable file,
+ * so there is one copy of each baseline and no sync assertion to write. No
+ * network check here on purpose: `git ls-remote` would fail for reasons
+ * unrelated to the change, and drift belongs to a scheduled job.
+ */
+function tableRows(text: string, heading: string): string[][] {
+  const section = text.split(/^## /m).find(block => block.split('\n')[0]?.trim() === heading)
+  if (section === undefined) return []
+  return section
+    .split('\n')
+    .filter(line => line.startsWith('|'))
+    .slice(2)
+    .map(line => line.split('|').slice(1, -1).map(cell => cell.trim()))
+}
+
+const bare = (cell: string): string => cell.replace(/`/g, '').trim()
+const parityText = existsSync(join(ROOT, 'docs/PARITY.md'))
+  ? readFileSync(join(ROOT, 'docs/PARITY.md'), 'utf8')
+  : ''
+const baselines = tableRows(parityText, 'Upstream baselines')
+check(baselines.length === 2, 'PARITY baseline rows', String(baselines.length))
+check(baselines.some(row => (row[0] ?? '').includes('oh-my-codex')), 'PARITY baseline names oh-my-codex')
+for (const row of baselines) {
+  const upstream = bare(row[0] ?? '')
+  const slug = /github\.com\/([^/)\s]+\/[^/)\s]+)/.exec(row[0] ?? '')?.[1] ?? ''
+  const label = slug === '' ? '(no upstream)' : slug
+  const ref = bare(row[1] ?? '')
+  const commit = bare(row[2] ?? '')
+  const date = bare(row[3] ?? '')
+  const decision = bare(row[4] ?? '')
+  const why = row[5] ?? ''
+  check(upstream.includes('github.com/'), 'PARITY baseline upstream is a repository link', label)
+  check(/^v\d+\.\d+\.\d+$/.test(ref), 'PARITY baseline ref is a version tag', `${label}: ${ref}`)
+  check(/^[0-9a-f]{40}$/.test(commit), 'PARITY baseline commit is a full sha', `${label}: ${commit}`)
+  check(/^\d{4}-\d{2}-\d{2}$/.test(date), 'PARITY baseline date is ISO', `${label}: ${date}`)
+  check(['keep', 'adapt', 'drop'].includes(decision), 'PARITY baseline decision', `${label}: ${decision}`)
+  if (decision === 'keep') check(why.length > 0, 'PARITY kept baseline states why', label)
+  if (decision === 'drop') check(why.length > 20, 'PARITY dropped baseline states a reason', label)
+}
+
+/**
+ * The 16 skills in the pinned OMC release that this matrix never accounted for.
+ * The list is pinned twice — names and length — because a one-directional
+ * membership check would let a row and its name disappear together. Growing the
+ * list is a deliberate edit of both numbers.
+ */
+const UNACCOUNTED_UPSTREAM_SKILLS = [
+  'agent-doc-discipline', 'architecture-survey', 'babysit', 'benchmark-checklist',
+  'blast-radius', 'correct', 'fix-ci', 'fix-merge-conflicts', 'get-pr-comments',
+  'interrogate', 'minimal-code-discipline', 'minimal-prose-discipline', 'principles',
+  'release', 'technical-writing', 'typescript-best-practices',
+]
+const droppedNames = new Set(
+  tableRows(parityText, 'Dropped').flatMap(row => [...row.join(' ').matchAll(/`([^`]+)`/g)].map(match => match[1] ?? '')),
+)
+const unaccounted = UNACCOUNTED_UPSTREAM_SKILLS.filter(name => !droppedNames.has(name))
+check(UNACCOUNTED_UPSTREAM_SKILLS.length === 16, 'PARITY unaccounted list size', String(UNACCOUNTED_UPSTREAM_SKILLS.length))
+check(unaccounted.length === 0, 'PARITY Dropped table names every unaccounted upstream skill', unaccounted.sort().join(', '))
+
 // --- version and documentation consistency --------------------------------
 
 /**
