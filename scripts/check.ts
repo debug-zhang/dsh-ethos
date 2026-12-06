@@ -90,7 +90,7 @@ check(readFileSync(icon, 'utf8').startsWith('<svg'), 'icon is SVG')
 const { definitions, invalid, error } = loadSkillDefinitions()
 check(error === undefined, 'skills directory readable')
 check(invalid.length === 0, 'no invalid skill directories', invalid.join('; '))
-check(definitions.length === 22, 'skill count', String(definitions.length))
+check(definitions.length === 23, 'skill count', String(definitions.length))
 
 const names = new Set<string>()
 for (const definition of definitions) {

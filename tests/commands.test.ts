@@ -31,6 +31,7 @@ interface Harness {
   command(name: string): CommandDefinition
   call(name: string, input: CommandInput): CommandResult
   callAsync(name: string, input: CommandInput): Promise<CommandResult>
+  reset(): void
   getGoal(): GoalHandle
   getPlan(): boolean
   getTeam(): boolean
@@ -81,6 +82,7 @@ function createHarness(directory: string): Harness {
     },
     agentPresets: {
       list: async () => EXPECTED_PRESETS.map(id => ({ id })),
+      presetForSession: () => 'ethos',
     },
   }
 
@@ -141,6 +143,14 @@ function createHarness(directory: string): Harness {
     return goal
   }
 
+  const reset = (): void => {
+    goal = null
+    planActive = false
+    teamActive = false
+    messages.length = 0
+    state.clear(agent)
+  }
+
   const dispose = registerCommands(ctx, state)
   return {
     ctx,
@@ -153,6 +163,7 @@ function createHarness(directory: string): Harness {
     command,
     call,
     callAsync,
+    reset,
     getGoal,
     getPlan: () => planActive,
     getTeam: () => teamActive,
@@ -246,6 +257,142 @@ test('/ethos-team enables Team mode', async () => {
     assert.equal(harness.getTeam(), true)
     assert.equal(harness.messages.length, 1)
     assert.match(harness.messages[0].content[0].text, /ethos-team/)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('/ethos-swarm enables Team mode, records the mode, and starts the skill turn', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+    const result = await harness.callAsync('ethos-swarm', { agent: harness.agent, rawInput: 'audit src and docs' })
+    assert.equal(result.kind, 'success')
+    assert.equal(harness.getTeam(), true)
+    assert.equal(harness.messages.length, 1)
+    assert.match(harness.messages[0].content[0].text, /ethos-swarm/)
+    assert.match(harness.messages[0].content[0].text, /thin lead/)
+    const state = harness.state.read(harness.agent)
+    assert.equal(state.mode, 'swarm')
+    assert.equal(state.phase, 'fanout')
+    assert.equal(state.task, 'audit src and docs')
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('/ethos-swarm requires a task and leaves Team mode untouched', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+    const result = await harness.callAsync('ethos-swarm', { agent: harness.agent, rawInput: '   ' })
+    assert.equal(result.kind, 'error')
+    assert.equal(result.text, 'Usage: /ethos-swarm <task>')
+    assert.equal(harness.getTeam(), false)
+    assert.equal(harness.messages.length, 0)
+    assert.equal(harness.state.read(harness.agent).mode, 'idle')
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('/ethos-swarm requires the DSH Ethos preset', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+
+    harness.services.agentPresets = { list: async () => [], presetForSession: () => 'standard' }
+    const standard = await harness.callAsync('ethos-swarm', { agent: harness.agent, rawInput: 'x' })
+    assert.equal(standard.kind, 'error')
+    assert.equal(standard.text, '/ethos-swarm requires the DSH Ethos preset (current: standard); switch the session preset and retry.')
+    assert.equal(harness.getTeam(), false)
+    assert.equal(harness.messages.length, 0)
+
+    harness.services.agentPresets = undefined
+    const missing = await harness.callAsync('ethos-swarm', { agent: harness.agent, rawInput: 'x' })
+    assert.equal(missing.kind, 'error')
+    assert.equal(missing.text, 'Agent preset service is unavailable; /ethos-swarm requires the DSH Ethos preset.')
+    assert.equal(harness.getTeam(), false)
+    assert.equal(harness.messages.length, 0)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('/ethos-swarm refuses an active goal and an active plan mode', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+
+    harness.call('ethos-autopilot', { agent: harness.agent, rawInput: 'ship it' })
+    harness.messages.length = 0
+    const blocked = await harness.callAsync('ethos-swarm', { agent: harness.agent, rawInput: 'x' })
+    assert.equal(blocked.kind, 'error')
+    assert.equal(blocked.text, 'The session already has a goal (active); run /ethos-cancel before starting a swarm.')
+    assert.equal(harness.messages.length, 0)
+    assert.equal(harness.getTeam(), false)
+
+    await harness.callAsync('ethos-cancel', { agent: harness.agent, rawInput: '' })
+    harness.call('ethos-plan', { agent: harness.agent, rawInput: 'x' })
+    harness.messages.length = 0
+    const planned = await harness.callAsync('ethos-swarm', { agent: harness.agent, rawInput: 'x' })
+    assert.equal(planned.kind, 'error')
+    assert.equal(planned.text, 'Plan mode is on; leave plan mode before starting a swarm.')
+    assert.equal(harness.messages.length, 0)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('/ethos-swarm surfaces Team failures without starting a turn', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+
+    harness.services.agentTeams = {
+      setEnabled: async () => {
+        throw new Error('denied')
+      },
+    }
+    const denied = await harness.callAsync('ethos-swarm', { agent: harness.agent, rawInput: 'x' })
+    assert.equal(denied.kind, 'error')
+    assert.equal(denied.text, 'cannot enable Team mode: denied')
+    assert.equal(harness.messages.length, 0)
+
+    harness.services.agentTeams = undefined
+    const missing = await harness.callAsync('ethos-swarm', { agent: harness.agent, rawInput: 'x' })
+    assert.equal(missing.kind, 'error')
+    assert.equal(missing.text, 'Team service is unavailable in this profile.')
+    assert.equal(harness.messages.length, 0)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('/ethos-swarm reports a follow-up failure after arming', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+    const bareAgent = { session: { id: 'session-bare', header: { cwd: directory } } }
+    const result = await harness.callAsync('ethos-swarm', { agent: bareAgent, rawInput: 'x' })
+    assert.equal(result.kind, 'error')
+    assert.match(result.text, /follow-up turn could not start/)
+    assert.match(result.text, /does not expose followup\(\)/)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('/ethos-cancel reports that swarm children are not force-stopped', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+    await harness.callAsync('ethos-swarm', { agent: harness.agent, rawInput: 'x' })
+    const result = await harness.callAsync('ethos-cancel', { agent: harness.agent, rawInput: '' })
+    assert.equal(result.kind, 'success')
+    assert.match(result.text, /not force-stopped/)
+    assert.equal(harness.state.read(harness.agent).mode, 'idle')
+    assert.equal(harness.getTeam(), false)
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }
@@ -362,6 +509,7 @@ const COMMAND_SURFACE = {
   'ethos-ralplan': { description: 'Run planner → architect → critic consensus planning', hint: '<task>' },
   'ethos-interview': { description: 'Run the Socratic deep interview with an ambiguity gate', hint: '<idea>' },
   'ethos-team': { description: 'Enable Team mode and run the staged team workflow', hint: '<task>' },
+  'ethos-swarm': { description: 'Enable Team mode and run a parallel swarm with an independent verifier', hint: '<task>' },
   'ethos-execute': { description: 'Carry an approved task through to verified code', hint: '<task>' },
   'ethos-verify': { description: 'Prove the change works and record an evidence matrix', hint: '[target]' },
   'ethos-review': { description: 'Review a change on independent standards and intent axes', hint: '[target]' },
@@ -496,6 +644,7 @@ const COMMAND_SKILL_MAP: Record<string, string> = {
   'ethos-ralplan': 'ethos-ralplan',
   'ethos-interview': 'ethos-deep-interview',
   'ethos-team': 'ethos-team',
+  'ethos-swarm': 'ethos-swarm',
   'ethos-execute': 'ethos-execute',
   'ethos-verify': 'ethos-verify',
   'ethos-review': 'ethos-review',
@@ -510,7 +659,9 @@ test('every workflow command injects exactly the mapped skill', async () => {
     for (const [command, expected] of Object.entries(COMMAND_SKILL_MAP)) {
       let injected = ''
       try {
-        harness.messages.length = 0
+        // A command may leave plan mode or a goal armed for the next iteration;
+        // reset the entry state so a guard does not masquerade as skill drift.
+        harness.reset()
         // Non-empty input keeps /ethos-autopilot, /ethos-ralph, and /ethos-ralplan
         // from returning their usage line before any skill is injected.
         await harness.callAsync(command, { agent: harness.agent, rawInput: 'x' })

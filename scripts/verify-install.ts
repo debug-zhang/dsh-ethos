@@ -6,7 +6,7 @@
  * failure 0.1.4 and 0.1.5 shipped. This script runs the real `dsh plugin add`
  * path against a throwaway `DSH_HOME`, reads the mounted entry out of
  * `--dump-config`, then loads that installed file and counts what `apply()`
- * registers: 22 skills and 14 commands.
+ * registers: 23 skills and 15 commands.
  *
  * It is not part of any CI gate because CI does not install the DSH CLI. Exit
  * codes: 0 verified, 1 failed, 2 skipped. A skip prints `SKIP: <reason>` and is
@@ -22,8 +22,8 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const PROFILE = 'ethos-verify'
-const EXPECTED_SKILLS = 22
-const EXPECTED_COMMANDS = 14
+const EXPECTED_SKILLS = 23
+const EXPECTED_COMMANDS = 15
 const EXPECTED_PRESETS = [
   'preset-ethos',
   'preset-ethos-explore',

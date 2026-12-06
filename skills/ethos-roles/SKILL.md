@@ -70,5 +70,6 @@ Use a brief to seed a focused child. Do not paste the whole file; pick one role.
 ## Rules
 
 - A role brief is not a substitute for the task's acceptance check.
+- A swarm write lane uses the executor brief; a read-only audit lane uses the review or explore brief; both follow the `ethos-swarm` worker protocol. Its verifier uses the verifier brief. The author of a lane never owns final acceptance.
 - The parent owns integration and final approval.
 - If a child lacks the tools for the role, choose a different preset instead of asking it to improvise.

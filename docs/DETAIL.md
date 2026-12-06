@@ -4,8 +4,8 @@ DSH Ethos is a DeepSeek Harness bundle that gives multi-agent work **role bounda
 
 ## What it provides
 
-- **22 skills**: the plan / execute / review / verify set, autopilot, ralph, ralplan, deep interview, team, memory and engineering-discipline skills, plus 19 role briefs.
-- **14 `/ethos-*` commands**: workflow entry points, setup, doctor, and cancel.
+- **23 skills**: the plan / execute / review / verify set, autopilot, ralph, ralplan, deep interview, team, swarm, memory and engineering-discipline skills, plus 19 role briefs.
+- **15 `/ethos-*` commands**: workflow entry points, setup, doctor, and cancel.
 - **6 agent presets**: the main `ethos` preset and five child presets with different tool boundaries (explore, plan, exec, review, verify).
 - **`.ethos/` artifacts**: plans, handoffs, specs, verification, research, memory, wiki.
 - **One `agent/created` listener**: attaches the protocol and state context only to Sessions whose preset is `ethos`.

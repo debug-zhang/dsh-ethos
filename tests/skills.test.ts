@@ -22,8 +22,8 @@ const FORBIDDEN = [
   'opus',
 ]
 
-test('ships exactly 22 valid skills', () => {
-  assert.equal(DEFINITIONS.length, 22)
+test('ships exactly 23 valid skills', () => {
+  assert.equal(DEFINITIONS.length, 23)
 })
 
 test('each skill directory has one matching definition', () => {

@@ -39,6 +39,45 @@ test('read-only presets do not receive write or edit', () => {
   }
 })
 
+test('every child preset carries peer messaging without a nested spawn tool', () => {
+  const sections = children.split('- id: preset-ethos-').slice(1)
+  assert.equal(sections.length, 5)
+  for (const section of sections) {
+    assert.match(
+      section,
+      /- id: tool-subagent-control\n\s+name: '@deepseek-ai\/dsh-tool-subagent-control'\n\s+config:\n\s+interrupt: false/,
+    )
+    assert.equal(/name: '@deepseek-ai\/dsh-tool-subagent'\n/.test(section), false, 'child presets must not spawn grandchildren')
+  }
+
+  const exec = sections.find(section => section.includes('id: ethos-exec'))
+  assert.ok(exec !== undefined, 'ethos-exec preset is missing')
+  const fsStart = exec.indexOf('- id: tool-fs')
+  assert.notEqual(fsStart, -1, 'ethos-exec must ship a tool-fs block')
+  const fsEnd = exec.indexOf('- id:', fsStart + 1)
+  const fsBlock = exec.slice(fsStart, fsEnd === -1 ? undefined : fsEnd)
+  assert.match(fsBlock, /name: '@deepseek-ai\/dsh-tool-fs'/)
+  assert.match(fsBlock, /write: true/)
+  assert.match(fsBlock, /edit: true/)
+
+  for (const section of sections) {
+    assert.equal(/- id: tool-workflow\n/.test(section), false, 'child presets must not run a workflow loop')
+    assert.equal(/- id: tool-ralph\n/.test(section), false, 'child presets must not run ralph')
+  }
+
+  const verify = sections.find(section => section.includes('id: ethos-verify'))
+  assert.ok(verify !== undefined, 'ethos-verify preset is missing')
+  assert.match(verify, /- id: tool-bash\n/)
+  assert.match(verify, /- id: tool-pwsh\n/)
+
+  for (const section of sections) {
+    if (/\bid: ethos-(explore|plan|review)\b/.test(section)) {
+      assert.equal(/- id: tool-bash\n/.test(section), false, 'read-only presets must not get a shell')
+      assert.equal(/- id: tool-pwsh\n/.test(section), false, 'read-only presets must not get PowerShell')
+    }
+  }
+})
+
 test('preset files use spaces, not tabs', () => {
   assert.equal(main.includes('\t'), false)
   assert.equal(children.includes('\t'), false)

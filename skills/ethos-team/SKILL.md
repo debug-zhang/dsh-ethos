@@ -8,6 +8,8 @@ whenToUse: The user asks for team, coordinated parallel workers, or work that ne
 
 Run `plan → prd → exec → verify → fix` on DSH's native Team board. Team mode must be on; `/ethos-team` enables it and starts this skill.
 
+This is the staged pipeline: one lane at a time, a stable task graph, verification after execution. For flat parallel lanes with peer messaging and a verifier present from the start, use `/ethos-swarm`; do not run both in one session.
+
 If the `team_task_*` tools are not in your catalog, Team mode is off. Ask the user to run `/ethos-team`, or continue as a plain `ethos-execute`/`ethos-autopilot` workflow without the shared board. Do not pretend to create tasks that no tool can record.
 
 ## Stage 0 — Plan

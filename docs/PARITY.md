@@ -41,6 +41,7 @@ DSH Ethos keeps 1–3 and replaces 4 with DSH-native primitives.
 | autopilot | `ethos-autopilot` | durable goal + phases + subagents |
 | ralph | `ethos-ralph` | native ralph tool + PRD-lite |
 | team | `ethos-team` | agentTeams + shared task board |
+| — (no OMC counterpart) | `ethos-swarm` | Team board + parallel subagent lanes + `send_message` + `ethos-verify` |
 | debug | `ethos-debug` | session/filesystem evidence |
 | deepinit | `ethos-init` | hierarchical AGENTS.md |
 | ai-slop-cleaner | `ethos-slop-cleaner` | deletion-first cleanup |
@@ -84,9 +85,9 @@ DSH Ethos keeps 1–3 and replaces 4 with DSH-native primitives.
 
 | Dimension | OMC | Ethos | Reason |
 |---|---|---|---|
-| Skills | ~85 | 22 | Keep the four-piece workflow, memory, verification, and discipline; drop variants and methodology families that add maintenance without changing outcomes. |
+| Skills | ~85 | 23 | Keep the four-piece workflow, memory, verification, and discipline; drop variants and methodology families that add maintenance without changing outcomes. |
 | Agents | 19 | 6 presets + 19 briefs | A preset enforces capability; a brief carries domain knowledge. Conflating the two was OMC's `planner` mismatch (writable tools, prompt-only read-only claim). |
-| Commands | 21 | 14 | Drop aliases, install/notification commands, and commands that only exist to serve the Claude shell. |
+| Commands | 21 | 15 | Drop aliases, install/notification commands, and commands that only exist to serve the Claude shell. |
 | Hooks | 11 events / 21 scripts | 1 listener | Only `agent/created` is needed, to attach protocol/state context to the `ethos` preset. |
 | Tools | 55 MCP | 0 new | DSH's native tools and services already cover the orchestration surface. |
 

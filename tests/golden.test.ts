@@ -32,7 +32,7 @@ Operating rules:
 - Before claiming completion, collect command output with exit codes and record the evidence. A prose claim is not verification.
 - Record durable work under \`.ethos/\`: plans, handoffs, verification, memory, and wiki. Keep state and scratch artifacts local.
 - Do not leave TODO placeholders, skipped tests, or stub implementations in place of the requested work.
-- One primary loop authority per Session: goal (autopilot), ralph tool, Team board, or plain execute. Do not run competing loops.`
+- One primary loop authority per Session: goal (autopilot), ralph tool, Team board (team or swarm), or plain execute. Do not run competing loops.`
 
 function fakeContext(directory: string, services: Record<string, unknown> = {}): HostContext {
   return {
@@ -166,7 +166,7 @@ test('/ethos status report keeps its exact layout', () => {
       'Goal: none | Plan: off | Team: off',
       `Artifacts: ${layout.root}`,
       `State: ${layout.statePath}`,
-      'Workflows: /ethos-plan, /ethos-execute, /ethos-review, /ethos-verify, /ethos-team, /ethos-autopilot, /ethos-ralph, /ethos-ralplan, /ethos-interview.',
+      'Workflows: /ethos-plan, /ethos-execute, /ethos-review, /ethos-verify, /ethos-team, /ethos-swarm, /ethos-autopilot, /ethos-ralph, /ethos-ralplan, /ethos-interview.',
       'Utilities: /ethos-setup, /ethos-doctor, /ethos-remember, /ethos-cancel.',
     ].join('\n'))
   } finally {
@@ -416,8 +416,8 @@ test('apply wires skills, commands, and the prompt listener through ctx.effect',
     apply(ctx, { root: join(directory, '.ethos-test') })
     assert.equal(effects, 3)
     assert.equal(listeners, 1)
-    assert.equal(registeredSkills.length, 22)
-    assert.equal(registeredCommands.length, 14)
+    assert.equal(registeredSkills.length, 23)
+    assert.equal(registeredCommands.length, 15)
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }

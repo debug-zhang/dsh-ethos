@@ -26,13 +26,13 @@ test('compiled entry exposes the host plugin contract', async () => {
   assert.equal(typeof mod.apply, 'function')
 })
 
-test('compiled skills module still finds all 22 packaged skills', async () => {
+test('compiled skills module still finds all 23 packaged skills', async () => {
   const mod = await import(DIST('lib/skills.js')) as {
     loadSkillDefinitions(): { definitions: Array<{ name: string; resourceBase: { path: string } }>; error?: unknown }
   }
   const { definitions, error } = mod.loadSkillDefinitions()
   assert.equal(error, undefined)
-  assert.equal(definitions.length, 22)
+  assert.equal(definitions.length, 23)
   for (const definition of definitions) {
     assert.equal(existsSync(join(definition.resourceBase.path, 'SKILL.md')), true, definition.name)
   }
@@ -63,7 +63,7 @@ test('compiled state service writes the documented JSON format', async () => {
   }
 })
 
-test('compiled command surface registers all 14 commands', async () => {
+test('compiled command surface registers all 15 commands', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-dist-'))
   try {
     const commands = new Map<string, CommandDefinition>()
@@ -97,7 +97,7 @@ test('compiled command surface registers all 14 commands', async () => {
     }
     const state = stateModule.createStateService(ctx)
     commandsModule.registerCommands(ctx, state)
-    assert.equal(commands.size, 14)
+    assert.equal(commands.size, 15)
 
     const messages: UserMessage[] = []
     const agent: AgentRef = {

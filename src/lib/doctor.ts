@@ -81,6 +81,7 @@ export const EXPECTED_COMMANDS: readonly string[] = Object.freeze([
   'ethos-ralplan',
   'ethos-interview',
   'ethos-team',
+  'ethos-swarm',
   'ethos-execute',
   'ethos-verify',
   'ethos-review',
