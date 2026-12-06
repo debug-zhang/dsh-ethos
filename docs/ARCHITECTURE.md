@@ -156,7 +156,7 @@ All child presets include compaction, a `time-context`, and `tool-subagent-contr
 
 ### Swarm
 
-`/ethos-swarm <task>` is a flat parallel mode on the same Team board. The Lead stays thin: it captures a baseline, creates one task per slice with disjoint `write_scopes`, spawns two `ethos-exec` workers and one `ethos-verify` verifier in one batch, then integrates. Every child inherits the Session model; there is no second orchestrator model.
+`/ethos-swarm <task>` is a flat parallel mode on the same Team board. The Lead stays thin: it captures a baseline, creates one task per slice (`write_scopes` for write lanes, none for audit lanes), spawns two workers (an `ethos-exec` write lane or an `ethos-explore`/`ethos-review` audit lane, chosen per slice) and one `ethos-verify` verifier in one batch, then integrates. Every child inherits the Session model; there is no second orchestrator model.
 
 Workers claim their own task, keep it `in_progress` until the verifier replies `VERDICT: PASS`, and complete it themselves. Coordination is peer to peer through `send_message`, not a Lead relay. There is no board file: the Team task board is authoritative, and the Web Team panel is the live view. `maxDepth: 1` keeps the tree flat. `/ethos-cancel` clears the mode without force-stopping children, because the subagent service's drain closes admission for the whole Session. Token multipliers for parallel lanes are **not measured**.
 

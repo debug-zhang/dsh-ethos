@@ -86,7 +86,7 @@ Pick a workflow:
 | Save knowledge | `/ethos-remember <note>` |
 | Stop | `/ethos-cancel` |
 
-Natural language also works; the skills carry trigger words in their descriptions.
+Natural language also works; the skills carry trigger words in their descriptions. For a swarm, the Web Team panel is the live observation surface: it shows the task board, owners, and write-scope warnings. `/ethos` shows the swarm mode and the Team flag; the final report lives in `.ethos/handoffs/swarm-final.md`.
 
 ## Update
 
@@ -121,7 +121,7 @@ The host plugin registers the `ethos-*` skills and `/ethos-*` commands at profil
 | `/ethos-plan`, `/ethos-execute`, `/ethos-review`, `/ethos-verify` | Yes, but role boundaries are prompt-only | Yes, with child presets |
 | `/ethos-autopilot` | Yes; the goal tools are already in Standard | Yes, plus the Ethos protocol context |
 | `/ethos-team` | Yes when Team mode and the team tools are present | Yes |
-| `/ethos-swarm` | Degraded: Team tools work, but the Standard subagent has no preset field, so lanes use the default child | Yes, with `ethos-exec` workers and an `ethos-verify` verifier |
+| `/ethos-swarm` | Degraded: Team tools work, but the Standard subagent has no preset field, so lanes use the default child | Yes, with preset-selected lanes and an `ethos-verify` verifier |
 | `/ethos-ralph` | Degraded: no native `ralph` tool, the skill falls back to manual subagent rounds | Yes, native `ralph` |
 | `agent_preset: ethos-*` on `subagent` | No; Standard's subagent schema has no preset field | Yes, via `allowedAgentPresets` |
 | `ethos:protocol` and `ethos:state` prompt context | No; only when a skill loads | Yes, attached to the Session |
@@ -158,7 +158,7 @@ Use the **DSH Ethos** preset for the intended role-enforced workflows. The Stand
 
 - Team tools appear only while Team mode is enabled. Run `/ethos-team` or `/ethos-swarm`, or enable Team in the Session UI.
 - Team is a subagent-tree feature; a profile without `agentTeams`/`tool-agent-team` cannot use it.
-- Swarm lanes need the child presets' `tool-subagent-control`; `/ethos-doctor` and `tests/presets.test.ts` catch a profile or patch that removes it.
+- Swarm lanes need the child presets' `tool-subagent-control`. The repository's `tests/presets.test.ts` checks the source patch; `/ethos-doctor` does not inspect child tools, so a profile override that removes it is only visible when a lane's handshake fails.
 
 ### The follow-up turn did not start
 

@@ -47,8 +47,15 @@ test('every child preset carries peer messaging without a nested spawn tool', ()
       section,
       /- id: tool-subagent-control\n\s+name: '@deepseek-ai\/dsh-tool-subagent-control'\n\s+config:\n\s+interrupt: false/,
     )
-    assert.equal(/- id: tool-subagent\n/.test(section), false, 'child presets must not spawn grandchildren')
+    assert.equal(/name: '@deepseek-ai\/dsh-tool-subagent'\n/.test(section), false, 'child presets must not spawn grandchildren')
+    assert.equal(/name: '@deepseek-ai\/dsh-tool-subagent-fork'\n/.test(section), false, 'child presets must not fork children')
   }
+
+  const exec = sections.find(section => section.includes('id: ethos-exec'))
+  assert.ok(exec !== undefined, 'ethos-exec preset is missing')
+  assert.match(exec, /- id: tool-fs\n\s+name: '@deepseek-ai\/dsh-tool-fs'\n/)
+  assert.equal(/write: false/.test(exec), false, 'ethos-exec must keep write enabled')
+  assert.equal(/edit: false/.test(exec), false, 'ethos-exec must keep edit enabled')
 })
 
 test('preset files use spaces, not tabs', () => {

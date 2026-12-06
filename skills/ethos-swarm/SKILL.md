@@ -20,17 +20,25 @@ Stop before spawning if any check fails; report the failed check instead of impr
 
 1. `team_task_list` is callable, so Team mode is on. The command enabled it; if the tool is missing, stop.
 2. No goal is active, paused, or blocked, and plan mode is off. The command refuses these; re-check before writing tasks.
-3. There are at least two slices with disjoint write scopes. If not, stop and name `ethos-execute`.
+3. There are at least two independent slices with disjoint write scopes, or at least two read-only audit targets. If not, stop and name `ethos-execute` for sequential write work, or `ethos-review` for a single review.
 4. The tree will have at most 3 active children: 2 workers and 1 verifier. The runtime pool is 8; leave room for fixes.
 5. Shared files are Lead-owned and excluded from every worker scope: package manifests and locks, `README*`, `CHANGELOG.md`, `docs/`, `dist/`, `.github/`.
 
 ## Baseline before spawning
 
-Run the top-level check once, before any worker edits: the repository's test command and `git rev-parse HEAD`. Save the command, exit code, last 20 lines, and the commit to `.ethos/verification/swarm-baseline.log`. The verifier checks this artifact; it must predate every worker change.
+Run the top-level check once, before any worker edits: the repository's test command, `git rev-parse HEAD`, and `git status --porcelain`. Save the command, exit code, last 20 lines, the commit, and the clean/dirty state to `.ethos/verification/swarm-baseline.log`. The verifier checks this artifact; it must predate every worker change.
+
+## Lane types
+
+- A **write lane** uses `agent_preset: ethos-exec` and gets a disjoint write scope, code changes, and an evidence file.
+- A **read-only audit lane** uses `agent_preset: ethos-explore` or `ethos-review`, gets no write scope, and returns a report. It must not edit anything.
+- The **verifier** uses `ethos-verify`: shell plus read-only source tools.
+- The `subagent` default is `ethos-exec`, so name the preset explicitly for every audit lane. Never start an audit target on a writable lane.
 
 ## Create the tasks
 
 - One `team_task_create` per slice. The description is the whole brief, at most 2 KB; put evidence in files, not in the description.
+- A write task carries its `write_scopes`. An audit task carries none and says `read-only` in its subject and description.
 - `write_scopes` are workspace-relative prefixes, never absolute and never containing `..`. Make them disjoint. Overlap only produces a warning, not a lock.
 - Use `blocked_by` only for a real ordering dependency, and do not spawn a lane before its blockers are complete. Task readiness does not wake anyone.
 
@@ -50,6 +58,9 @@ HANDSHAKE: first turn: team_task_list, then send_message to lead ("lane <name> r
 PARK: when no message needs an answer, end the turn; do not poll the board, do not use wait_agent
 PEER: message only the agent who must act; one recipient per call; no acknowledgements, no broadcasts
 ```
+
+For a read-only audit lane, replace the WRITE line with `WRITE: none; report only` and make DONE MEANS a report path under `.ethos/verification/` plus the exact commands it ran. The lane still sends its findings to the verifier and the Lead.
+
 
 ## The worker loop
 
@@ -73,6 +84,10 @@ The verifier is a separate child with a fresh context and the `ethos-verify` pre
 - Reply with `VERDICT: PASS task=<id> round=<n>` plus evidence, or `VERDICT: FAIL task=<id> round=<n>` plus a numbered list naming a command, file, or behavior per item.
 - Message the author and the Lead. Do not edit shared artifacts.
 
+## Shared state
+
+There is no board file. Do not create `.ethos/swarm/board.md`, do not add a board subcommand, and do not treat a prose summary as state. The Team task board is the only shared task state, the Web Team panel is the live view, and `/ethos` shows the mode and Team flag. Evidence lives under `.ethos/verification/`; the final handoff is `.ethos/handoffs/swarm-final.md`.
+
 ## Integration and closeout
 
 1. Wait until every task is complete and every PASS is recorded.
@@ -87,7 +102,7 @@ The verifier is a separate child with a fresh context and the `ethos-verify` pre
 
 ## Failure handling
 
-- A worker with no messaging tool: the handshake never arrives. Stop the expansion, run `/ethos-doctor`, and check that the child presets carry `tool-subagent-control`.
+- A worker with no messaging tool: the handshake never arrives. Stop the expansion and confirm the installed bundle's child presets carry `tool-subagent-control`. The repository's `tests/presets.test.ts` checks the source patch, not a profile override; `/ethos-doctor` does not inspect child tools. Update the bundle and restart rather than falling back to a Lead-only relay.
 - A stuck or token-exhausted worker: steer once with `send_message`; if it stays idle, ask the user to interrupt it, then reassign or reopen the task. Check the diff for half-written work.
 - Write-scope overlap: stop the later claim, serialize the slices, or split them again; never auto-merge.
 - Team mode turned off mid-run: workers lose board tools. Stop new work, ask the user to re-enable Team, and resume from the board; do not clear state.

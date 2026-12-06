@@ -308,7 +308,7 @@ export function registerCommands(ctx, state) {
             }
             state.write(agent, { mode: 'swarm', phase: 'fanout', task });
             try {
-                deliverFollowup(agent, skillInvocation('ethos-swarm', 'ethos-swarm', task, 'Team mode is on. You are the thin lead: capture the baseline, slice the work, create Team tasks with disjoint write scopes, spawn 2 workers and 1 verifier together, then end your turn. Workers inherit this session\'s model. Do not create a goal, a ralph loop, or a plan. The verifier is independent and the author must not complete before PASS.'));
+                deliverFollowup(agent, skillInvocation('ethos-swarm', 'ethos-swarm', task, 'Team mode is on. You are the thin lead: capture the baseline, slice the work, create Team tasks with disjoint write scopes for write lanes and no write scope for audit lanes, spawn 2 workers and 1 verifier together, then end your turn. Workers inherit this session\'s model. Do not create a goal, a ralph loop, or a plan. The verifier is independent and the author must not complete before PASS.'));
                 return ok('DSH Ethos swarm started. Team mode enabled; the lead will capture the baseline and spawn lanes plus a verifier.');
             }
             catch (error) {
