@@ -63,3 +63,37 @@ test('bodies are substantive and contain no Claude-only infrastructure', () => {
     }
   }
 })
+
+/**
+ * An enumerated schema key is inert until the prose says what each value does:
+ * `repoQualityClass` was declared in ethos-ralph and consumed by nothing, so a
+ * `library` repository got the same acceptance bar as a prototype. The prose is
+ * the body minus its fenced blocks, because `definition.content` is the body
+ * verbatim (src/lib/skills.ts:72) and the schema lives inside a fence. The first
+ * assertion is the fail-closed half: if a fence is ever re-indented or re-tagged
+ * the strip stops matching that block, and every value would then be "found" in
+ * the schema line that declares it.
+ */
+const ENUM_SCHEMA = /"([A-Za-z][A-Za-z0-9]*)":\s*"([^"|]+(?:\|[^"|]+)+)"/g
+const FENCED_BLOCK = /^```[^\n]*\n[\s\S]*?^```[ \t]*$/gm
+
+test('every enumerated schema key is explained in prose', () => {
+  for (const definition of DEFINITIONS) {
+    const prose = definition.content.replace(FENCED_BLOCK, '')
+    for (const declaration of definition.content.matchAll(ENUM_SCHEMA)) {
+      const key = declaration[1] ?? ''
+      assert.equal(
+        prose.includes(declaration[0]),
+        false,
+        `${definition.name}: the ${key} declaration was not stripped, so the assertions below would pass on the schema line itself`,
+      )
+      for (const value of (declaration[2] ?? '').split('|').map(entry => entry.trim())) {
+        const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        assert.ok(
+          new RegExp(`\\b${escaped}\\b`).test(prose),
+          `${definition.name}: ${key} never explains ${value}`,
+        )
+      }
+    }
+  }
+})
