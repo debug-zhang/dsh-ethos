@@ -37,8 +37,8 @@ A row in the composed tree is not proof that anything registered: v0.1.4 and v0.
    ```sh
    npm ci
    npm run build
-   npm run check:pack        # tarball: skills=22 commands=14 rows=7 presets=6
-   npm run verify:install    # dsh plugin add into a temp DSH_HOME: skills=22 commands=14
+   npm run check:pack        # tarball: skills=23 commands=15 rows=7 presets=6
+   npm run verify:install    # dsh plugin add into a temp DSH_HOME: skills=23 commands=15
    ```
 
    `verify:install` prints `SKIP: <reason>` and exits `2` when it cannot find a DSH CLI; it never reports a pass it did not observe, and it refuses (exit `1`) to run unless `DSH_HOME` is under the OS temporary directory. If your shell exports a real `DSH_HOME`, run it as `DSH_HOME=$(mktemp -d) npm run verify:install`.
@@ -48,13 +48,13 @@ A row in the composed tree is not proof that anything registered: v0.1.4 and v0.
    /ethos-doctor
    ```
 
-   Expect the registration and write rows green on a healthy install — `PASS ethos skills: shipped 22, all registered`, `PASS ethos commands (14): all registered`, `PASS presets (6)`, and `PASS .ethos writable`. `WARN` for a missing git repository, `gh`, or `DSH_INSTALL_DIR` is expected in a bare directory.
+   Expect the registration and write rows green on a healthy install — `PASS ethos skills: shipped 23, all registered`, `PASS ethos commands (15): all registered`, `PASS presets (6)`, and `PASS .ethos writable`. `WARN` for a missing git repository, `gh`, or `DSH_INSTALL_DIR` is expected in a bare directory.
 
    In a project that has no `.ethos/` yet, this first run samples the scaffold before repairing it, so it also shows `WARN artifact contract: missing memory.md, notepad.md, wiki/index.md`. `/ethos-doctor` creates the workspace during that same run, so a second run (or one after `/ethos-setup`) shows `PASS artifact contract: 3 files present`. The `stale sessions` row is `PASS … 0 older than 7d` on both runs: a workspace with no `state/` directory has no sessions, which is not the same as one that cannot be measured.
 
    `stale sessions` counts non-idle session files under `.ethos/state/` untouched for more than seven days; it reports them and never deletes. A missing `state/` directory counts as zero; a directory that exists but cannot be listed is reported as `unreadable` rather than as a zero nobody measured. `artifact contract` samples the `memory.md`, `notepad.md`, and `wiki/index.md` starters before `/ethos-doctor` repairs them, so its `WARN` names what was missing instead of hiding it.
 
-`dsh --profile <name> --dump-config` is still useful to confirm the host row mounts `dist/index.js`, but it only prints the composed tree. It cannot tell you that 22 skills and 14 commands registered, so do not treat it as the pass signal.
+`dsh --profile <name> --dump-config` is still useful to confirm the host row mounts `dist/index.js`, but it only prints the composed tree. It cannot tell you that 23 skills and 15 commands registered, so do not treat it as the pass signal.
 
 ## First run
 
@@ -82,6 +82,7 @@ Pick a workflow:
 | Consensus plan | `/ethos-ralplan <task>` |
 | Clarify a vague idea | `/ethos-interview <idea>` |
 | Coordinated workers | `/ethos-team <task>` |
+| Parallel swarm with an independent verifier | `/ethos-swarm <task>` |
 | Save knowledge | `/ethos-remember <note>` |
 | Stop | `/ethos-cancel` |
 
@@ -116,10 +117,11 @@ The host plugin registers the `ethos-*` skills and `/ethos-*` commands at profil
 
 | Capability | Standard preset | DSH Ethos preset |
 |---|---|---|
-| 22 skills and 14 commands | Yes, global | Yes, global |
+| 23 skills and 15 commands | Yes, global | Yes, global |
 | `/ethos-plan`, `/ethos-execute`, `/ethos-review`, `/ethos-verify` | Yes, but role boundaries are prompt-only | Yes, with child presets |
 | `/ethos-autopilot` | Yes; the goal tools are already in Standard | Yes, plus the Ethos protocol context |
 | `/ethos-team` | Yes when Team mode and the team tools are present | Yes |
+| `/ethos-swarm` | Degraded: Team tools work, but the Standard subagent has no preset field, so lanes use the default child | Yes, with `ethos-exec` workers and an `ethos-verify` verifier |
 | `/ethos-ralph` | Degraded: no native `ralph` tool, the skill falls back to manual subagent rounds | Yes, native `ralph` |
 | `agent_preset: ethos-*` on `subagent` | No; Standard's subagent schema has no preset field | Yes, via `allowedAgentPresets` |
 | `ethos:protocol` and `ethos:state` prompt context | No; only when a skill loads | Yes, attached to the Session |
@@ -144,7 +146,7 @@ Use the **DSH Ethos** preset for the intended role-enforced workflows. The Stand
 ### Skills are not in the catalog
 
 - `tool-skill` must be composed in the selected preset.
-- `/ethos-doctor` reports `PASS ethos skills: shipped 22, all registered` when the registry sees every packaged name.
+- `/ethos-doctor` reports `PASS ethos skills: shipped 23, all registered` when the registry sees every packaged name.
 - A project or user skill with the same `ethos-*` name can shadow a packaged one; rename or remove it.
 
 ### `/ethos-autopilot` says a goal is already active
@@ -154,8 +156,9 @@ Use the **DSH Ethos** preset for the intended role-enforced workflows. The Stand
 
 ### Team commands are missing
 
-- Team tools appear only while Team mode is enabled. Run `/ethos-team`, or enable Team in the Session UI.
+- Team tools appear only while Team mode is enabled. Run `/ethos-team` or `/ethos-swarm`, or enable Team in the Session UI.
 - Team is a subagent-tree feature; a profile without `agentTeams`/`tool-agent-team` cannot use it.
+- Swarm lanes need the child presets' `tool-subagent-control`; `/ethos-doctor` and `tests/presets.test.ts` catch a profile or patch that removes it.
 
 ### The follow-up turn did not start
 

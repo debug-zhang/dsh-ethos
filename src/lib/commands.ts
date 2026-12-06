@@ -101,7 +101,7 @@ function formatStatus(state: StateService, agent: AgentRef): string {
     `Goal: ${goal} | Plan: ${status.planActive ? 'on' : 'off'} | Team: ${status.teamActive ? 'on' : 'off'}`,
     `Artifacts: ${status.root}`,
     `State: ${status.statePath}`,
-    'Workflows: /ethos-plan, /ethos-execute, /ethos-review, /ethos-verify, /ethos-team, /ethos-autopilot, /ethos-ralph, /ethos-ralplan, /ethos-interview.',
+    'Workflows: /ethos-plan, /ethos-execute, /ethos-review, /ethos-verify, /ethos-team, /ethos-swarm, /ethos-autopilot, /ethos-ralph, /ethos-ralplan, /ethos-interview.',
     'Utilities: /ethos-setup, /ethos-doctor, /ethos-remember, /ethos-cancel.',
   ].join('\n')
 }
@@ -294,6 +294,57 @@ export function registerCommands(ctx: HostContext, state: StateService): Dispose
   })
 
   register({
+    name: 'ethos-swarm',
+    description: 'Enable Team mode and run a parallel swarm with an independent verifier',
+    input: { hint: '<task>' },
+    handler: async ({ agent, rawInput }) => {
+      const task = taskText(rawInput)
+      if (task === '') return fail('Usage: /ethos-swarm <task>')
+
+      const goals = resolveService(ctx, agent, 'goals')
+      try {
+        const goal = goals?.get(agent)
+        if (goal !== null && goal !== undefined
+          && (goal.phase === 'active' || goal.phase === 'paused' || goal.phase === 'blocked')) {
+          return fail(`The session already has a goal (${goal.phase}); run /ethos-cancel before starting a swarm.`)
+        }
+      } catch (error) {
+        return fail(`cannot read the session goal: ${describeError(error)}`)
+      }
+
+      const planMode = resolveService(ctx, agent, 'planMode')
+      try {
+        if (planMode?.get(agent)?.active === true) {
+          return fail('Plan mode is on; leave plan mode before starting a swarm.')
+        }
+      } catch (error) {
+        return fail(`cannot read plan mode: ${describeError(error)}`)
+      }
+
+      const teams = resolveService(ctx, agent, 'agentTeams')
+      if (teams === undefined) return fail('Team service is unavailable in this profile.')
+      try {
+        await teams.setEnabled(agent, true)
+      } catch (error) {
+        return fail(`cannot enable Team mode: ${describeError(error)}`)
+      }
+
+      state.write(agent, { mode: 'swarm', phase: 'fanout', task })
+      try {
+        deliverFollowup(agent, skillInvocation(
+          'ethos-swarm',
+          'ethos-swarm',
+          task,
+          'Team mode is on. You are the thin lead: capture the baseline, slice the work, create Team tasks with disjoint write scopes, spawn 2 workers and 1 verifier together, then end your turn. Workers inherit this session\'s model. Do not create a goal, a ralph loop, or a plan. The verifier is independent and the author must not complete before PASS.',
+        ))
+        return ok('DSH Ethos swarm started. Team mode enabled; the lead will capture the baseline and spawn lanes plus a verifier.')
+      } catch (error) {
+        return fail(`swarm armed but the follow-up turn could not start: ${describeError(error)}`)
+      }
+    },
+  })
+
+  register({
     name: 'ethos-execute',
     description: 'Carry an approved task through to verified code',
     input: { hint: '<task>' },
@@ -360,6 +411,7 @@ export function registerCommands(ctx: HostContext, state: StateService): Dispose
     name: 'ethos-cancel',
     description: 'Stop Ethos modes, clear the goal, plan, and Team selections',
     handler: async ({ agent }) => {
+      const previousMode = state.read(agent).mode
       const notes: string[] = []
       notes.push(clearGoal(ctx, agent))
 
@@ -387,6 +439,9 @@ export function registerCommands(ctx: HostContext, state: StateService): Dispose
 
       state.clear(agent)
       notes.push('ethos state cleared')
+      if (previousMode === 'swarm') {
+        notes.push('running subagents are not force-stopped (interrupt them from the Agents panel)')
+      }
       return ok(`DSH Ethos cancelled: ${notes.join('; ')}.`)
     },
   })

@@ -4,6 +4,12 @@
 # enforcement: read-only presets do not receive write/edit or a shell, so a role
 # boundary is not merely a sentence in a prompt.
 #
+# Every child preset also carries `tool-subagent-control` (send_message,
+# list_agents, wait_agent) so a delegated agent can coordinate with peers and
+# with the Lead. It carries no nested spawn tool: the tree stays single-level.
+# The host disables this control plugin for the Web app, which is why each
+# preset mounts its own copy instead of relying on the base layer.
+#
 # A description is one plain string, written for the picker: state when to pick
 # this preset, not which tools it carries. `name` and `description` have no
 # locale lookup for a third-party bundle — DSH localizes only its own shipped
@@ -51,6 +57,10 @@
             name: '@deepseek-ai/dsh-tool-fs-search'
             config:
               sampleOverCapGlobResults: false
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
           - id: compaction
             name: cordis:group
             group: true
@@ -109,6 +119,10 @@
             name: '@deepseek-ai/dsh-tool-todo'
             config:
               allowParallelInProgress: true
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
           - id: compaction
             name: cordis:group
             group: true
@@ -172,6 +186,10 @@
             name: '@deepseek-ai/dsh-tool-todo'
             config:
               allowParallelInProgress: true
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
           - id: compaction
             name: cordis:group
             group: true
@@ -222,6 +240,10 @@
             name: '@deepseek-ai/dsh-tool-fs-search'
             config:
               sampleOverCapGlobResults: false
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
           - id: compaction
             name: cordis:group
             group: true
@@ -284,6 +306,10 @@
             name: '@deepseek-ai/dsh-tool-todo'
             config:
               allowParallelInProgress: true
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
           - id: compaction
             name: cordis:group
             group: true

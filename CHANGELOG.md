@@ -6,7 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `/ethos-swarm <task>` starts a flat parallel swarm on the Team board: two `ethos-exec` workers plus one `ethos-verify` verifier, all inheriting the Session model, with peer `send_message`, disjoint write scopes, and a baseline captured before the lanes start. The author keeps the task `in_progress` until the verifier returns `VERDICT: PASS`. There is no board file, no second orchestrator model, and no new host tool or preset; `skills/ethos-swarm/SKILL.md` carries the protocol.
+
 ### Changed
+
+- All five child presets now mount `tool-subagent-control` (`interrupt: false`), so a delegated child can use `send_message`, `list_agents`, and `wait_agent`. The Web app disables the host-level copy (`dsh-web-app/cordis.patch.yml`), and without a preset-level mount a child could only report to its parent.
+- `/ethos-cancel` reports running swarm children instead of implying it stopped them. It never calls `drainDescendants`: that API closes admission for the rest of the Session, so a cancel would leave the session unable to spawn again.
+- The Ethos protocol's one-loop line now names the swarm alongside the team.
+- The command/skill/preset pins move to 15 commands, 23 skills, and the same 6 presets; CI's unit-test pin moves to 72.
 
 - `/ethos-doctor` no longer reports `WARN stale sessions: unreadable` for a workspace that has never run a mode. A missing `.ethos/state/` directory is zero sessions; only a directory that exists but cannot be listed stays `unreadable`. Every first `/ethos-doctor` run used to carry that warning.
 - `ethos-pr` gained a **Respond** half for the part of delivery that starts once the PR exists: classify red CI as real, flaky, or environmental before changing code and hand an unexplained real failure to `ethos-debug`; triage review threads into fix, dismiss-with-reason, or ask after deduping by path + line + body; resolve conflicts from both sides' intent; and report evidence as command, exit code, and artifact. `description` and `whenToUse` now route an opened PR with failing checks, an unanswered thread, or a conflict to this skill, which previously covered drafting only. The respond half keeps the ask rule and says what the request already covers (a verdict on the thread being answered, the one no-code CI re-run), so pushing and merging still need their own instruction; the workflow's publish-only-on-request rule and its separate-instruction path to merge are unchanged.

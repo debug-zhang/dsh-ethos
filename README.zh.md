@@ -28,8 +28,8 @@ DSH Ethos 是一个 DeepSeek Harness 插件 bundle，把 [oh-my-claudecode](http
 
 ## 它是什么
 
-- **22 个精选技能**：覆盖计划、执行、评审、验证、自主流程、记忆与工程纪律。
-- **14 个 `/ethos-*` 命令**：把每条工作流接入当前 Session。
+- **23 个精选技能**：覆盖计划、执行、评审、验证、自主流程、记忆与工程纪律。
+- **15 个 `/ethos-*` 命令**：把每条工作流接入当前 Session。
 - **6 个 agent preset**：工具组合即边界，只读评审角色没有写入权限，也没有 shell。
 - **可审计的 `.ethos/` 工作区**：计划、交接、规格、验证证据、调研、记忆与 wiki。
 - **零运行时依赖、安装期零构建**：预编译 ESM 随 `dist/` 发布，可直接从 GitHub 安装。
@@ -74,7 +74,7 @@ DSH Ethos 是一个 DeepSeek Harness 插件 bundle，把 [oh-my-claudecode](http
 | 角色是强制的，不是提示词请求 | 5 个子 preset 用工具组合约束；只读角色拿不到 write、edit 与 shell |
 | 完成需要证据 | `/ethos-verify` 要求命令、退出码与产物文件；没有产物不算 PASS |
 | 状态可审计 | plans、handoffs、verification、memory、wiki 都在项目 `.ethos/` 下 |
-| 精选而非最大 | 22 个技能，让技能目录更便宜、工作流更锐利 |
+| 精选而非最大 | 23 个技能，让技能目录更便宜、工作流更锐利 |
 | 安装期零构建 | `dist/` 内为预编译 ESM、无依赖、无 `prepare`；GitHub 直装不需要 `allowBuilds` |
 | 原生映射 | goal / plan mode / Team / ralph / subagent / workflow，不模拟 Claude 外壳 |
 
@@ -116,8 +116,9 @@ dsh plugin --profile <name> add /absolute/path/to/dsh-ethos
 | 共识规划 | `/ethos-ralplan <任务>` |
 | Socratic 澄清 | `/ethos-interview <想法>` |
 | 阶段式团队流水线 | `/ethos-team <任务>` |
+| 并行蜂群 + 独立校验者 | `/ethos-swarm <任务>` |
 
-自然语言也能触发，例如“用 autopilot 做一个 REST API”“ralplan 一下这个迁移”“team 修掉所有类型错误”。技能描述里带有触发词。
+自然语言也能触发，例如“用 autopilot 做一个 REST API”“ralplan 一下这个迁移”“team 修掉所有类型错误”“swarm 审计 src 和 docs”。技能描述里带有触发词。
 
 卸载：`dsh plugin --profile <name> remove dsh-ethos`。
 
@@ -139,6 +140,7 @@ dsh plugin --profile <name> add /absolute/path/to/dsh-ethos
 | `/ethos-ralplan` | planner → architect → critic 共识规划 |
 | `/ethos-interview` | 带歧义门禁的 Socratic 深访 |
 | `/ethos-team` | 开启 Team 模式并运行阶段流水线 |
+| `/ethos-swarm` | 开启 Team 模式并运行并行 lane，worker 之间可互发消息，配独立校验者 |
 | `/ethos-remember` | 写入 durable memory、notepad 或 wiki |
 | `/ethos-cancel` | 清理 goal、plan、Team 与 Ethos 状态 |
 
@@ -146,7 +148,7 @@ dsh plugin --profile <name> add /absolute/path/to/dsh-ethos
 
 ## 技能
 
-**工作流** — [plan](skills/ethos-plan/SKILL.md)、[execute](skills/ethos-execute/SKILL.md)、[review](skills/ethos-review/SKILL.md)、[verify](skills/ethos-verify/SKILL.md)、[autopilot](skills/ethos-autopilot/SKILL.md)、[ralph](skills/ethos-ralph/SKILL.md)、[ralplan](skills/ethos-ralplan/SKILL.md)、[deep interview](skills/ethos-deep-interview/SKILL.md)、[team](skills/ethos-team/SKILL.md)、[cancel](skills/ethos-cancel/SKILL.md)。
+**工作流** — [plan](skills/ethos-plan/SKILL.md)、[execute](skills/ethos-execute/SKILL.md)、[review](skills/ethos-review/SKILL.md)、[verify](skills/ethos-verify/SKILL.md)、[autopilot](skills/ethos-autopilot/SKILL.md)、[ralph](skills/ethos-ralph/SKILL.md)、[ralplan](skills/ethos-ralplan/SKILL.md)、[deep interview](skills/ethos-deep-interview/SKILL.md)、[team](skills/ethos-team/SKILL.md)、[swarm](skills/ethos-swarm/SKILL.md)、[cancel](skills/ethos-cancel/SKILL.md)。
 
 **记忆与上下文** — [remember](skills/ethos-remember/SKILL.md)、[recall](skills/ethos-recall/SKILL.md)、[wiki](skills/ethos-wiki/SKILL.md)。
 
@@ -175,8 +177,8 @@ dsh plugin --profile <name> add /absolute/path/to/dsh-ethos
 
 ```mermaid
 flowchart TD
-  U[Human] --> C["/ethos-* commands (14)"]
-  C --> S["ethos-* skills (22)"]
+  U[Human] --> C["/ethos-* commands (15)"]
+  C --> S["ethos-* skills (23)"]
   S --> P["subagent presets (5)"]
   S --> G["DSH goal"]
   S --> PM["DSH plan mode"]
@@ -194,9 +196,9 @@ flowchart TD
 
 ```text
 human
-  │  /ethos-* commands (14)
+  │  /ethos-* commands (15)
   ▼
-ethos-* skills (22)
+ethos-* skills (23)
   ├─ subagent presets (explore / plan / exec / review / verify)
   ├─ DSH goal, plan mode, Team, ralph
   └─ .ethos/ artifacts
@@ -243,7 +245,7 @@ DSH 生态里已经有 `oh-my-dsh`、`dsh-crew`、`dsh-ensemble`、`dsh-orchestr
 - 5 个只读或能力受限角色的工具级强制边界。
 - 证据门禁与 `/ethos-doctor`，而不是靠自称完成。
 - 项目内可审计的 `.ethos/` 状态与交接。
-- 22 个精选技能，而不是最大化技能目录。
+- 23 个精选技能，而不是最大化技能目录。
 - 预编译 ESM、零运行时依赖、安装期零构建，可从 GitHub 直装。
 
 <a id="faq" name="faq"></a>
@@ -265,7 +267,7 @@ DSH 生态里已经有 `oh-my-dsh`、`dsh-crew`、`dsh-ensemble`、`dsh-orchestr
 **子代理能加载 `ethos-*` 技能吗？**
 子 preset 不包含技能加载工具。请给子代理自包含的任务简报，技能协议由父代理持有。
 
-**为什么只有 22 个技能？**
+**为什么只有 23 个技能？**
 更小的技能目录让路由更便宜、单个技能更锐利。与 oh-my-claudecode 的取舍矩阵见 [docs/PARITY.md](docs/PARITY.md)。
 
 **Windows 支持吗？**
@@ -284,7 +286,7 @@ DSH 生态里已经有 `oh-my-dsh`、`dsh-crew`、`dsh-ensemble`、`dsh-orchestr
 
 ## 故障排查
 
-- **`/ethos` 未知** — bundle 没有在这个 profile 生效。运行 `/ethos-doctor`，并核对 `npm run check:pack` / `npm run verify:install` 的注册计数（`skills=22 commands=14`）。`--dump-config` 里有 `ethos-host` 行不算证明：0.1.4 与 0.1.5 能看到该行却什么也没注册。然后重启 profile。
+- **`/ethos` 未知** — bundle 没有在这个 profile 生效。运行 `/ethos-doctor`，并核对 `npm run check:pack` / `npm run verify:install` 的注册计数（`skills=23 commands=15`）。`--dump-config` 里有 `ethos-host` 行不算证明：0.1.4 与 0.1.5 能看到该行却什么也没注册。然后重启 profile。
 - **找不到 DSH Ethos preset** — patch 层没加载。确认 profile 已列出该 bundle，并重启而不是只刷新页面。
 - **follow-up 没有启动** — 命令需要可交互 Session；命令结果会明确说明，而不是假装成功。
 - **0.1.2 及更早版本子 preset 启动失败** — 升级到 0.1.3。旧版本缺少 `tool-todo` 的必填配置，`ethos-plan`、`ethos-exec`、`ethos-verify` 无法实例化。

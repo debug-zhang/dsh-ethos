@@ -4,8 +4,8 @@ DSH Ethos 是一个 DeepSeek Harness bundle，为多智能体工作提供**角�
 
 ## 它提供什么
 
-- **22 个技能**：plan / execute / review / verify 四件套，autopilot、ralph、ralplan、deep-interview、team，记忆与工程纪律技能，以及 19 份角色 brief。
-- **14 个 `/ethos-*` 命令**：工作流入口、setup、doctor、cancel。
+- **23 个技能**：plan / execute / review / verify 四件套，autopilot、ralph、ralplan、deep-interview、team、swarm，记忆与工程纪律技能，以及 19 份角色 brief。
+- **15 个 `/ethos-*` 命令**：工作流入口、setup、doctor、cancel。
 - **6 个 agent preset**：主 preset `ethos` 与 5 个工具边界不同的子 preset（explore、plan、exec、review、verify）。
 - **`.ethos/` 产物**：plans、handoffs、specs、verification、research、memory、wiki。
 - **一个 `agent/created` 监听**：只给 `ethos` preset 的会话附加协议与状态上下文。

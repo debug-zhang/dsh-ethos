@@ -28,8 +28,8 @@ DSH Ethos is a DeepSeek Harness plugin bundle that brings [oh-my-claudecode](htt
 
 ## What it is
 
-- **22 curated skills** for planning, execution, review, verification, autonomous work, memory, and engineering discipline.
-- **14 `/ethos-*` commands** that wire each workflow into the live Session.
+- **23 curated skills** for planning, execution, review, verification, autonomous work, memory, and engineering discipline.
+- **15 `/ethos-*` commands** that wire each workflow into the live Session.
 - **6 agent presets** with capability-scoped tool sets, so a read-only reviewer cannot write or shell.
 - **An auditable `.ethos/` workspace** for plans, handoffs, specs, verification evidence, research, memory, and wiki pages.
 - **Zero runtime dependencies, no install-time build.** Prebuilt ESM ships in `dist/`, installable straight from GitHub.
@@ -74,7 +74,7 @@ DSH Ethos is a DeepSeek Harness plugin bundle that brings [oh-my-claudecode](htt
 | Roles are enforced, not requested | Five subagent presets compose their tools; read-only roles receive no write, edit, or shell |
 | Completion needs evidence | `/ethos-verify` requires commands, exit codes, and artifact files; a claim without an artifact is not a PASS |
 | State is auditable | Plans, handoffs, verification, memory, and wiki live under `.ethos/` in the project |
-| Curated, not maximal | 22 skills keep the catalog cheap and the workflows sharp |
+| Curated, not maximal | 23 skills keep the catalog cheap and the workflows sharp |
 | Zero-build install | Prebuilt ESM in `dist/`, no dependencies, no `prepare`; a GitHub install needs no `allowBuilds` |
 | Native mapping | goal / plan mode / Team / ralph / subagent / workflow, with no Claude shell to emulate |
 
@@ -116,8 +116,9 @@ Then:
 | Consensus planning | `/ethos-ralplan <task>` |
 | Socratic clarification | `/ethos-interview <idea>` |
 | Staged team pipeline | `/ethos-team <task>` |
+| Flat parallel swarm with an independent verifier | `/ethos-swarm <task>` |
 
-Natural language works too: "autopilot a REST API", "ralplan this migration", "team fix the TypeScript errors". The skill descriptions carry the triggers.
+Natural language works too: "autopilot a REST API", "ralplan this migration", "team fix the TypeScript errors", "swarm the audit across src and docs". The skill descriptions carry the triggers.
 
 Remove the bundle with `dsh plugin --profile <name> remove dsh-ethos`.
 
@@ -139,6 +140,7 @@ Remove the bundle with `dsh plugin --profile <name> remove dsh-ethos`.
 | `/ethos-ralplan` | Planner → architect → critic consensus planning |
 | `/ethos-interview` | Socratic interview with an ambiguity gate |
 | `/ethos-team` | Enable Team mode and run the staged pipeline |
+| `/ethos-swarm` | Enable Team mode and run parallel lanes with peer messaging and an independent verifier |
 | `/ethos-remember` | Write durable memory, notepad notes, or a wiki page |
 | `/ethos-cancel` | Clear goal, plan, team, and Ethos state |
 
@@ -146,7 +148,7 @@ Remove the bundle with `dsh plugin --profile <name> remove dsh-ethos`.
 
 ## Skills
 
-**Workflow** — [plan](skills/ethos-plan/SKILL.md), [execute](skills/ethos-execute/SKILL.md), [review](skills/ethos-review/SKILL.md), [verify](skills/ethos-verify/SKILL.md), [autopilot](skills/ethos-autopilot/SKILL.md), [ralph](skills/ethos-ralph/SKILL.md), [ralplan](skills/ethos-ralplan/SKILL.md), [deep interview](skills/ethos-deep-interview/SKILL.md), [team](skills/ethos-team/SKILL.md), [cancel](skills/ethos-cancel/SKILL.md).
+**Workflow** — [plan](skills/ethos-plan/SKILL.md), [execute](skills/ethos-execute/SKILL.md), [review](skills/ethos-review/SKILL.md), [verify](skills/ethos-verify/SKILL.md), [autopilot](skills/ethos-autopilot/SKILL.md), [ralph](skills/ethos-ralph/SKILL.md), [ralplan](skills/ethos-ralplan/SKILL.md), [deep interview](skills/ethos-deep-interview/SKILL.md), [team](skills/ethos-team/SKILL.md), [swarm](skills/ethos-swarm/SKILL.md), [cancel](skills/ethos-cancel/SKILL.md).
 
 **Memory and context** — [remember](skills/ethos-remember/SKILL.md), [recall](skills/ethos-recall/SKILL.md), [wiki](skills/ethos-wiki/SKILL.md).
 
@@ -175,8 +177,8 @@ The main preset exposes the five child presets through `allowedAgentPresets`, so
 
 ```mermaid
 flowchart TD
-  U[Human] --> C["/ethos-* commands (14)"]
-  C --> S["ethos-* skills (22)"]
+  U[Human] --> C["/ethos-* commands (15)"]
+  C --> S["ethos-* skills (23)"]
   S --> P["subagent presets (5)"]
   S --> G["DSH goal"]
   S --> PM["DSH plan mode"]
@@ -194,9 +196,9 @@ One host row registers the global skills, the command surface, per-session state
 
 ```text
 human
-  │  /ethos-* commands (14)
+  │  /ethos-* commands (15)
   ▼
-ethos-* skills (22)
+ethos-* skills (23)
   ├─ subagent presets (explore / plan / exec / review / verify)
   ├─ DSH goal, plan mode, Team, ralph
   └─ .ethos/ artifacts
@@ -243,7 +245,7 @@ DSH already has orchestration projects such as `oh-my-dsh`, `dsh-crew`, `dsh-ens
 - Tool-level enforcement for five read-only or capability-scoped roles.
 - An evidence gate and `/ethos-doctor`, rather than a completion claim.
 - Auditable `.ethos/` state and handoffs inside the project.
-- 22 curated skills instead of a maximal catalog.
+- 23 curated skills instead of a maximal catalog.
 - Prebuilt ESM, zero runtime dependencies, no install-time build, installable from GitHub.
 
 <a id="faq" name="faq"></a>
@@ -265,7 +267,7 @@ It selects DSH plan mode and starts the planning skill. Plan mode stays on until
 **Can a child agent load an `ethos-*` skill?**
 The child presets do not bundle the skill loader. Give each child a self-contained brief; the parent keeps the skill protocol.
 
-**Why only 22 skills?**
+**Why only 23 skills?**
 A smaller catalog keeps routing cheap and each skill sharp. The parity matrix explains what was dropped from oh-my-claudecode and why: [docs/PARITY.md](docs/PARITY.md).
 
 **Does it work on Windows?**
@@ -284,7 +286,7 @@ No. Install from GitHub; the repository is the source of truth.
 
 ## Troubleshooting
 
-- **`/ethos` is unknown** — the bundle is not active in this profile. Run `/ethos-doctor`, and check the registration counts from `npm run check:pack` / `npm run verify:install` (`skills=22 commands=14`). A `--dump-config` row for `ethos-host` is not proof: 0.1.4 and 0.1.5 printed the row while registering nothing. Then restart the profile.
+- **`/ethos` is unknown** — the bundle is not active in this profile. Run `/ethos-doctor`, and check the registration counts from `npm run check:pack` / `npm run verify:install` (`skills=23 commands=15`). A `--dump-config` row for `ethos-host` is not proof: 0.1.4 and 0.1.5 printed the row while registering nothing. Then restart the profile.
 - **The DSH Ethos preset is missing** — the patch layer did not load. Confirm the profile lists the bundle, and restart rather than only reloading the page.
 - **The follow-up turn did not start** — commands need an interactive Session; the command result says so explicitly instead of pretending success.
 - **A child preset fails to start on 0.1.2 or earlier** — upgrade to 0.1.3. Earlier releases omitted the required `tool-todo` configuration, so `ethos-plan`, `ethos-exec`, and `ethos-verify` could not be instantiated.

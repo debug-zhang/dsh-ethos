@@ -15,7 +15,7 @@ Operating rules:
 - Before claiming completion, collect command output with exit codes and record the evidence. A prose claim is not verification.
 - Record durable work under \`.ethos/\`: plans, handoffs, verification, memory, and wiki. Keep state and scratch artifacts local.
 - Do not leave TODO placeholders, skipped tests, or stub implementations in place of the requested work.
-- One primary loop authority per Session: goal (autopilot), ralph tool, Team board, or plain execute. Do not run competing loops.`;
+- One primary loop authority per Session: goal (autopilot), ralph tool, Team board (team or swarm), or plain execute. Do not run competing loops.`;
 export function registerPrompt(ctx, state) {
     return ctx.on('agent/created', ({ agent }) => {
         try {

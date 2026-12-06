@@ -39,6 +39,18 @@ test('read-only presets do not receive write or edit', () => {
   }
 })
 
+test('every child preset carries peer messaging without a nested spawn tool', () => {
+  const sections = children.split('- id: preset-ethos-').slice(1)
+  assert.equal(sections.length, 5)
+  for (const section of sections) {
+    assert.match(
+      section,
+      /- id: tool-subagent-control\n\s+name: '@deepseek-ai\/dsh-tool-subagent-control'\n\s+config:\n\s+interrupt: false/,
+    )
+    assert.equal(/- id: tool-subagent\n/.test(section), false, 'child presets must not spawn grandchildren')
+  }
+})
+
 test('preset files use spaces, not tabs', () => {
   assert.equal(main.includes('\t'), false)
   assert.equal(children.includes('\t'), false)
