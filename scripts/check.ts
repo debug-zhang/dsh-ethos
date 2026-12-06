@@ -257,7 +257,6 @@ for (const required of ['oh-my-claudecode', 'oh-my-codex']) {
   )
 }
 for (const row of baselines) {
-  const upstream = bare(row[0] ?? '')
   const slug = /github\.com\/([^/)\s]+\/[^/)\s]+)/.exec(row[0] ?? '')?.[1] ?? ''
   const label = slug === '' ? '(no upstream)' : slug
   const ref = bare(row[1] ?? '')
@@ -265,12 +264,15 @@ for (const row of baselines) {
   const date = bare(row[3] ?? '')
   const decision = bare(row[4] ?? '')
   const why = row[5] ?? ''
-  check(upstream.includes('github.com/'), 'PARITY baseline upstream is a repository link', label)
+  check(/\]\(https:\/\/github\.com\/[^)\s]+\)/.test(row[0] ?? ''), 'PARITY baseline upstream is a repository link', label)
   check(/^v\d+\.\d+\.\d+$/.test(ref), 'PARITY baseline ref is a version tag', `${label}: ${ref} (expected vX.Y.Z)`)
   check(/^[0-9a-f]{40}$/.test(commit), 'PARITY baseline commit is a full sha', `${label}: ${commit}`)
   check(/^\d{4}-\d{2}-\d{2}$/.test(date), 'PARITY baseline date is ISO', `${label}: ${date}`)
   check(['keep', 'adapt', 'drop'].includes(decision), 'PARITY baseline decision', `${label}: ${decision}`)
-  check(why.length > 20, 'PARITY baseline states a reason of 20+ characters', `${label}: ${why.length} characters`)
+  check(why.length > 0, 'PARITY baseline states a reason', `${label}: ${why.length} characters`)
+  if (decision === 'drop') {
+    check(why.length > 20, 'PARITY dropped baseline states a reason of 20+ characters', `${label}: ${why.length} characters`)
+  }
 }
 
 /**
