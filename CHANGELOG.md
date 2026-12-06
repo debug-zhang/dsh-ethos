@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `/ethos-doctor` no longer reports `WARN stale sessions: unreadable` for a workspace that has never run a mode. A missing `.ethos/state/` directory is zero sessions; only a directory that exists but cannot be listed stays `unreadable`. Every first `/ethos-doctor` run used to carry that warning.
+- `ethos-pr` gained a **Respond** half for the part of delivery that starts once the PR exists: classify red CI as real, flaky, or environmental before changing code and hand an unexplained real failure to `ethos-debug`; triage review threads into fix, dismiss-with-reason, or ask after deduping by path + line + body; resolve conflicts from both sides' intent; and report evidence as command, exit code, and artifact. `description` and `whenToUse` now route an opened PR with failing checks, an unanswered thread, or a conflict to this skill, which previously covered drafting only. The publish-only-on-request rule and the bans on merge and force-push are unchanged.
 
 ## [0.1.7] - 2026-12-06
 
