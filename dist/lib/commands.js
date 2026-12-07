@@ -92,10 +92,13 @@ function loopStartPhrase(target) {
  * follow-up turn is delivered and before the handler writes state, and it reads
  * the two records a loop leaves behind — the DSH goal and `.ethos/state`.
  *
- * `target` is exempt from the goal branch because `/ethos-autopilot` adopts a
- * live goal through `ensureGoal`; it is not exempt from the mode branch, because
- * re-arming the mode the session already recorded is exactly the hole this
- * closes (a second `/ethos-swarm` used to pass every check it had).
+ * `target` is exempt from the goal branch, not from the mode branch.
+ * `/ethos-autopilot` keeps that exemption so `ensureGoal` can adopt, resume, or
+ * replace a goal, but the exemption only decides anything while no loop mode is
+ * recorded: once autopilot has written its own mode, a second `/ethos-autopilot`
+ * is refused like any other re-arm. That is the hole this closes (a second
+ * `/ethos-swarm` used to pass every check it had), so do not "restore" adopt by
+ * exempting autopilot from the mode branch.
  */
 function refuseCompetingLoop(ctx, state, agent, target) {
     try {
