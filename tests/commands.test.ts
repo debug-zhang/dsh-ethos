@@ -358,8 +358,8 @@ test('/ethos-ralph refuses a live autopilot goal without writing state or starti
     assert.equal(refused.kind, 'error')
     assert.equal(refused.text, 'The session already has a goal (active); run /ethos-cancel before starting ralph.')
     assert.equal(harness.messages.length, 0)
-    // `updatedAt` moves on every write, so an unchanged record proves the
-    // refusal happened before `state.write` and not after it.
+    // A write here would change `mode` and `task` as well as `updatedAt`, so an
+    // unchanged record proves the refusal happened before `state.write`.
     assert.deepEqual(harness.state.read(harness.agent), armed)
   } finally {
     rmSync(directory, { recursive: true, force: true })
@@ -455,6 +455,47 @@ test('/ethos-execute still follows an approved plan', () => {
     assert.equal(executed.kind, 'success')
     assert.equal(harness.messages.length, 1)
     assert.equal(harness.state.read(harness.agent).mode, 'execute')
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('/ethos-autopilot refuses a running ralph without arming a goal', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+    harness.call('ethos-ralph', { agent: harness.agent, rawInput: 'work the PRD' })
+    harness.messages.length = 0
+
+    const refused = harness.call('ethos-autopilot', { agent: harness.agent, rawInput: 'ship it' })
+    assert.equal(refused.kind, 'error')
+    assert.equal(refused.text, 'The session already runs ralph; run /ethos-cancel before starting autopilot.')
+    assert.equal(harness.messages.length, 0)
+    // The gate has to run before `ensureGoal`: if it ran after, this refusal
+    // would still leave a durable goal armed, so a rejected command would have
+    // changed the session's loop authority anyway.
+    assert.throws(() => harness.getGoal(), /goal not armed/)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('/ethos-ralph refuses a paused or blocked goal', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+    for (const phase of ['paused', 'blocked']) {
+      harness.services.goals = {
+        get: () => ({ id: 'goal-x', revision: 2, phase, roundsStarted: 1, maxGoalRounds: 12, objective: 'ship it' }),
+      }
+      const refused = harness.call('ethos-ralph', { agent: harness.agent, rawInput: 'x' })
+      assert.equal(refused.kind, 'error', `${phase} goal must refuse`)
+      assert.equal(
+        refused.text,
+        `The session already has a goal (${phase}); run /ethos-cancel before starting ralph.`,
+      )
+      assert.equal(harness.messages.length, 0)
+    }
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }
