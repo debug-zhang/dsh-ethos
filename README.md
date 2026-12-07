@@ -274,7 +274,7 @@ A smaller catalog keeps routing cheap and each skill sharp. The parity matrix ex
 Yes. The presets provide `pwsh` on Windows and `bash` elsewhere; the two are mutually exclusive by platform.
 
 **Can I pin a version?**
-Yes: `dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.1.7` (or a commit SHA). Remove and re-add to change the pin.
+Yes: `dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.2.0` (or a commit SHA). Remove and re-add to change the pin.
 
 **Does it touch my global configuration?**
 No. It registers skills, commands, presets, and a state service in the profile; project artifacts go under `.ethos/`.

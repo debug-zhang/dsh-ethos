@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-07
+
 ### Added
 
 - `/ethos-swarm <task>` starts a flat parallel swarm on the Team board: one worker per slice, up to four workers by default (write lanes use `ethos-exec`; read-only audit lanes use `ethos-explore` or `ethos-review`) plus one `ethos-verify` verifier, with a protocol cap of 10 active children, all inheriting the Session model, with peer `send_message`, disjoint write scopes, and a baseline captured before the lanes start. The author keeps the task `in_progress` until the verifier returns `VERDICT: PASS`. The command requires the DSH Ethos preset, because lane roles depend on `agent_preset`; standard sessions have no such field. The skill's preflight checks the same thing, so loading the skill directly cannot bypass the command's refusal. There is no board file, no second orchestrator model, and no new host tool or preset; `skills/ethos-swarm/SKILL.md` carries the protocol. The child messaging path is covered by the preset composition and by the Lead's existing `send_message`; a live swarm run is the manual acceptance test and was **not measured** in this change.
@@ -128,7 +130,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `.ethos/` artifact workspace for plans, handoffs, specs, verification, research, memory, and wiki.
 - Build-free, dependency-free GitHub installation for DSH `0.2.2-rc.5`.
 
-[Unreleased]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.7...HEAD
+[Unreleased]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.7...v0.2.0
 [0.1.7]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.6...v0.1.7
 [0.1.6]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.4...v0.1.5
