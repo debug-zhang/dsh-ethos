@@ -12,3 +12,12 @@
 - insert:
     - id: ethos-host
       name: './dist/index.js'
+
+# The swarm protocol defaults to four workers plus one verifier and caps the
+# tree at 10 active children. The host default pool is 8; raise it here so the
+# cap is reachable. This row is bundle-wide: every session in the profile
+# shares the larger pool, and a later profile patch that sets the value wins.
+- id: subagent
+  name: '@deepseek-ai/dsh-subagent'
+  config:
+    maxActiveSubagents: 10

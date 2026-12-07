@@ -6,11 +6,11 @@ whenToUse: The user asks for a swarm, parallel lanes, peer-coordinated workers, 
 
 # Ethos Swarm
 
-A swarm is two or more workers on independent slices, a verifier in the room from the start, and a thin Lead. The Lead does not relay messages: workers and the verifier talk to each other with `send_message`. Everyone inherits the session model by default; the Lead does not select a different route, and there is no second orchestrator model.
+A swarm is several workers on independent slices, a verifier in the room from the start, and a thin Lead. The Lead does not relay messages: workers and the verifier talk to each other with `send_message`. Everyone inherits the session model by default; the Lead does not select a different route, and there is no second orchestrator model.
 
 ## When to use it
 
-- Use it for work with at least two independent slices, or for a read-only audit of two or more targets, when a single context or serial execution is the bottleneck.
+- Use it for work with at least two independent slices, or for a read-only audit of two or more targets, when a single context or serial execution is the bottleneck. Start one worker per slice; the default is four workers plus one verifier.
 - Do not use it for one file, a two-minute change, or work that cannot be split. Stop and use `ethos-execute` for sequential implementation, or `ethos-review` for a single review.
 - One loop per session. Do not start a goal, the `ralph` tool, a plan, or `/ethos-team` while a swarm is running.
 
@@ -22,7 +22,7 @@ Stop before spawning if any check fails; report the failed check instead of impr
 2. `team_task_list` is callable, so Team mode is on. The command enabled it; if the tool is missing, stop.
 3. No goal is active, paused, or blocked, and plan mode is off. The command refuses these; re-check before writing tasks.
 4. There are at least two independent slices with disjoint write scopes, or at least two read-only audit targets. If not, stop and name `ethos-execute` for sequential write work, or `ethos-review` for a single review.
-5. The tree will have at most 3 active children: 2 workers and 1 verifier. The runtime pool is 8; leave room for fixes.
+5. The tree will have at most 10 active children. Start one worker per independent slice, up to four workers by default, plus one verifier (5 active). Expand beyond four only while the verifier keeps up and the write scopes stay disjoint; never exceed 10 active. This bundle raises the runtime `maxActiveSubagents` to 10; a profile patch that lowers it wins, and the pool is shared with fixes.
 6. Shared files are Lead-owned and excluded from every worker scope: package manifests and locks, `README*`, `CHANGELOG.md`, `docs/`, `dist/`, `.github/`.
 
 ## Baseline before spawning
@@ -113,4 +113,4 @@ There is no board file. Do not create `.ethos/swarm/board.md`, do not add a boar
 
 ## Cost
 
-Parallelism costs tokens; the exact multiplier for this harness is **not measured**. A live swarm is the acceptance test for this protocol: the repository's static checks exercise the command and the preset composition, not a running swarm, so runtime behavior and cost are **not measured** here. Two workers plus a verifier is the default for a reason: it is enough to overlap real work without a notification storm. Idle workers are free, but every settlement wakes the Lead, so keep summaries short and handle one notice at a time.
+Parallelism costs tokens; the exact multiplier for this harness is **not measured**. A live swarm is the acceptance test for this protocol: the repository's static checks exercise the command and the preset composition, not a running swarm, so runtime behavior and cost are **not measured** here. The default is four workers plus a verifier (5 active) when the task has four independent slices; the cap is 10 active. That is enough to overlap real work without a notification storm. Idle workers are free, but every settlement wakes the Lead, so keep summaries short and handle one notice at a time.
