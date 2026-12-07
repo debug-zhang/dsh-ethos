@@ -61,6 +61,19 @@ npm pack --dry-run
 - Update both READMEs when user-visible behavior changes.
 - Keep the diff focused. Unrelated refactors belong in a separate pull request.
 
+## Merging
+
+The repository accepts **squash merges only**. Merge commits and rebase merges are turned off in the repository settings, so the web UI and `gh` both offer one option:
+
+```sh
+gh pr merge <number> --squash --delete-branch
+```
+
+- One commit per pull request lands on `main`, with the pull-request title as its subject. The pull-request body becomes the squash body, so put the `Closes #<n>` line there and write the body as the commit you want to keep.
+- The branch's commits are the review trail, not the history: they are replaced by that single commit. A fixup commit per review round is fine, but do not rely on those messages surviving.
+- Delete the head branch when merging. Automatic branch deletion is off, so tick it in the web UI or pass `--delete-branch` above.
+- Because nothing else from the branch reaches `main`, the title and body must still describe the whole change after the last fixup.
+
 ## Release process
 
 Releases are tagged commits, not a branch.
