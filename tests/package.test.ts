@@ -68,6 +68,14 @@ test('locale files carry the bundle display metadata', () => {
   }
 })
 
+test('cordis patch raises the subagent pool to the swarm cap plus one reserve', () => {
+  const patch = readFileSync(join(ROOT, 'cordis.patch.yml'), 'utf8')
+  assert.match(
+    patch,
+    /- id: subagent\s*\n\s+name: '@deepseek-ai\/dsh-subagent'\s*\n\s+config:\s*\n\s+maxActiveSubagents: 11/,
+  )
+})
+
 test('cordis patch inserts the host plugin at a path the loader can open', () => {
   const patch = readFileSync(join(ROOT, 'cordis.patch.yml'), 'utf8')
   assert.match(patch, /id: ethos-host/)
