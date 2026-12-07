@@ -151,8 +151,9 @@ Use the **DSH Ethos** preset for the intended role-enforced workflows. `/ethos-s
 
 ### `/ethos-autopilot` says a goal is already active
 
-- One loop authority per Session. Finish or cancel the current goal first (`/ethos-cancel`), or continue the existing goal instead of starting a second one.
-- A completed goal can be replaced; a paused or blocked goal is resumed when budget remains.
+- One loop authority per Session. `/ethos-autopilot`, `/ethos-ralph`, `/ethos-team`, and `/ethos-swarm` all refuse while another loop holds the Session, and the refusal names the loop that holds it and the target you asked for.
+- `/ethos-cancel` is the way out: it clears the goal, leaves plan mode, disables Team, and clears `.ethos/state`. A loop that already finished still holds the Session until you cancel, so the sequence for a second loop is `cancel → start`, not `start` twice.
+- Cancelling is also what drops a paused or blocked goal's remaining round budget, because it clears the goal along with the recorded mode. There is no command-level resume once a loop mode is recorded.
 
 ### Team commands are missing
 
