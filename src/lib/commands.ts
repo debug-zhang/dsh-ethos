@@ -77,6 +77,72 @@ function ensureGoal(ctx: HostContext, agent: AgentRef, objective: string): GoalA
   }
 }
 
+/**
+ * Modes that own a session loop.
+ *
+ * Only these refuse a second loop. `plan` and `execute` are deliberately absent:
+ * `plan → execute` is an intended path, and `interview`, `review`, `verify`, and
+ * `ralplan` are passes the human drives one step at a time rather than loops that
+ * keep running on their own.
+ */
+const LOOP_MODES: readonly string[] = Object.freeze(['autopilot', 'ralph', 'team', 'swarm'])
+
+/**
+ * Render a target command as the phrase that follows "before starting".
+ *
+ * `/ethos-swarm` and `/ethos-team` read as nouns and need an article. The swarm
+ * goal refusal is already pinned by a test, so this keeps that wording
+ * byte-identical rather than renaming a message no acceptance criterion asks to
+ * change.
+ */
+function loopStartPhrase(target: string): string {
+  if (target === 'swarm') return 'a swarm'
+  if (target === 'team') return 'a team'
+  return target
+}
+
+/**
+ * Refuse a command that would arm a second loop authority in this session.
+ *
+ * The invariant "one primary loop authority per Session" is already claimed by
+ * the prompt and five skill/doc passages, but prose cannot observe another
+ * command's arming. This is the only layer that can: it runs before the
+ * follow-up turn is delivered and before the handler writes state, and it reads
+ * the two records a loop leaves behind — the DSH goal and `.ethos/state`.
+ *
+ * `target` is exempt from the goal branch, not from the mode branch.
+ * `/ethos-autopilot` keeps that exemption so `ensureGoal` can adopt, resume, or
+ * replace a goal, but the exemption only decides anything while no loop mode is
+ * recorded: once autopilot has written its own mode, a second `/ethos-autopilot`
+ * is refused like any other re-arm. That is the hole this closes (a second
+ * `/ethos-swarm` used to pass every check it had), so do not "restore" adopt by
+ * exempting autopilot from the mode branch.
+ */
+function refuseCompetingLoop(
+  ctx: HostContext,
+  state: StateService,
+  agent: AgentRef,
+  target: string,
+): CommandResult | null {
+  try {
+    const goal = resolveService(ctx, agent, 'goals')?.get(agent)
+    if (target !== 'autopilot' && goal !== null && goal !== undefined
+      && (goal.phase === 'active' || goal.phase === 'paused' || goal.phase === 'blocked')) {
+      return fail(`The session already has a goal (${goal.phase}); run /ethos-cancel before starting ${loopStartPhrase(target)}.`)
+    }
+  } catch (error) {
+    // A goal read failure blocks every target except autopilot, which already
+    // reports it as an in-session warning through `ensureGoal`.
+    if (target !== 'autopilot') return fail(`cannot read the session goal: ${describeError(error)}`)
+  }
+
+  const mode = state.read(agent).mode
+  if (LOOP_MODES.includes(mode)) {
+    return fail(`The session already runs ${mode}; run /ethos-cancel before starting ${loopStartPhrase(target)}.`)
+  }
+  return null
+}
+
 function clearGoal(ctx: HostContext, agent: AgentRef): string {
   const goals = resolveService(ctx, agent, 'goals')
   if (goals === undefined) return 'goal service unavailable'
@@ -189,6 +255,8 @@ export function registerCommands(ctx: HostContext, state: StateService): Dispose
     handler: ({ agent, rawInput }) => {
       const task = taskText(rawInput)
       if (task === '') return fail('Usage: /ethos-autopilot <idea or task>')
+      const competing = refuseCompetingLoop(ctx, state, agent, 'autopilot')
+      if (competing !== null) return competing
       const { goal, warning } = ensureGoal(ctx, agent, task)
       state.write(agent, {
         mode: 'autopilot',
@@ -217,6 +285,8 @@ export function registerCommands(ctx: HostContext, state: StateService): Dispose
     handler: ({ agent, rawInput }) => {
       const task = taskText(rawInput)
       if (task === '') return fail('Usage: /ethos-ralph <task>')
+      const competing = refuseCompetingLoop(ctx, state, agent, 'ralph')
+      if (competing !== null) return competing
       state.write(agent, { mode: 'ralph', phase: 'prd', task })
       try {
         deliverFollowup(agent, skillInvocation(
@@ -271,6 +341,8 @@ export function registerCommands(ctx: HostContext, state: StateService): Dispose
     input: { hint: '<task>' },
     handler: async ({ agent, rawInput }) => {
       const task = taskText(rawInput)
+      const competing = refuseCompetingLoop(ctx, state, agent, 'team')
+      if (competing !== null) return competing
       const teams = resolveService(ctx, agent, 'agentTeams')
       if (teams === undefined) return fail('Team service is unavailable in this profile.')
       try {
@@ -300,6 +372,8 @@ export function registerCommands(ctx: HostContext, state: StateService): Dispose
     handler: async ({ agent, rawInput }) => {
       const task = taskText(rawInput)
       if (task === '') return fail('Usage: /ethos-swarm <task>')
+      const competing = refuseCompetingLoop(ctx, state, agent, 'swarm')
+      if (competing !== null) return competing
 
       const presets = resolveService(ctx, agent, 'agentPresets')
       if (presets === undefined) {
@@ -313,17 +387,6 @@ export function registerCommands(ctx: HostContext, state: StateService): Dispose
       }
       if (presetId !== 'ethos') {
         return fail(`/ethos-swarm requires the DSH Ethos preset (current: ${presetId ?? 'unknown'}); switch the session preset and retry.`)
-      }
-
-      const goals = resolveService(ctx, agent, 'goals')
-      try {
-        const goal = goals?.get(agent)
-        if (goal !== null && goal !== undefined
-          && (goal.phase === 'active' || goal.phase === 'paused' || goal.phase === 'blocked')) {
-          return fail(`The session already has a goal (${goal.phase}); run /ethos-cancel before starting a swarm.`)
-        }
-      } catch (error) {
-        return fail(`cannot read the session goal: ${describeError(error)}`)
       }
 
       const planMode = resolveService(ctx, agent, 'planMode')

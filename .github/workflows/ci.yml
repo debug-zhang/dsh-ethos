@@ -31,7 +31,7 @@ jobs:
           # summary counters (`# tests` / `# pass`) count nested subtests
           # correctly, while `grep '^ok '` only sees column-0 lines, so a suite
           # that uses `t.test()` fails `ok == total` even when every test passes.
-          expected=74
+          expected=82
           total=$(awk '$1=="#" && $2=="tests"{v=$3} END{print v+0}' /tmp/tap.txt)
           pass=$(awk '$1=="#" && $2=="pass"{v=$3} END{print v+0}' /tmp/tap.txt)
           fail=$(awk '$1=="#" && $2=="fail"{v=$3} END{print v+0}' /tmp/tap.txt)
