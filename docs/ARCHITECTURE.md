@@ -10,7 +10,7 @@ The bundle is written in TypeScript. `src/` is the only hand-written executable 
 @deepseek-ai/dsh-base
 → @deepseek-ai/dsh-web-app (or Desktop's equivalent)
 → dsh-ethos
-   ├─ cordis.patch.yml        insert ethos-host
+   ├─ cordis.patch.yml        insert ethos-host + subagent pool override
    ├─ presets/ethos.patch.yml insert preset-ethos
    └─ presets/agents.patch.yml insert 5 child presets
 → profile/cordis.patch.yml
@@ -156,7 +156,7 @@ All child presets include compaction, a `time-context`, and `tool-subagent-contr
 
 ### Swarm
 
-`/ethos-swarm <task>` is a flat parallel mode on the same Team board. The Lead stays thin: it captures a baseline, creates one task per slice (`write_scopes` for write lanes, none for audit lanes), spawns four workers by default (an `ethos-exec` write lane or an `ethos-explore`/`ethos-review` audit lane, chosen per slice) and one `ethos-verify` verifier in one batch, then integrates. The protocol caps the tree at 10 active children; the bundle raises the host `maxActiveSubagents` pool from 8 to 10 so the cap is reachable. Every child inherits the Session model; there is no second orchestrator model.
+`/ethos-swarm <task>` is a flat parallel mode on the same Team board. The Lead stays thin: it captures a baseline, creates one task per slice (`write_scopes` for write lanes, none for audit lanes), spawns one worker per slice, up to four by default (an `ethos-exec` write lane or an `ethos-explore`/`ethos-review` audit lane, chosen per slice) and one `ethos-verify` verifier in one batch, then integrates. The protocol caps the tree at 10 active children; the bundle sets the host `maxActiveSubagents` pool to 11 (10 protocol slots plus one spare) so the cap is reachable and a stalled worker can be replaced. Every child inherits the Session model; there is no second orchestrator model.
 
 Workers claim their own task, keep it `in_progress` until the verifier replies `VERDICT: PASS`, and complete it themselves. Coordination is peer to peer through `send_message`, not a Lead relay. There is no board file: the Team task board is authoritative, and the Web Team panel is the live view. `maxDepth: 1` keeps the tree flat. `/ethos-cancel` clears the mode without force-stopping children, because the subagent service's drain closes admission for the whole Session.
 

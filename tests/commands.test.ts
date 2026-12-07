@@ -272,7 +272,7 @@ test('/ethos-swarm enables Team mode, records the mode, and starts the skill tur
     assert.equal(harness.messages.length, 1)
     assert.match(harness.messages[0].content[0].text, /ethos-swarm/)
     assert.match(harness.messages[0].content[0].text, /thin lead/)
-    assert.match(harness.messages[0].content[0].text, /spawn 4 workers and 1 verifier/)
+    assert.match(harness.messages[0].content[0].text, /up to 4 workers, and 1 verifier/)
     const state = harness.state.read(harness.agent)
     assert.equal(state.mode, 'swarm')
     assert.equal(state.phase, 'fanout')

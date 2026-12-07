@@ -22,7 +22,7 @@ Stop before spawning if any check fails; report the failed check instead of impr
 2. `team_task_list` is callable, so Team mode is on. The command enabled it; if the tool is missing, stop.
 3. No goal is active, paused, or blocked, and plan mode is off. The command refuses these; re-check before writing tasks.
 4. There are at least two independent slices with disjoint write scopes, or at least two read-only audit targets. If not, stop and name `ethos-execute` for sequential write work, or `ethos-review` for a single review.
-5. The tree will have at most 10 active children. Start one worker per independent slice, up to four workers by default, plus one verifier (5 active). Expand beyond four only while the verifier keeps up and the write scopes stay disjoint; never exceed 10 active. This bundle raises the runtime `maxActiveSubagents` to 10; a profile patch that lowers it wins, and the pool is shared with fixes.
+5. The tree will have at most 10 active children by protocol. Start one worker per independent slice, up to four workers by default, plus one verifier (5 active). Expand beyond four only while the verifier keeps up and the write scopes stay disjoint; never exceed 10 active. This bundle sets the runtime `maxActiveSubagents` pool to 11: 10 protocol slots plus one spare for a replacement. A profile patch that lowers it wins; the pool belongs to this tree, and every top-level session has its own.
 6. Shared files are Lead-owned and excluded from every worker scope: package manifests and locks, `README*`, `CHANGELOG.md`, `docs/`, `dist/`, `.github/`.
 
 ## Baseline before spawning
@@ -108,9 +108,9 @@ There is no board file. Do not create `.ethos/swarm/board.md`, do not add a boar
 - A stuck or token-exhausted worker: steer once with `send_message`; if it stays idle, ask the user to interrupt it, then reassign or reopen the task. Check the diff for half-written work.
 - Write-scope overlap: stop the later claim, serialize the slices, or split them again; never auto-merge.
 - Team mode turned off mid-run: workers lose board tools. Stop new work, ask the user to re-enable Team, and resume from the board; do not clear state.
-- Capacity exhausted: reduce lanes and wait for existing children; the pool is shared with every delegation in the tree.
+- Capacity exhausted: reduce lanes and wait for existing children. At the 10-active protocol cap, stop a stalled child from the Agents panel to free a slot; the 11-slot pool has one spare for a replacement.
 - A verifier that quotes the author instead of running commands is not verifying. Ask for a command and an exit code, or treat the result as inconclusive.
 
 ## Cost
 
-Parallelism costs tokens; the exact multiplier for this harness is **not measured**. A live swarm is the acceptance test for this protocol: the repository's static checks exercise the command and the preset composition, not a running swarm, so runtime behavior and cost are **not measured** here. The default is four workers plus a verifier (5 active) when the task has four independent slices; the cap is 10 active. That is enough to overlap real work without a notification storm. Idle workers are free, but every settlement wakes the Lead, so keep summaries short and handle one notice at a time.
+Parallelism costs tokens; the exact multiplier for this harness is **not measured**. A live swarm is the acceptance test for this protocol: the repository's static checks exercise the command and the preset composition, not a running swarm, so runtime behavior and cost are **not measured** here. The default is one worker per slice, up to four workers plus a verifier (5 active) when the task has four independent slices; the cap is 10 active and the runtime pool is 11 (one spare). That is enough to overlap real work without a notification storm. Idle workers are free, but every settlement wakes the Lead, so keep summaries short and handle one notice at a time.
