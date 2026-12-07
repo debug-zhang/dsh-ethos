@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The one-loop-authority invariant is enforced at the command boundary instead of being stated in prose only. `/ethos-autopilot`, `/ethos-ralph`, `/ethos-team`, and `/ethos-swarm` now refuse to arm a second loop: a live goal (`active`, `paused`, or `blocked`) blocks every target except `/ethos-autopilot`, which keeps its adopt semantics, and a recorded `.ethos/state` mode of `autopilot`, `ralph`, `team`, or `swarm` blocks every target including its own. The refusal runs before `ensureGoal`, before `teams.setEnabled`, and before any state write, and names both the running loop and the target. This closes a second `/ethos-swarm`, which used to pass every check it had because swarm writes its own mode after its checks and nothing read the recorded mode back. `/ethos-plan` → `/ethos-execute` still runs: `plan`, `execute`, `interview`, `review`, `verify`, and `ralplan` are passes, not loops. No new command, skill, or script; CI's unit-test pin moves to 80.
+
 ## [0.2.0] - 2026-12-07
 
 ### Added
