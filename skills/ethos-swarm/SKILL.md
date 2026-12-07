@@ -10,7 +10,7 @@ A swarm is several workers on independent slices, a verifier in the room from th
 
 ## When to use it
 
-- Use it for work with at least two independent slices, or for a read-only audit of two or more targets, when a single context or serial execution is the bottleneck. Start one worker per slice; the default is four workers plus one verifier.
+- Use it for work with at least two independent slices, or for a read-only audit of two or more targets, when a single context or serial execution is the bottleneck. Start one worker per slice; the default is four workers plus one verifier when the task has four slices.
 - Do not use it for one file, a two-minute change, or work that cannot be split. Stop and use `ethos-execute` for sequential implementation, or `ethos-review` for a single review.
 - One loop per session. Do not start a goal, the `ralph` tool, a plan, or `/ethos-team` while a swarm is running.
 
