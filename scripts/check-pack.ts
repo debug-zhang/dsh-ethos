@@ -157,8 +157,8 @@ try {
       if (result.name !== 'ethos-host') fail(`entry name is ${JSON.stringify(result.name)}`)
       if (result.inject?.join(',') !== 'commands,skills') fail(`entry inject is ${JSON.stringify(result.inject)}`)
       if (result.apply !== 'function') fail(`entry apply is ${JSON.stringify(result.apply)}`)
-      if (result.skills !== 23) fail(`apply registered ${result.skills} skills, expected 23`)
-      if (result.commands !== 15) fail(`apply registered ${result.commands} commands, expected 15`)
+      if (result.skills !== 14) fail(`apply registered ${result.skills} skills, expected 14`)
+      if (result.commands !== 9) fail(`apply registered ${result.commands} commands, expected 9`)
     }
   }
 
@@ -177,7 +177,7 @@ try {
   if (process.exitCode === undefined || process.exitCode === 0) {
     console.log(
       `OK dsh-ethos from node_modules: name=ethos-host inject=commands,skills apply=function `
-      + `skills=23 commands=15 rows=${rowIds.length} presets=${presetIds.length} host=${hostName}`,
+      + `skills=14 commands=9 rows=${rowIds.length} presets=${presetIds.length} host=${hostName}`,
     )
   }
 } catch (error) {

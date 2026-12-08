@@ -50,7 +50,7 @@ test('idle writes drop transient fields', () => {
   try {
     const state = createStateService(fakeContext(directory))
     const agent = fakeAgent(directory)
-    state.write(agent, { mode: 'team', phase: 'exec', task: 'x' })
+    state.write(agent, { mode: 'swarm', phase: 'fanout', task: 'x' })
     const idle = state.write(agent, { mode: 'idle' })
     assert.equal(idle.phase, null)
     assert.equal(idle.task, null)
@@ -76,7 +76,7 @@ test('scaffold creates directories and a local gitignore idempotently', () => {
     assert.match(readFileSync(join(first.root, '.gitignore'), 'utf8'), /state\//)
     assert.match(readFileSync(join(first.root, '.gitignore'), 'utf8'), /research\//)
     assert.match(readFileSync(join(first.root, '.gitignore'), 'utf8'), /notepad\.md/)
-    assert.match(readFileSync(join(first.root, '.gitignore'), 'utf8'), /prd-baseline\.json/)
+    assert.doesNotMatch(readFileSync(join(first.root, '.gitignore'), 'utf8'), /prd/)
     assert.match(readFileSync(join(first.root, 'config.json'), 'utf8'), /"version": 1/)
 
     for (const file of SCAFFOLD_FILES) {

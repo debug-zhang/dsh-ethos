@@ -19,7 +19,7 @@ test('main preset declares the ethos composition', () => {
   for (const preset of ['ethos-explore', 'ethos-plan', 'ethos-exec', 'ethos-review', 'ethos-verify']) {
     assert.match(main, new RegExp(`^ {20}- ${preset}$`, 'm'))
   }
-  assert.match(main, /tool-ralph/)
+  assert.equal(/tool-ralph/.test(main), false, 'the main preset must not ship the removed ralph tool')
   assert.match(main, /maxDepth: 1/)
 })
 

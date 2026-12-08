@@ -90,7 +90,7 @@ Releases are tagged commits, not a branch.
    echo "verify:install exit=$?"    # must be 0
    ```
 
-   This is a required manual gate: CI does not install the DSH CLI. The log must show `skills=23 commands=15`. A `--dump-config` row alone was green on the broken 0.1.4 and 0.1.5 releases, so row presence is not accepted as verification.
+   This is a required manual gate: CI does not install the DSH CLI. The log must show `skills=14 commands=9`. A `--dump-config` row alone was green on the broken 0.1.4 and 0.1.5 releases, so row presence is not accepted as verification.
 4. Open a pull request from the release branch and squash-merge it once CI is green (see [Merging](#merging)); `main` is protected, so the release cannot be pushed directly.
 5. `git tag -a vx.y.z -m "dsh-ethos vx.y.z"` on the squashed release commit on `main`.
 6. `node scripts/release-check.ts` must exit `0`; it is the release gate.

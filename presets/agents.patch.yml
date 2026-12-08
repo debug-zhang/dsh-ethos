@@ -312,6 +312,8 @@
             name: '@deepseek-ai/dsh-tool-subagent-control'
             config:
               interrupt: false
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
           - id: compaction
             name: cordis:group
             group: true

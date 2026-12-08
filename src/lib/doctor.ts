@@ -1,5 +1,5 @@
 /**
- * `/ethos-doctor`: a small, honest health check.
+ * `/ethos doctor`: a small, honest health check.
  *
  * It reports what it can observe from the live services and the filesystem.
  * A missing optional capability is a WARN, not a failure; a missing preset or
@@ -74,22 +74,16 @@ export const EXPECTED_PRESETS: readonly string[] = Object.freeze([
 export const EXPECTED_COMMANDS: readonly string[] = Object.freeze([
   'ethos',
   'ethos-setup',
-  'ethos-doctor',
   'ethos-plan',
-  'ethos-autopilot',
-  'ethos-ralph',
-  'ethos-ralplan',
-  'ethos-interview',
-  'ethos-team',
-  'ethos-swarm',
   'ethos-execute',
-  'ethos-verify',
+  'ethos-swarm',
+  'ethos-autopilot',
+  'ethos-remember',
   'ethos-review',
   'ethos-cancel',
-  'ethos-remember',
 ])
 
-/** Lines plus the overall verdict rendered by `/ethos-doctor`. */
+/** Lines plus the overall verdict rendered by `/ethos doctor`. */
 export interface DoctorReport {
   lines: string[]
   ok: boolean

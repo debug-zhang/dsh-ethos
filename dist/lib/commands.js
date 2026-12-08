@@ -62,25 +62,22 @@ function ensureGoal(ctx, agent, objective) {
 /**
  * Modes that own a session loop.
  *
- * Only these refuse a second loop. `plan` and `execute` are deliberately absent:
- * `plan → execute` is an intended path, and `interview`, `review`, `verify`, and
- * `ralplan` are passes the human drives one step at a time rather than loops that
- * keep running on their own.
+ * Only these refuse a second loop. `plan`, `execute`, `review`, and `remember`
+ * are deliberately absent: the user surface is plan → execute / swarm /
+ * autopilot, and review plus remember are passes the human drives one step at a
+ * time rather than loops that keep running on their own.
  */
-const LOOP_MODES = Object.freeze(['autopilot', 'ralph', 'team', 'swarm']);
+const LOOP_MODES = Object.freeze(['autopilot', 'swarm']);
 /**
  * Render a target command as the phrase that follows "before starting".
  *
- * `/ethos-swarm` and `/ethos-team` read as nouns and need an article. The swarm
- * goal refusal is already pinned by a test, so this keeps that wording
- * byte-identical rather than renaming a message no acceptance criterion asks to
- * change.
+ * `/ethos-swarm` reads as a noun and needs an article. The swarm goal refusal is
+ * already pinned by a test, so this keeps that wording byte-identical rather
+ * than renaming a message no acceptance criterion asks to change.
  */
 function loopStartPhrase(target) {
     if (target === 'swarm')
         return 'a swarm';
-    if (target === 'team')
-        return 'a team';
     return target;
 }
 /**
@@ -120,6 +117,51 @@ function refuseCompetingLoop(ctx, state, agent, target) {
     }
     return null;
 }
+/**
+ * Turn plan mode off before a command that writes files.
+ *
+ * `/ethos-plan` is the only command that turns plan mode on, and the approval
+ * path (`exit_plan_mode`) runs inside the model turn rather than the command
+ * plane. A write command therefore cannot assume the guard was released: it
+ * releases it itself and says so. A failure is a refusal, because a command that
+ * cannot turn the guard off must not start writing.
+ */
+function releasePlanMode(ctx, agent) {
+    const planMode = resolveService(ctx, agent, 'planMode');
+    if (planMode === undefined)
+        return '';
+    try {
+        if (planMode.get(agent)?.active !== true)
+            return '';
+        planMode.set(agent, false);
+        return 'Plan mode is off; the approved plan is the input for this run.';
+    }
+    catch (error) {
+        return fail(`Plan mode is on and could not be turned off: ${describeError(error)}`);
+    }
+}
+/** How long a recorded plan task stays adoptable by `/ethos-autopilot`. */
+const PLAN_ADOPTION_WINDOW_MS = 24 * 60 * 60 * 1000;
+/**
+ * The plan task recorded by `/ethos-plan` in this session, if it is recent.
+ *
+ * The command plane owns this record, so adoption never trusts a file the model
+ * can edit. A stale record is dropped rather than guessed at, and a user who
+ * types a task always starts from the idea instead.
+ */
+function adoptablePlan(state, agent) {
+    const current = state.read(agent);
+    if (current.mode !== 'plan')
+        return null;
+    const task = String(current.task ?? '').trim();
+    if (task === '')
+        return null;
+    const updatedAt = Number(current.updatedAt ?? 0);
+    const age = Date.now() - updatedAt;
+    if (!Number.isFinite(age) || age < 0 || age > PLAN_ADOPTION_WINDOW_MS)
+        return null;
+    return { task, ageMinutes: Math.round(age / 60000) };
+}
 function clearGoal(ctx, agent) {
     const goals = resolveService(ctx, agent, 'goals');
     if (goals === undefined)
@@ -146,8 +188,8 @@ function formatStatus(state, agent) {
         `Goal: ${goal} | Plan: ${status.planActive ? 'on' : 'off'} | Team: ${status.teamActive ? 'on' : 'off'}`,
         `Artifacts: ${status.root}`,
         `State: ${status.statePath}`,
-        'Workflows: /ethos-plan, /ethos-execute, /ethos-review, /ethos-verify, /ethos-team, /ethos-swarm, /ethos-autopilot, /ethos-ralph, /ethos-ralplan, /ethos-interview.',
-        'Utilities: /ethos-setup, /ethos-doctor, /ethos-remember, /ethos-cancel.',
+        'Paths: /ethos-plan → /ethos-execute | /ethos-swarm | /ethos-autopilot; /ethos-swarm and /ethos-autopilot also start directly.',
+        'Utilities: /ethos-setup, /ethos-remember, /ethos-review, /ethos-cancel. Health: /ethos doctor.',
     ].join('\n');
 }
 export function registerCommands(ctx, state) {
@@ -157,8 +199,19 @@ export function registerCommands(ctx, state) {
     };
     register({
         name: 'ethos',
-        description: 'Show DSH Ethos mode, goal, plan, team, and artifact status',
-        handler: ({ agent }) => ok(formatStatus(state, agent)),
+        description: 'Show DSH Ethos status; /ethos doctor runs the health check',
+        input: { hint: '[doctor]' },
+        handler: ({ agent, rawInput }) => {
+            const argument = taskText(rawInput).toLowerCase();
+            if (argument === '')
+                return ok(formatStatus(state, agent));
+            if (argument !== 'doctor')
+                return fail('Usage: /ethos or /ethos doctor');
+            return runDoctor(ctx, state, agent).then(report => ({
+                kind: report.ok ? 'success' : 'error',
+                text: [...report.lines, '', report.ok ? 'PASS' : 'FAIL — repair the failing rows before relying on the preset.'].join('\n'),
+            }));
+        },
     });
     register({
         name: 'ethos-setup',
@@ -174,25 +227,13 @@ export function registerCommands(ctx, state) {
                     `Root: ${layout.root}`,
                     created,
                     '',
-                    'Commit .ethos/memory.md, .ethos/wiki/, and .ethos/specs/ if you want shared project artifacts; keep state/, plans/, handoffs/, verification/, research/, prd.json, and config.json local.',
+                    'Commit .ethos/memory.md, .ethos/wiki/, and .ethos/specs/ if you want shared project artifacts; keep state/, plans/, handoffs/, verification/, research/, and config.json local.',
                     'Optional: add one pointer line to AGENTS.md: "For multi-agent workflows, use dsh-ethos (/ethos)."',
                 ].join('\n'));
             }
             catch (error) {
                 return fail(`cannot create .ethos: ${describeError(error)}`);
             }
-        },
-    });
-    register({
-        name: 'ethos-doctor',
-        description: 'Check presets, skills, commands, state, git, and optional gh',
-        handler: async ({ agent }) => {
-            const report = await runDoctor(ctx, state, agent);
-            const verdict = report.ok ? 'PASS' : 'FAIL — repair the failing rows before relying on the preset.';
-            return {
-                kind: report.ok ? 'success' : 'error',
-                text: [...report.lines, '', verdict].join('\n'),
-            };
         },
     });
     register({
@@ -226,116 +267,60 @@ export function registerCommands(ctx, state) {
     });
     register({
         name: 'ethos-autopilot',
-        description: 'Start the phased autonomous workflow with a durable DSH goal',
-        input: { hint: '<idea or task>' },
+        description: 'Run end-to-end autonomy from an idea or an adopted approved plan',
+        input: { hint: '<idea or plan>' },
         handler: ({ agent, rawInput }) => {
             const task = taskText(rawInput);
-            if (task === '')
-                return fail('Usage: /ethos-autopilot <idea or task>');
             const competing = refuseCompetingLoop(ctx, state, agent, 'autopilot');
             if (competing !== null)
                 return competing;
-            const { goal, warning } = ensureGoal(ctx, agent, task);
+            const goals = resolveService(ctx, agent, 'goals');
+            let existingGoal;
+            try {
+                existingGoal = goals?.get(agent);
+            }
+            catch {
+                // A goal read failure is reported as a warning by `ensureGoal`; autopilot
+                // can still run in-session, so this check must not block the command.
+                existingGoal = undefined;
+            }
+            if (existingGoal !== null && existingGoal !== undefined && existingGoal.phase === 'active'
+                && state.read(agent).mode !== 'autopilot') {
+                return fail('The session already has an active goal; run /ethos-cancel before starting autopilot from a plan.');
+            }
+            const adopted = task === '' ? adoptablePlan(state, agent) : null;
+            if (task === '' && adopted === null) {
+                return fail('Usage: /ethos-autopilot <idea or task>, or run /ethos-plan first and then /ethos-autopilot.');
+            }
+            const planNote = releasePlanMode(ctx, agent);
+            if (typeof planNote !== 'string')
+                return planNote;
+            const objective = adopted === null ? task : adopted.task;
+            const { goal, warning } = ensureGoal(ctx, agent, objective);
             state.write(agent, {
                 mode: 'autopilot',
-                phase: 'expansion',
-                task,
+                phase: adopted === null ? 'expansion' : 'execution',
+                task: objective,
                 goalId: goal?.id ?? null,
             });
             const goalNote = goal === null
                 ? `The goal could not be armed: ${warning ?? 'unknown reason'}. Continue in-session and report the limitation.`
-                : `A durable DSH goal is active (${MAX_GOAL_ROUNDS} rounds max). One loop authority only: do not also start ralph or Team.`;
+                : `A durable DSH goal is active (${MAX_GOAL_ROUNDS} rounds max). One loop authority only: do not start another loop.`;
+            const adoptNote = adopted === null
+                ? ''
+                : `Adopted the plan recorded by this session ${adopted.ageMinutes} minutes ago. Start at Phase 2 and skip Phase 0 and Phase 1; read the newest file under .ethos/plans/ for the plan detail.`;
+            const note = [goalNote, adoptNote, planNote].filter(part => part !== '').join('\n\n');
             try {
-                deliverFollowup(agent, skillInvocation('ethos-autopilot', 'ethos-autopilot', task, goalNote));
+                deliverFollowup(agent, skillInvocation('ethos-autopilot', 'ethos-autopilot', objective, note));
+                if (adopted !== null) {
+                    return ok(`DSH Ethos autopilot adopted the plan task "${truncate(objective)}" (${adopted.ageMinutes} minutes old) and starts at Phase 2.`);
+                }
                 return ok(goal === null
                     ? 'DSH Ethos autopilot started without a goal; see the follow-up turn for the limitation.'
                     : 'DSH Ethos autopilot started with a durable goal.');
             }
             catch (error) {
                 return fail(`autopilot state was written but the follow-up turn could not start: ${describeError(error)}`);
-            }
-        },
-    });
-    register({
-        name: 'ethos-ralph',
-        description: 'Run the ralph fresh-agent loop against a PRD-style objective',
-        input: { hint: '<task>' },
-        handler: ({ agent, rawInput }) => {
-            const task = taskText(rawInput);
-            if (task === '')
-                return fail('Usage: /ethos-ralph <task>');
-            const competing = refuseCompetingLoop(ctx, state, agent, 'ralph');
-            if (competing !== null)
-                return competing;
-            state.write(agent, { mode: 'ralph', phase: 'prd', task });
-            try {
-                deliverFollowup(agent, skillInvocation('ethos-ralph', 'ethos-ralph', task, 'Use the native `ralph` tool for fresh-agent rounds. Do not create a competing goal or Team board. Completion and blockers are worker reports; verify them before claiming success.'));
-                return ok('DSH Ethos ralph started. The skill will build the PRD and use the native ralph tool.');
-            }
-            catch (error) {
-                return fail(`ralph armed but the follow-up turn could not start: ${describeError(error)}`);
-            }
-        },
-    });
-    register({
-        name: 'ethos-ralplan',
-        description: 'Run planner → architect → critic consensus planning',
-        input: { hint: '<task>' },
-        handler: ({ agent, rawInput }) => {
-            const task = taskText(rawInput);
-            if (task === '')
-                return fail('Usage: /ethos-ralplan <task>');
-            state.write(agent, { mode: 'ralplan', phase: 'draft', task });
-            try {
-                deliverFollowup(agent, skillInvocation('ethos-ralplan', 'ethos-ralplan', task));
-                return ok('DSH Ethos ralplan started. Three independent planning passes will run before the final plan.');
-            }
-            catch (error) {
-                return fail(`ralplan armed but the follow-up turn could not start: ${describeError(error)}`);
-            }
-        },
-    });
-    register({
-        name: 'ethos-interview',
-        description: 'Run the Socratic deep interview with an ambiguity gate',
-        input: { hint: '<idea>' },
-        handler: ({ agent, rawInput }) => {
-            const task = taskText(rawInput);
-            state.write(agent, { mode: 'interview', phase: 'clarify', task: task === '' ? null : task });
-            try {
-                deliverFollowup(agent, skillInvocation('ethos-interview', 'ethos-deep-interview', task));
-                return ok('DSH Ethos interview started. The skill will ask one focused question at a time.');
-            }
-            catch (error) {
-                return fail(`interview armed but the follow-up turn could not start: ${describeError(error)}`);
-            }
-        },
-    });
-    register({
-        name: 'ethos-team',
-        description: 'Enable Team mode and run the staged team workflow',
-        input: { hint: '<task>' },
-        handler: async ({ agent, rawInput }) => {
-            const task = taskText(rawInput);
-            const competing = refuseCompetingLoop(ctx, state, agent, 'team');
-            if (competing !== null)
-                return competing;
-            const teams = resolveService(ctx, agent, 'agentTeams');
-            if (teams === undefined)
-                return fail('Team service is unavailable in this profile.');
-            try {
-                await teams.setEnabled(agent, true);
-            }
-            catch (error) {
-                return fail(`cannot enable Team mode: ${describeError(error)}`);
-            }
-            state.write(agent, { mode: 'team', phase: 'plan', task: task === '' ? null : task });
-            try {
-                deliverFollowup(agent, skillInvocation('ethos-team', 'ethos-team', task, 'Team mode is on. Create shared tasks with team_task_create before spawning teammates, and keep stage handoffs in .ethos/handoffs/.'));
-                return ok('Team mode enabled. DSH Ethos team workflow started.');
-            }
-            catch (error) {
-                return fail(`Team mode enabled but the follow-up turn could not start: ${describeError(error)}`);
             }
         },
     });
@@ -364,15 +349,9 @@ export function registerCommands(ctx, state) {
             if (presetId !== 'ethos') {
                 return fail(`/ethos-swarm requires the DSH Ethos preset (current: ${presetId ?? 'unknown'}); switch the session preset and retry.`);
             }
-            const planMode = resolveService(ctx, agent, 'planMode');
-            try {
-                if (planMode?.get(agent)?.active === true) {
-                    return fail('Plan mode is on; leave plan mode before starting a swarm.');
-                }
-            }
-            catch (error) {
-                return fail(`cannot read plan mode: ${describeError(error)}`);
-            }
+            const planNote = releasePlanMode(ctx, agent);
+            if (typeof planNote !== 'string')
+                return planNote;
             const teams = resolveService(ctx, agent, 'agentTeams');
             if (teams === undefined)
                 return fail('Team service is unavailable in this profile.');
@@ -383,8 +362,10 @@ export function registerCommands(ctx, state) {
                 return fail(`cannot enable Team mode: ${describeError(error)}`);
             }
             state.write(agent, { mode: 'swarm', phase: 'fanout', task });
+            const leadNote = 'Team mode is on. You are the thin lead: capture the baseline, slice the work, create Team tasks with disjoint write scopes for write lanes and no write scope for audit lanes, spawn one worker per independent slice, up to 4 workers, and 1 verifier together, then end your turn. Workers inherit this session\'s model. Do not create a goal, another loop, or a plan. The verifier is independent and the author must not complete before PASS.';
+            const note = [leadNote, planNote].filter(part => part !== '').join('\n\n');
             try {
-                deliverFollowup(agent, skillInvocation('ethos-swarm', 'ethos-swarm', task, 'Team mode is on. You are the thin lead: capture the baseline, slice the work, create Team tasks with disjoint write scopes for write lanes and no write scope for audit lanes, spawn one worker per independent slice, up to 4 workers, and 1 verifier together, then end your turn. Workers inherit this session\'s model. Do not create a goal, a ralph loop, or a plan. The verifier is independent and the author must not complete before PASS.'));
+                deliverFollowup(agent, skillInvocation('ethos-swarm', 'ethos-swarm', task, note));
                 return ok('DSH Ethos swarm started. Team mode enabled; the lead will capture the baseline and spawn lanes plus a verifier.');
             }
             catch (error) {
@@ -394,14 +375,19 @@ export function registerCommands(ctx, state) {
     });
     register({
         name: 'ethos-execute',
-        description: 'Carry an approved task through to verified code',
+        description: 'Carry an approved task through to verified code with an evidence matrix',
         input: { hint: '<task>' },
         handler: ({ agent, rawInput }) => {
             const task = taskText(rawInput);
-            state.write(agent, { mode: 'execute', phase: 'build', task: task === '' ? null : task });
+            const planNote = releasePlanMode(ctx, agent);
+            if (typeof planNote !== 'string')
+                return planNote;
+            const current = state.read(agent);
+            const kept = task === '' ? current.task : task;
+            state.write(agent, { mode: 'execute', phase: 'build', task: kept });
             try {
-                deliverFollowup(agent, skillInvocation('ethos-execute', 'ethos-execute', task));
-                return ok('DSH Ethos execute started.');
+                deliverFollowup(agent, skillInvocation('ethos-execute', 'ethos-execute', kept ?? '', planNote));
+                return ok('DSH Ethos execute started. The evidence matrix is the exit condition.');
             }
             catch (error) {
                 return fail(`execute armed but the follow-up turn could not start: ${describeError(error)}`);
@@ -409,30 +395,16 @@ export function registerCommands(ctx, state) {
         },
     });
     register({
-        name: 'ethos-verify',
-        description: 'Prove the change works and record an evidence matrix',
-        input: { hint: '[target]' },
-        handler: ({ agent, rawInput }) => {
-            const task = taskText(rawInput);
-            state.write(agent, { mode: 'verify', phase: 'verify', task: task === '' ? null : task });
-            try {
-                deliverFollowup(agent, skillInvocation('ethos-verify', 'ethos-verify', task));
-                return ok('DSH Ethos verify started. Every PASS row needs an artifact and an exit code.');
-            }
-            catch (error) {
-                return fail(`verify armed but the follow-up turn could not start: ${describeError(error)}`);
-            }
-        },
-    });
-    register({
         name: 'ethos-review',
-        description: 'Review a change on independent standards and intent axes',
+        description: 'Review a change on standards, intent, and simplification axes',
         input: { hint: '[target]' },
         handler: ({ agent, rawInput }) => {
             const task = taskText(rawInput);
-            state.write(agent, { mode: 'review', phase: 'review', task: task === '' ? null : task });
+            const current = state.read(agent);
+            const kept = task === '' ? current.task : task;
+            state.write(agent, { mode: 'review', phase: 'review', task: kept });
             try {
-                deliverFollowup(agent, skillInvocation('ethos-review', 'ethos-review', task));
+                deliverFollowup(agent, skillInvocation('ethos-review', 'ethos-review', kept ?? ''));
                 return ok('DSH Ethos review started. The author must not be the same active context as the reviewer.');
             }
             catch (error) {

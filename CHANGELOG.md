@@ -6,9 +6,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-08
+
+**This release deliberately ships breaking changes in a patch version.** `CONTRIBUTING.md` lists command and skill names as public contracts, and this collapse removes nine skills and six commands. Pin `#v0.2.0` to stay on the previous surface.
+
 ### Changed
 
-- The one-loop-authority invariant is enforced at the command boundary instead of being stated in prose only. `/ethos-autopilot`, `/ethos-ralph`, `/ethos-team`, and `/ethos-swarm` now refuse to arm a second loop: a live goal (`active`, `paused`, or `blocked`) blocks every target except `/ethos-autopilot`, which is exempt from that branch because `ensureGoal` adopts the goal, and a recorded `.ethos/state` mode of `autopilot`, `ralph`, `team`, or `swarm` blocks every target including its own. The refusal runs before `ensureGoal`, before `teams.setEnabled`, and before any state write, and names the goal phase or the recorded mode, together with the target. This closes a second `/ethos-swarm`, which used to pass every check it had because swarm writes its own mode after its checks and nothing read the recorded mode back. `/ethos-plan` → `/ethos-execute` still runs: `plan`, `execute`, `interview`, `review`, `verify`, and `ralplan` are passes, not loops. Because nothing but `/ethos-cancel` clears the recorded mode, a loop that already finished still needs one `/ethos-cancel` before the Session starts another unless a pass command overwrote the record first; `docs/INSTALL.md`'s troubleshooting section says so. No new command, skill, or script; CI's unit-test pin moves to 82.
+- The workflow surface collapses from 23 skills and 15 commands to 14 skills and 9 commands. Three user paths remain: `/ethos-plan` → `/ethos-execute`, `/ethos-swarm`, or `/ethos-autopilot`; `/ethos-swarm` and `/ethos-autopilot` also start directly.
+- `ethos-plan` absorbs the interview, consensus-planning, and spec modes, and every plan ends with exactly one `Next: execute | swarm | autopilot` line. The planning command records its task in the session state; `/ethos-autopilot` adopts that task when run without an argument, within a 24-hour window, instead of trusting a file the model can edit.
+- `ethos-execute` absorbs the verification workflow: the evidence matrix (command, exit code, expected, observed, verdict, artifact) is now the exit condition, and an independent `ethos-verify` child is required for public-contract, security, manual, or previously-failing checks.
+- `ethos-remember` absorbs recall and wiki into one skill with three actions: recall, write, and lint.
+- `ethos-review` gains the simplification axis; delete-first cleanup lands in `ethos-execute`.
+- The three write commands (`/ethos-execute`, `/ethos-swarm`, `/ethos-autopilot`) turn plan mode off themselves and report it, instead of asking the user to leave it; a failed release is a refusal, because a command that cannot clear the guard must not start writing.
+- A command invoked without a task keeps the task recorded by the previous command instead of erasing it.
+- `/ethos-autopilot` refuses to adopt a plan while an active goal exists, closing the second-autopilot path that a pass command could open by overwriting the recorded mode.
+- The protocol now states the three paths, the parallelism rule (disjoint write scopes, Lead-owned shared files, no nested spawning, at most ten active children), and that autopilot and swarm never call each other.
+- The `ethos-verify` child preset mounts `tool-skill`, so a verifier child can load the verification contract; every other child keeps a self-contained brief.
+- The one-loop-authority invariant stays enforced at the command boundary: `/ethos-autopilot` and `/ethos-swarm` refuse a second loop, naming the recorded mode or the goal phase. The loop-mode list is now `autopilot` and `swarm`.
+
+### Removed
+
+- Commands: `/ethos-doctor` (use `/ethos doctor`), `/ethos-verify`, `/ethos-team`, `/ethos-ralph`, `/ethos-ralplan`, `/ethos-interview`.
+- Skills: `ethos-team`, `ethos-ralph`, `ethos-ralplan`, `ethos-deep-interview`, `ethos-sdd`, `ethos-tdd`, `ethos-slop-cleaner`, `ethos-wiki`, `ethos-recall`.
+- The native `ralph` tool from the main preset.
+- `prd.json` and `prd-baseline.json` from the `.ethos/` scaffold and its generated gitignore.
+
+### Fixed
+
+- `node scripts/check.ts` now fails when a skill, the host source, or the packaged docs still name a removed workflow, and when the packaged skill set drifts from the 14 expected names.
+
+### Tests
+
+- CI pins 79 unit tests. The repository check gains the exact-skill-name, the `ethos-verify` line-budget, and the removed-workflow checks.
 
 ## [0.2.0] - 2026-12-07
 
@@ -134,7 +163,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `.ethos/` artifact workspace for plans, handoffs, specs, verification, research, memory, and wiki.
 - Build-free, dependency-free GitHub installation for DSH `0.2.2-rc.5`.
 
-[Unreleased]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.7...v0.2.0
 [0.1.7]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.6...v0.1.7
 [0.1.6]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.5...v0.1.6

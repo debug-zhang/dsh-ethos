@@ -19,7 +19,7 @@ One row per upstream tree this document is written against, with the decision ap
 
 Its architecture has four layers:
 
-1. **Workflow protocol** — plan → execute → review → verify, autopilot, ralph, team, ralplan, deep-interview.
+1. **Workflow protocol** — plan → execute / swarm / autopilot, with review and verification carried inside the paths.
 2. **Role discipline** — read-only vs writable boundaries and model tiers per agent.
 3. **Skill content** — the concrete procedures.
 4. **Claude Code operations shell** — hook subprocess bridge, keyword injection, statusline HUD, MCP tool server, tmux workers, installer.
@@ -30,24 +30,24 @@ DSH Ethos keeps 1–3 and replaces 4 with DSH-native primitives.
 
 | OMC | Ethos | DSH mechanism |
 |---|---|---|
-| plan / omc-plan | `ethos-plan` | plan mode + ask_user_question |
-| execute | `ethos-execute` | native tools + subagent |
-| review | `ethos-review` | two-axis parallel subagents |
-| verify | `ethos-verify` | evidence matrix + `.ethos/verification/` |
+| plan / omc-plan | `ethos-plan` | plan mode + ambiguity gate + three perspectives + ask_user_question |
+| execute | `ethos-execute` | native tools + subagent + evidence matrix |
+| review | `ethos-review` | parallel subagents on standards and intent |
+| verify | `ethos-execute` (evidence matrix) | `.ethos/verification/` plus the internal `ethos-verify` contract |
 | research | `ethos-research` | web tools + subagents |
-| tdd / sdd | `ethos-tdd` / `ethos-sdd` | discipline + spec artifacts |
-| deep-interview | `ethos-deep-interview` | ask_user_question + ambiguity scoring |
-| ralplan | `ethos-ralplan` | planner/architect/critic subagents |
+| tdd / sdd | `ethos-execute` test-first mode; spec sections in `ethos-plan` | discipline + spec artifacts |
+| deep-interview | `ethos-plan` interview mode | ask_user_question + ambiguity scoring |
+| ralplan | `ethos-plan` three-perspective mode | planner/architect/critic subagents |
 | autopilot | `ethos-autopilot` | durable goal + phases + subagents |
-| ralph | `ethos-ralph` | native ralph tool + PRD-lite |
-| team | `ethos-team` | agentTeams + shared task board |
+| ralph | — | Dropped in v0.2.1: autopilot goal rounds carry persistence; there is no fresh-agent PRD loop |
+| team | — | Dropped in v0.2.1: parallel work is a protocol rule, and `ethos-swarm` carries the write-scope and verifier discipline |
 | — (no OMC counterpart) | `ethos-swarm` | Team board + parallel subagent lanes + `send_message` + `ethos-verify` |
 | debug | `ethos-debug` | session/filesystem evidence |
 | deepinit | `ethos-init` | hierarchical AGENTS.md |
-| ai-slop-cleaner | `ethos-slop-cleaner` | deletion-first cleanup |
+| ai-slop-cleaner | `ethos-review` simplification axis + `ethos-execute` cleanup | deletion-first cleanup |
 | pr | `ethos-pr` | diff, evidence, `gh`, and the Respond half for red CI, review threads, and conflicts |
 | skillify | `ethos-skillify` | write a DSH skill |
-| remember/recall/wiki | `ethos-remember/recall/wiki` | `.ethos/` files |
+| remember/recall/wiki | `ethos-remember` | `.ethos/` files |
 | 19 agents | 5 subagent presets + `ethos-roles` | `allowedAgentPresets` + persona |
 
 ## Adapted migration
@@ -55,11 +55,11 @@ DSH Ethos keeps 1–3 and replaces 4 with DSH-native primitives.
 | OMC | Ethos adaptation |
 |---|---|
 | keyword detector hook | No hook: trigger words live in the skill frontmatter `description` and `whenToUse`, which the `tool-skill` route reads. The `ethos` preset only registers the tool. |
-| Stop hook continuation | DSH goal rounds. Autopilot creates a goal; ralph uses the native ralph tool. There is no stop-state machine. |
+| Stop hook continuation | DSH goal rounds. Autopilot creates a goal and runs phases; there is no stop-state machine. |
 | haiku/sonnet/opus model tiers | No fixed aliases. The subagent tool exposes `modelSelection`; role briefs recommend a route, and the user owns the session model. |
 | cancel state machine | `/ethos-cancel` plus a short skill: pause/clear the goal, leave plan mode, disable Team, clear `.ethos/state`. |
 | verification TSV ledger | A per-session evidence matrix under `.ethos/verification/`, with command logs and exit codes. No concurrent ledger engine. |
-| setup / doctor | `/ethos-setup` and `/ethos-doctor`; project-local only, no global config edits. |
+| setup / doctor | `/ethos-setup` and `/ethos doctor`; project-local only, no global config edits. |
 | HUD | Not implemented. DSH's GoalBar, Team panel, and Trajectory cover live visibility; a composer-dock badge is an optional follow-up. |
 | notifications / session search / LSP / AST | Out of the orchestration core. Notifications belong to DSH webhook plugins; session search and LSP are separate optional capabilities. |
 | graph / checkpoint / lookout | Not in the MVP. Workflow, git, and DSH approvals cover most of the value. |
@@ -85,9 +85,9 @@ DSH Ethos keeps 1–3 and replaces 4 with DSH-native primitives.
 
 | Dimension | OMC | Ethos | Reason |
 |---|---|---|---|
-| Skills | ~85 | 23 | Keep the four-piece workflow, memory, verification, and discipline; drop variants and methodology families that add maintenance without changing outcomes. |
+| Skills | ~85 | 14 | Keep the four-piece workflow, memory, verification, and discipline; drop variants and methodology families that add maintenance without changing outcomes. |
 | Agents | 19 | 6 presets + 19 briefs | A preset enforces capability; a brief carries domain knowledge. Conflating the two was OMC's `planner` mismatch (writable tools, prompt-only read-only claim). |
-| Commands | 21 | 15 | Drop aliases, install/notification commands, and commands that only exist to serve the Claude shell. |
+| Commands | 21 | 9 | Drop aliases, install/notification commands, and commands that only exist to serve the Claude shell. |
 | Hooks | 11 events / 21 scripts | 1 listener | Only `agent/created` is needed, to attach protocol/state context to the `ethos` preset. |
 | Tools | 55 MCP | 0 new | DSH's native tools and services already cover the orchestration surface. |
 
@@ -110,7 +110,7 @@ DSH Ethos keeps 1–3 and replaces 4 with DSH-native primitives.
 Several DSH projects already explore this space, including `hawk2048/oh-my-dsh` (OMC-style skills and commands), `amplifthq/oh-my-dsh` (a curated distribution), `dsh-crew`, `dsh-ensemble`, `dsh-orchestrator`, and `dsh-council`. DSH Ethos does not compete on skill count or dispatcher breadth. Its differences are:
 
 1. **Tool-level role enforcement** through five child presets, not prompt-only role text.
-2. **Evidence gates**: `/ethos-verify` plus `/ethos-doctor`.
+2. **Evidence gates**: the `ethos-execute` matrix plus `/ethos doctor`.
 3. **Auditable artifacts** under `.ethos/` for resume and review.
 4. **Curated skill set** to keep the catalog cheap.
 5. **No install-time build step and no dependencies**, so a GitHub install does not need `allowBuilds`.
