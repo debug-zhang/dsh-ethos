@@ -66,12 +66,12 @@ npm pack --dry-run
 The repository accepts **squash merges only**. Merge commits and rebase merges are turned off in the repository settings, so the web UI and `gh` both offer one option:
 
 ```sh
-gh pr merge <number> --squash --delete-branch
+gh pr merge <number> --squash
 ```
 
 - One commit per pull request lands on `main`, with the pull-request title as its subject. The pull-request body becomes the squash body, so put the `Closes #<n>` line there and write the body as the commit you want to keep.
 - The branch's commits are the review trail, not the history: they are replaced by that single commit. A fixup commit per review round is fine, but do not rely on those messages surviving.
-- Delete the head branch when merging. Automatic branch deletion is off, so tick it in the web UI or pass `--delete-branch` above.
+- Delete the head branch when merging. Automatic branch deletion is on, so a merged pull request removes its own head branch; `--delete-branch` is unnecessary, and passing it is harmless.
 - Because nothing else from the branch reaches `main`, the title and body must still describe the whole change after the last fixup.
 
 `main` is protected: a pull request is required, so a direct `git push origin main` is rejected with `GH006: Protected branch update failed … Changes must be made through a pull request.` The protection applies to administrators too, force-pushes and deletions are off, and review threads have to be resolved before merging. No approving review is required, because this repository has a single maintainer and GitHub does not let an author approve their own pull request — requiring one would make every pull request unmergeable. Turn status checks into a merge requirement only after the job names in `.github/workflows/ci.yml` are frozen, since a rename would otherwise block every merge until the protection rule is updated.
