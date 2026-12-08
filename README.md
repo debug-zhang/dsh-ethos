@@ -252,7 +252,7 @@ Most commands work in any preset that provides the `commands` and `skills` servi
 It selects DSH plan mode and starts the planning skill. Plan mode stays on until you approve, so implementation cannot start silently.
 
 **Where does Ethos keep state?**
-`.ethos/state/<sessionId>.json`, unless `ETHOS_STATE_DIR` moves the root. The file stores mode, phase, and task; goals, plan mode, and Team stay owned by DSH.
+`.ethos/state/<sessionId>.json`, unless `ETHOS_STATE_DIR` moves the root. The file stores mode, phase, task, and the loop authority record; goals, plan mode, and Team stay owned by DSH.
 
 **What should I commit?**
 `specs/`, `memory.md`, and `wiki/`. Plans, handoffs, verification logs, research notes, and per-session state are local by default.

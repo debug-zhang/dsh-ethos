@@ -252,7 +252,7 @@ DSH 生态里已经有 `oh-my-dsh`、`dsh-crew`、`dsh-ensemble`、`dsh-orchestr
 它会选中 DSH plan mode 并启动规划技能。在批准之前 plan mode 一直生效，实现不会悄悄开始。
 
 **Ethos 把状态放在哪里？**
-`.ethos/state/<sessionId>.json`，除非用 `ETHOS_STATE_DIR` 移走根目录。该文件只存模式、阶段与任务；goal、plan mode、Team 由 DSH 持有。
+`.ethos/state/<sessionId>.json`，除非用 `ETHOS_STATE_DIR` 移走根目录。该文件只存模式、阶段、任务与 loop 权威记录；goal、plan mode、Team 由 DSH 持有。
 
 **哪些东西应该提交？**
 `specs/`、`memory.md`、`wiki/`。plans、handoffs、验证日志、调研记录与按 Session 的状态默认留在本地。

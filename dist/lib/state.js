@@ -114,6 +114,7 @@ export function createStateService(ctx, config = {}) {
             phase: null,
             task: null,
             goalId: null,
+            loopAuthority: null,
             startedAt: null,
             updatedAt: null,
             notes: [],

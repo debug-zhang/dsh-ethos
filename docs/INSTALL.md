@@ -142,12 +142,12 @@ Use the **DSH Ethos** preset for the intended role-enforced workflows. `/ethos-s
 - `/ethos doctor` reports `PASS ethos skills: shipped 14, all registered` when the registry sees every packaged name.
 - A project or user skill with the same `ethos-*` name can shadow a packaged one; rename or remove it.
 
-### `/ethos-autopilot` says a goal is already active
+### `/ethos-autopilot` says a goal or a loop is already running
 
-- One loop authority per Session. `/ethos-autopilot` and `/ethos-swarm` refuse when a goal or a recorded mode still marks a loop on this Session, and the refusal names what it found — the goal's phase, or the mode — together with the target you asked for.
+- One loop authority per Session. `/ethos-autopilot` and `/ethos-swarm` refuse when a goal is active, when `.ethos/state` records a loop authority, or while Team mode is still enabled. The refusal names what it found — the goal's phase, the recorded loop mode, or Team — together with the target you asked for.
+- The loop authority is a record of its own (`loopAuthority` in the Session state file), not the recorded `mode`. Only `/ethos-autopilot` and `/ethos-swarm` write it, and only `/ethos-cancel` clears it: a pass command such as `/ethos-plan`, `/ethos-execute`, or `/ethos-review` still rewrites `mode`, but it cannot erase the evidence that a loop is running.
 - `/ethos-autopilot` also refuses to adopt a plan while an active goal exists, because `ensureGoal` would otherwise return the existing goal and the plan would silently inherit it.
-- `/ethos-cancel` is the way out: it clears the goal, leaves plan mode, disables Team, and clears `.ethos/state`.
-- A pass command — `/ethos-plan`, `/ethos-execute`, or `/ethos-review` — overwrites the recorded mode without stopping the loop behind it. The active goal still blocks a new autopilot, so the supported sequence is still `cancel → start`.
+- `/ethos-cancel` is the way out: it clears the goal, leaves plan mode, disables Team, and clears `.ethos/state`, which is what drops the loop record.
 
 ### Team tools are missing
 

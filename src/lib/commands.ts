@@ -80,10 +80,11 @@ function ensureGoal(ctx: HostContext, agent: AgentRef, objective: string): GoalA
 /**
  * Modes that own a session loop.
  *
- * Only these refuse a second loop. `plan`, `execute`, `review`, and `remember`
+ * Only these arm a loop authority. `plan`, `execute`, `review`, and `remember`
  * are deliberately absent: the user surface is plan → execute / swarm /
  * autopilot, and review plus remember are passes the human drives one step at a
- * time rather than loops that keep running on their own.
+ * time rather than loops that keep running on their own. Adding a loop command
+ * means adding its mode here; `recordedLoop` ignores any other value.
  */
 const LOOP_MODES: readonly string[] = Object.freeze(['autopilot', 'swarm'])
 
@@ -100,21 +101,57 @@ function loopStartPhrase(target: string): string {
 }
 
 /**
+ * The loop recorded in this Session's state file, if any.
+ *
+ * The record is read instead of `mode`: a pass command rewrites `mode` on every
+ * run, so a mode-based gate forgets a running loop the moment another command
+ * runs. Only a known `LOOP_MODES` value counts as a record — the field is never
+ * written by anything else, and a hand-edited or future value must not be able
+ * to wedge every session. `/ethos-cancel` drops the record with the state file.
+ */
+function recordedLoop(state: StateService, agent: AgentRef): string | null {
+  const authority = state.read(agent).loopAuthority
+  if (authority === null || typeof authority !== 'object') return null
+  // A hand-edited file can hold any JSON here; the runtime shape is checked
+  // before the value is trusted, so no cast is needed to read it.
+  const mode = String(authority.mode ?? '').trim()
+  return LOOP_MODES.includes(mode) ? mode : null
+}
+
+/**
+ * Whether Team mode is still enabled for this Session.
+ *
+ * Team is a subagent-tree mode rather than a state field: `/ethos-swarm` enables
+ * it and `/ethos-cancel` disables it. It is a second signal because a state file
+ * can be lost, truncated, or hand-edited while the mode stays on. A missing
+ * service or a throwing read is not evidence either way, and must not become a
+ * refusal.
+ */
+function teamLoopEnabled(ctx: HostContext, agent: AgentRef): boolean {
+  try {
+    return resolveService(ctx, agent, 'agentTeams')?.isEnabled(agent) === true
+  } catch {
+    return false
+  }
+}
+
+/**
  * Refuse a command that would arm a second loop authority in this session.
  *
  * The invariant "one primary loop authority per Session" is already claimed by
  * the prompt and five skill/doc passages, but prose cannot observe another
  * command's arming. This is the only layer that can: it runs before the
  * follow-up turn is delivered and before the handler writes state, and it reads
- * the two records a loop leaves behind — the DSH goal and `.ethos/state`.
+ * the three records a loop leaves behind — the DSH goal, the `loopAuthority`
+ * field this command plane writes, and Team mode.
  *
- * `target` is exempt from the goal branch, not from the mode branch.
+ * `target` is exempt from the goal branch, not from the record branch.
  * `/ethos-autopilot` keeps that exemption so `ensureGoal` can adopt, resume, or
- * replace a goal, but the exemption only decides anything while no loop mode is
- * recorded: once autopilot has written its own mode, a second `/ethos-autopilot`
- * is refused like any other re-arm. That is the hole this closes (a second
- * `/ethos-swarm` used to pass every check it had), so do not "restore" adopt by
- * exempting autopilot from the mode branch.
+ * replace a goal, but the exemption only decides anything while no loop is
+ * recorded: once autopilot has written its own record, a second
+ * `/ethos-autopilot` is refused like any other re-arm. That is the hole this
+ * closes (a second `/ethos-swarm` used to pass every check it had), so do not
+ * "restore" adopt by exempting autopilot from the record branch.
  */
 function refuseCompetingLoop(
   ctx: HostContext,
@@ -134,9 +171,12 @@ function refuseCompetingLoop(
     if (target !== 'autopilot') return fail(`cannot read the session goal: ${describeError(error)}`)
   }
 
-  const mode = state.read(agent).mode
-  if (LOOP_MODES.includes(mode)) {
-    return fail(`The session already runs ${mode}; run /ethos-cancel before starting ${loopStartPhrase(target)}.`)
+  const authority = recordedLoop(state, agent)
+  if (authority !== null) {
+    return fail(`The session already runs ${authority}; run /ethos-cancel before starting ${loopStartPhrase(target)}.`)
+  }
+  if (teamLoopEnabled(ctx, agent)) {
+    return fail(`The session already runs team; run /ethos-cancel before starting ${loopStartPhrase(target)}.`)
   }
   return null
 }
@@ -308,7 +348,7 @@ export function registerCommands(ctx: HostContext, state: StateService): Dispose
         existingGoal = undefined
       }
       if (existingGoal !== null && existingGoal !== undefined && existingGoal.phase === 'active'
-        && state.read(agent).mode !== 'autopilot') {
+        && recordedLoop(state, agent) !== 'autopilot') {
         return fail('The session already has an active goal; run /ethos-cancel before starting autopilot from a plan.')
       }
 
@@ -327,6 +367,7 @@ export function registerCommands(ctx: HostContext, state: StateService): Dispose
         phase: adopted === null ? 'expansion' : 'execution',
         task: objective,
         goalId: goal?.id ?? null,
+        loopAuthority: { mode: 'autopilot', task: objective, since: Date.now() },
       })
       const goalNote = goal === null
         ? `The goal could not be armed: ${warning ?? 'unknown reason'}. Continue in-session and report the limitation.`
@@ -384,7 +425,12 @@ export function registerCommands(ctx: HostContext, state: StateService): Dispose
         return fail(`cannot enable Team mode: ${describeError(error)}`)
       }
 
-      state.write(agent, { mode: 'swarm', phase: 'fanout', task })
+      state.write(agent, {
+        mode: 'swarm',
+        phase: 'fanout',
+        task,
+        loopAuthority: { mode: 'swarm', task, since: Date.now() },
+      })
       const leadNote = 'Team mode is on. You are the thin lead: capture the baseline, slice the work, create Team tasks with disjoint write scopes for write lanes and no write scope for audit lanes, spawn one worker per independent slice, up to 4 workers, and 1 verifier together, then end your turn. Workers inherit this session\'s model. Do not create a goal, another loop, or a plan. The verifier is independent and the author must not complete before PASS.'
       const note = [leadNote, planNote].filter(part => part !== '').join('\n\n')
       try {
@@ -479,6 +525,9 @@ export function registerCommands(ctx: HostContext, state: StateService): Dispose
         }
       }
 
+      // Deleting the state file is what drops the recorded loop authority: the
+      // gate reads that record, and `clear` removes it in the same step that
+      // drops mode, phase, task, and the goal id.
       state.clear(agent)
       notes.push('ethos state cleared')
       if (previousMode === 'swarm') {

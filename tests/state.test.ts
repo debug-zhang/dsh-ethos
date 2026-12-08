@@ -162,6 +162,41 @@ test('unknown state keys and modes survive a read/write round trip', () => {
   }
 })
 
+test('a state file with no loopAuthority key loads as null until a loop writes one', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-state-'))
+  try {
+    const state = createStateService(fakeContext(directory))
+    const agent = fakeAgent(directory)
+    const layout = state.paths(agent)
+    mkdirSync(dirname(layout.statePath), { recursive: true })
+    writeFileSync(layout.statePath, `${JSON.stringify({
+      version: 1,
+      sessionId: 'session-1',
+      mode: 'autopilot',
+      notes: [],
+    }, null, 2)}\n`, 'utf8')
+
+    // Today's format has no such key; absence is the "no loop recorded" value.
+    assert.equal(state.read(agent).loopAuthority, null)
+
+    // A pass-command write keeps it null instead of inventing a record.
+    state.write(agent, { mode: 'review', phase: 'review' })
+    assert.equal(state.read(agent).loopAuthority, null)
+    const persisted = JSON.parse(readFileSync(layout.statePath, 'utf8'))
+    assert.equal(persisted.loopAuthority, null)
+
+    // Only a loop command writes the record, and it round-trips with its task.
+    state.write(agent, { mode: 'swarm', loopAuthority: { mode: 'swarm', task: 'audit src', since: 7 } })
+    assert.deepEqual(state.read(agent).loopAuthority, { mode: 'swarm', task: 'audit src', since: 7 })
+
+    // Clearing the state file is what drops the record.
+    state.clear(agent)
+    assert.equal(state.read(agent).loopAuthority, null)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
 test('state files keep the two-space JSON format with a trailing newline', () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-state-'))
   try {

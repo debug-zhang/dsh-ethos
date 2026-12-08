@@ -371,6 +371,35 @@ test('/ethos-swarm refuses a second swarm that the old goal and plan checks let 
   }
 })
 
+test('a pass command overwrites mode but not the recorded loop authority', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+    const first = await harness.callAsync('ethos-swarm', { agent: harness.agent, rawInput: 'audit src' })
+    assert.equal(first.kind, 'success')
+    const authority = harness.state.read(harness.agent).loopAuthority
+    assert.equal(authority?.mode, 'swarm')
+    assert.equal(authority?.task, 'audit src')
+    assert.ok(typeof authority?.since === 'number' && authority.since > 0)
+
+    // The pass command writes `mode` and must leave the loop record alone; that
+    // record is the only thing that still shows a swarm behind the review turn.
+    harness.call('ethos-review', { agent: harness.agent, rawInput: 'look' })
+    assert.equal(harness.state.read(harness.agent).mode, 'review')
+    assert.deepEqual(harness.state.read(harness.agent).loopAuthority, authority)
+    const armed = harness.state.read(harness.agent)
+    harness.messages.length = 0
+
+    const refused = await harness.callAsync('ethos-swarm', { agent: harness.agent, rawInput: 'audit docs' })
+    assert.equal(refused.kind, 'error')
+    assert.equal(refused.text, 'The session already runs swarm; run /ethos-cancel before starting a swarm.')
+    assert.equal(harness.messages.length, 0)
+    assert.deepEqual(harness.state.read(harness.agent), armed)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
 test('/ethos-execute still follows an approved plan', () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
   try {
@@ -388,14 +417,61 @@ test('/ethos-execute still follows an approved plan', () => {
   }
 })
 
-test('/ethos-autopilot refuses an active goal when the mode was overwritten', () => {
+test('/ethos-autopilot refuses a second autopilot after a pass command rewrote the mode', () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
   try {
     const harness = createHarness(directory)
     harness.call('ethos-autopilot', { agent: harness.agent, rawInput: 'first' })
-    // A pass command such as `/ethos-review` rewrites `state.mode`, which drops
-    // the loop-mode refusal; the active goal is then the only record left.
+    // A pass command such as `/ethos-review` rewrites `state.mode`. The loop
+    // authority record survives it, so the second autopilot is refused by the
+    // record branch rather than by the goal branch alone.
     harness.call('ethos-review', { agent: harness.agent, rawInput: 'look' })
+    harness.messages.length = 0
+
+    const refused = harness.call('ethos-autopilot', { agent: harness.agent, rawInput: 'second' })
+    assert.equal(refused.kind, 'error')
+    assert.equal(refused.text, 'The session already runs autopilot; run /ethos-cancel before starting autopilot.')
+    assert.equal(harness.messages.length, 0)
+    assert.equal(harness.getGoal().objective, 'first')
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('/ethos-autopilot refuses after /ethos-plan without arming a second goal', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+    harness.call('ethos-autopilot', { agent: harness.agent, rawInput: 'first' })
+    const firstGoal = harness.getGoal()
+    harness.call('ethos-plan', { agent: harness.agent, rawInput: 'plan the follow-up' })
+    assert.equal(harness.state.read(harness.agent).mode, 'plan')
+    assert.equal(harness.state.read(harness.agent).loopAuthority?.mode, 'autopilot')
+    const armed = harness.state.read(harness.agent)
+    harness.messages.length = 0
+
+    const refused = harness.call('ethos-autopilot', { agent: harness.agent, rawInput: 'second' })
+    assert.equal(refused.kind, 'error')
+    assert.equal(refused.text, 'The session already runs autopilot; run /ethos-cancel before starting autopilot.')
+    assert.equal(harness.messages.length, 0)
+    assert.deepEqual(harness.state.read(harness.agent), armed)
+    // No second goal: the armed one keeps its objective and its round counter.
+    assert.equal(harness.getGoal().objective, firstGoal.objective)
+    assert.equal(harness.getGoal().roundsStarted, firstGoal.roundsStarted)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('/ethos-autopilot refuses an active goal that has no autopilot record', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+    harness.call('ethos-autopilot', { agent: harness.agent, rawInput: 'first' })
+    // Simulates a lost or cleared state file: the goal survives it, so the goal
+    // branch is the only thing left that knows a loop is already armed.
+    harness.state.clear(harness.agent)
+    assert.equal(harness.state.read(harness.agent).loopAuthority, null)
     harness.messages.length = 0
 
     const refused = harness.call('ethos-autopilot', { agent: harness.agent, rawInput: 'second' })
@@ -488,6 +564,62 @@ test('/ethos-cancel clears goal, plan, team, and state', async () => {
     assert.equal(harness.getPlan(), false)
     assert.equal(harness.getTeam(), false)
     assert.equal(harness.state.read(harness.agent).mode, 'idle')
+    assert.equal(harness.state.read(harness.agent).loopAuthority, null)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('Team mode enabled without a loop record still refuses a loop command', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+    // Simulates a state file that was lost, truncated, or hand-edited while Team
+    // mode stayed on: the record is gone, so Team mode is the only evidence.
+    const teams = harness.services.agentTeams as {
+      setEnabled(agent: AgentRef, active: boolean): Promise<void>
+    }
+    await teams.setEnabled(harness.agent, true)
+    assert.equal(harness.getTeam(), true)
+    harness.messages.length = 0
+
+    const autopilot = harness.call('ethos-autopilot', { agent: harness.agent, rawInput: 'ship it' })
+    assert.equal(autopilot.kind, 'error')
+    assert.equal(autopilot.text, 'The session already runs team; run /ethos-cancel before starting autopilot.')
+    const swarm = await harness.callAsync('ethos-swarm', { agent: harness.agent, rawInput: 'audit src' })
+    assert.equal(swarm.kind, 'error')
+    assert.equal(swarm.text, 'The session already runs team; run /ethos-cancel before starting a swarm.')
+    assert.equal(harness.messages.length, 0)
+    assert.equal(harness.state.read(harness.agent).mode, 'idle')
+    assert.equal(harness.state.read(harness.agent).loopAuthority, null)
+
+    // `/ethos-cancel` is the documented way out, and it clears the record too.
+    const cancelled = await harness.callAsync('ethos-cancel', { agent: harness.agent, rawInput: '' })
+    assert.equal(cancelled.kind, 'success')
+    assert.equal(harness.getTeam(), false)
+    const started = harness.call('ethos-autopilot', { agent: harness.agent, rawInput: 'ship it' })
+    assert.equal(started.kind, 'success')
+    assert.equal(harness.messages.length, 1)
+    assert.equal(harness.state.read(harness.agent).loopAuthority?.mode, 'autopilot')
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('an unrecognised loop record value is not treated as a running loop', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+    // The gate only recognises the modes the command plane writes. A hand-edited
+    // or future value must not wedge every loop command until a cancel.
+    harness.state.write(harness.agent, {
+      mode: 'review',
+      loopAuthority: { mode: 'not-a-loop', task: null, since: 1 },
+    })
+    const started = harness.call('ethos-autopilot', { agent: harness.agent, rawInput: 'ship it' })
+    assert.equal(started.kind, 'success')
+    assert.equal(harness.messages.length, 1)
+    assert.equal(harness.state.read(harness.agent).loopAuthority?.mode, 'autopilot')
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }

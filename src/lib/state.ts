@@ -81,6 +81,23 @@ const SCAFFOLD_CONTENT: Readonly<Record<string, string>> = Object.freeze({
   ].join('\n'),
 })
 
+/**
+ * The loop this Session's command plane armed.
+ *
+ * `mode` is "what is this Session doing now", so any command may overwrite it.
+ * This record is the durable fact behind the "one primary loop authority per
+ * Session" invariant: only the loop commands write it, pass commands never
+ * touch it, and `/ethos-cancel` clears the whole state file that holds it.
+ */
+export interface LoopAuthority {
+  /** The command that armed the loop; only a known loop mode is recognised. */
+  mode: string
+  /** The task text that command carried, for the refusal message and status. */
+  task: string | null
+  /** Epoch milliseconds when the loop was armed. */
+  since: number
+}
+
 /** Persisted session state. Unknown keys survive a round trip unchanged. */
 export interface EthosState {
   version: number
@@ -89,6 +106,7 @@ export interface EthosState {
   phase: string | null
   task: string | null
   goalId: string | null
+  loopAuthority: LoopAuthority | null
   startedAt: number | null
   updatedAt: number | null
   notes: string[]
@@ -199,6 +217,7 @@ export function createStateService(ctx: ServiceResolver, config: EthosConfig = {
       phase: null,
       task: null,
       goalId: null,
+      loopAuthority: null,
       startedAt: null,
       updatedAt: null,
       notes: [],

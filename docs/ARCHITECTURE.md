@@ -108,6 +108,8 @@ The injected message tells the model to load the named `ethos-*` skill with the 
 
 `mode` and `phase` are an entrance marker, not a progress log. Only command handlers write them; skills and prompts must not hand-edit `.ethos/state/*.json`. `phase` names the workflow stage at entry (`planning`, `expansion`, `build`, …), while progress inside a stage belongs to `todo_write`. The invariant is `phase !== null` only while `mode !== 'idle'`: an `idle` write nulls `phase`, `task`, `goalId`, and `startedAt` in `src/lib/state.ts`.
 
+`loopAuthority` is the exception that keeps the loop gate honest: it is the loop this command plane armed (`{ mode, task, since }`), written only by `/ethos-autopilot` and `/ethos-swarm` and cleared only by `/ethos-cancel`, because a pass command that rewrote `mode` would otherwise erase the only evidence a loop is running. `src/lib/commands.ts` reads it, the DSH goal, and Team mode — not `mode` — to refuse a second loop.
+
 `ensureScaffold` creates `state/`, `plans/`, `handoffs/`, `specs/`, `verification/`, `research/`, and `wiki/`, then writes the `memory.md`, `notepad.md`, and `wiki/index.md` skeletons exported as `SCAFFOLD_FILES`, plus a local `.gitignore` and `config.json`. It is idempotent and never overwrites an existing file; `created` lists exactly what it wrote, which is what `/ethos-setup` prints. `memory.md` and `wiki/` are committable; `notepad.md`, `prd.json`, `prd-baseline.json`, and `config.json` stay local through the scaffold `.gitignore`.
 
 ### Doctor

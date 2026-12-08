@@ -356,6 +356,7 @@ test('state JSON bytes are pinned under a frozen clock', (t) => {
       phase: 'planning',
       task: 'oracle',
       goalId: null,
+      loopAuthority: null,
       startedAt: 1_800_000_000_000,
       updatedAt: 1_800_000_000_000,
       notes: [],
