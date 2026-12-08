@@ -120,7 +120,7 @@ The host plugin registers the `ethos-*` skills and `/ethos-*` commands at profil
 | `ethos:protocol` and `ethos:state` prompt context | No; only when a skill loads | Yes, attached to the Session |
 | Ethos persona | No | Yes |
 
-Use the **DSH Ethos** preset for the intended role-enforced workflows. `/ethos-swarm` is enforced at both the command and the skill preflight; it has no Standard fallback. The Standard preset is fine for a quick `/ethos-plan`, `/ethos-verify`, memory, or setup/doctor command, with the limitations above.
+Use the **DSH Ethos** preset for the intended role-enforced workflows. `/ethos-swarm` is enforced at both the command and the skill preflight; it has no Standard fallback. The Standard preset is fine for a quick `/ethos-plan`, `/ethos-execute`, memory, or `/ethos doctor` command, with the limitations above.
 
 ## Troubleshooting
 

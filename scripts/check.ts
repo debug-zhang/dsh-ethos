@@ -242,6 +242,9 @@ function scanForRemovedConcepts(relative: string): void {
   for (const entry of readdirSync(join(ROOT, relative), { withFileTypes: true })) {
     const child = `${relative}/${entry.name}`
     if (entry.isDirectory()) {
+      // Release notes are historical records: an old note naming a removed
+      // workflow is accurate for the release it describes.
+      if (child === '.github/release-notes') continue
       scanForRemovedConcepts(child)
       continue
     }
@@ -251,7 +254,7 @@ function scanForRemovedConcepts(relative: string): void {
     if (hit !== undefined) staleReferences.push(`${child}: ${hit}`)
   }
 }
-for (const surface of ['skills', 'src']) scanForRemovedConcepts(surface)
+for (const surface of ['skills', 'src', 'docs', '.github']) scanForRemovedConcepts(surface)
 check(staleReferences.length === 0, 'no removed workflow named in skills or src', staleReferences.join('; '))
 
 // --- documentation gate ----------------------------------------------------
