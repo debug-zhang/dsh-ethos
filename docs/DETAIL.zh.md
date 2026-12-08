@@ -29,7 +29,7 @@ DSH Ethos 是一个 DeepSeek Harness bundle，为多智能体工作提供**角�
 - 不接管 profile，不提供独立 CLI，不做发行版。
 - 不实现 Claude Code hook 兼容层、MCP 工具桥、tmux worker 或 statusline。
 - 不修改全局 `~/.dsh` 配置；只写项目 `.ethos/`。
-- 目标、plan、team 与子代理由 DSH 原生服务持有；Ethos 只记录模式/阶段与产物路径。
+- 目标、plan、team 与子代理由 DSH 原生服务持有；Ethos 只记录模式/阶段、loop 权威记录与产物路径。
 
 ## 安装要求
 

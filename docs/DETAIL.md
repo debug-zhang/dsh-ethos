@@ -29,7 +29,7 @@ Skills also trigger from natural language. Their descriptions carry the trigger 
 - No profile takeover, no standalone CLI, no distribution.
 - No Claude Code hook compatibility layer, MCP tool bridge, tmux worker, or statusline.
 - No changes to global `~/.dsh` configuration; only the project `.ethos/` is written.
-- Goals, plan mode, Team, and subagents stay owned by DSH; Ethos records mode, phase, and artifact paths.
+- Goals, plan mode, Team, and subagents stay owned by DSH; Ethos records mode, phase, the loop authority record, and artifact paths.
 
 ## Requirements
 

@@ -123,16 +123,12 @@ function recordedLoop(state: StateService, agent: AgentRef): string | null {
  *
  * Team is a subagent-tree mode rather than a state field: `/ethos-swarm` enables
  * it and `/ethos-cancel` disables it. It is a second signal because a state file
- * can be lost, truncated, or hand-edited while the mode stays on. A missing
- * service or a throwing read is not evidence either way, and must not become a
- * refusal.
+ * can be lost, truncated, or hand-edited while the mode stays on. `teamOf`
+ * already owns the "a missing service or a throwing read is unknown, not a
+ * refusal" contract, so this gate does not re-implement the probe.
  */
-function teamLoopEnabled(ctx: HostContext, agent: AgentRef): boolean {
-  try {
-    return resolveService(ctx, agent, 'agentTeams')?.isEnabled(agent) === true
-  } catch {
-    return false
-  }
+function teamLoopEnabled(state: StateService, agent: AgentRef): boolean {
+  return state.teamOf(agent) === true
 }
 
 /**
@@ -175,8 +171,10 @@ function refuseCompetingLoop(
   if (authority !== null) {
     return fail(`The session already runs ${authority}; run /ethos-cancel before starting ${loopStartPhrase(target)}.`)
   }
-  if (teamLoopEnabled(ctx, agent)) {
-    return fail(`The session already runs team; run /ethos-cancel before starting ${loopStartPhrase(target)}.`)
+  if (teamLoopEnabled(state, agent)) {
+    // The cheapest way out is leaving Team in the Session panel; cancelling is
+    // the heavier option because it also drops the goal and the recorded loop.
+    return fail(`Team mode is still enabled; turn it off in the Session panel, or run /ethos-cancel before starting ${loopStartPhrase(target)}.`)
   }
   return null
 }
@@ -347,8 +345,10 @@ export function registerCommands(ctx: HostContext, state: StateService): Dispose
         // can still run in-session, so this check must not block the command.
         existingGoal = undefined
       }
-      if (existingGoal !== null && existingGoal !== undefined && existingGoal.phase === 'active'
-        && recordedLoop(state, agent) !== 'autopilot') {
+      // The gate already returned for any recorded loop, so an active goal here
+      // means it was armed outside this autopilot. Adopting it would inherit an
+      // objective the user did not ask for, so this refuses like before.
+      if (existingGoal !== null && existingGoal !== undefined && existingGoal.phase === 'active') {
         return fail('The session already has an active goal; run /ethos-cancel before starting autopilot from a plan.')
       }
 
@@ -500,6 +500,10 @@ export function registerCommands(ctx: HostContext, state: StateService): Dispose
     description: 'Stop Ethos modes, clear the goal, plan, and Team selections',
     handler: async ({ agent }) => {
       const previousMode = state.read(agent).mode
+      // A pass command overwrites `mode`, so it is not the only evidence: the
+      // loop record still names a swarm whose children may be running, and the
+      // warning below must not depend on which command ran last.
+      const previousLoop = recordedLoop(state, agent)
       const notes: string[] = []
       notes.push(clearGoal(ctx, agent))
 
@@ -530,7 +534,7 @@ export function registerCommands(ctx: HostContext, state: StateService): Dispose
       // drops mode, phase, task, and the goal id.
       state.clear(agent)
       notes.push('ethos state cleared')
-      if (previousMode === 'swarm') {
+      if (previousMode === 'swarm' || previousLoop === 'swarm') {
         notes.push('running subagents are not force-stopped (interrupt them from the Agents panel)')
       }
       return ok(`DSH Ethos cancelled: ${notes.join('; ')}.`)

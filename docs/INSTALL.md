@@ -145,6 +145,7 @@ Use the **DSH Ethos** preset for the intended role-enforced workflows. `/ethos-s
 ### `/ethos-autopilot` says a goal or a loop is already running
 
 - One loop authority per Session. `/ethos-autopilot` and `/ethos-swarm` refuse when a goal is active, when `.ethos/state` records a loop authority, or while Team mode is still enabled. The refusal names what it found — the goal's phase, the recorded loop mode, or Team — together with the target you asked for.
+- When the refusal names Team, leaving Team in the Session panel is enough to retry; `/ethos-cancel` is the heavier way out because it also clears the goal, plan mode, and the state file.
 - The loop authority is a record of its own (`loopAuthority` in the Session state file), not the recorded `mode`. Only `/ethos-autopilot` and `/ethos-swarm` write it, and only `/ethos-cancel` clears it: a pass command such as `/ethos-plan`, `/ethos-execute`, or `/ethos-review` still rewrites `mode`, but it cannot erase the evidence that a loop is running.
 - `/ethos-autopilot` also refuses to adopt a plan while an active goal exists, because `ensureGoal` would otherwise return the existing goal and the plan would silently inherit it.
 - `/ethos-cancel` is the way out: it clears the goal, leaves plan mode, disables Team, and clears `.ethos/state`, which is what drops the loop record.

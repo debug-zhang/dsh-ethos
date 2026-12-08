@@ -92,9 +92,9 @@ const SCAFFOLD_CONTENT: Readonly<Record<string, string>> = Object.freeze({
 export interface LoopAuthority {
   /** The command that armed the loop; only a known loop mode is recognised. */
   mode: string
-  /** The task text that command carried, for the refusal message and status. */
+  /** The task text that command carried. Diagnostic only; no reader renders it. */
   task: string | null
-  /** Epoch milliseconds when the loop was armed. */
+  /** Epoch milliseconds when the loop was armed. Diagnostic only. */
   since: number
 }
 
