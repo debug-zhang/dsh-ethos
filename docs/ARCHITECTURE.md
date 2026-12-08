@@ -193,6 +193,6 @@ user text or /ethos-* command
 - A skill that fails validation or registration is logged and skipped; the rest still load.
 - A malformed state file is treated as idle and repaired on the next write.
 - A failed follow-up leaves the command result as an error and does not claim that work started.
-- `/ethos-cancel` in swarm mode reports that running children were not force-stopped; the user interrupts them from the Agents panel. It never calls `drainDescendants`, which would close admission for the rest of the Session.
+- `/ethos-cancel` reports that running children were not force-stopped when the session recorded a swarm — even if a pass command has since rewritten `mode`; the user interrupts them from the Agents panel. It never calls `drainDescendants`, which would close admission for the rest of the Session.
 - Plugin unload disposes skills, commands, and the prompt listener in reverse registration order.
 - Installing or removing the bundle affects every session in the profile; a new session is required to observe preset changes.

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The loop-authority gate reads a durable `loopAuthority` record in the Session state file instead of the recorded `mode`, so a pass command (`/ethos-plan`, `/ethos-execute`, `/ethos-review`) can no longer erase the evidence that `/ethos-autopilot` or `/ethos-swarm` is still running. Team mode stays enabled as a second signal. Old state files load unchanged (`loopAuthority: null`), and `/ethos-cancel` still clears the record.
+- A loop command refused because Team mode is still on now says so and offers leaving Team in the Session panel first; `/ethos-cancel` remains the heavier way out.
+- `/ethos-cancel` warns that running swarm children were not force-stopped when the loop record still names a swarm, even if a pass command rewrote `mode` after it started.
 
 ## [0.2.2] - 2026-12-08
 
