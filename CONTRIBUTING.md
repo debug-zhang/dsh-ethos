@@ -74,6 +74,8 @@ gh pr merge <number> --squash --delete-branch
 - Delete the head branch when merging. Automatic branch deletion is off, so tick it in the web UI or pass `--delete-branch` above.
 - Because nothing else from the branch reaches `main`, the title and body must still describe the whole change after the last fixup.
 
+`main` is protected: a pull request is required, so a direct `git push origin main` is rejected with `GH006: Protected branch update failed … Changes must be made through a pull request.` The protection applies to administrators too, force-pushes and deletions are off, and review threads have to be resolved before merging. No approving review is required, because this repository has a single maintainer and GitHub does not let an author approve their own pull request — requiring one would make every pull request unmergeable. Turn status checks into a merge requirement only after the job names in `.github/workflows/ci.yml` are frozen, since a rename would otherwise block every merge until the protection rule is updated.
+
 ## Release process
 
 Releases are tagged commits, not a branch.
@@ -89,8 +91,8 @@ Releases are tagged commits, not a branch.
    ```
 
    This is a required manual gate: CI does not install the DSH CLI. The log must show `skills=23 commands=15`. A `--dump-config` row alone was green on the broken 0.1.4 and 0.1.5 releases, so row presence is not accepted as verification.
-4. Commit, push `main`, and wait for CI.
-5. `git tag -a vx.y.z -m "dsh-ethos vx.y.z"` on the release commit.
+4. Open a pull request from the release branch and squash-merge it once CI is green (see [Merging](#merging)); `main` is protected, so the release cannot be pushed directly.
+5. `git tag -a vx.y.z -m "dsh-ethos vx.y.z"` on the squashed release commit on `main`.
 6. `node scripts/release-check.ts` must exit `0`; it is the release gate.
 7. Push the tag and create the GitHub Release from `.github/release-notes/vx.y.z.md`.
 
