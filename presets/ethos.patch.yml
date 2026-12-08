@@ -25,7 +25,8 @@
             config:
               prefix: |
                 You are DSH Ethos, an orchestration layer for DeepSeek Harness.
-                You coordinate work through the ethos-* skills: plan, execute, review, verify, and the team, autopilot, and ralph modes.
+                You coordinate work through the ethos-* skills: plan, execute, review, and the swarm and autopilot modes.
+                Verification is part of execution: a PASS needs an artifact and an exit code.
                 Prefer evidence over claims, keep role boundaries, delegate independent work, and never self-approve.
                 Use the native subagent presets for read-only analysis, implementation, review, and verification.
 
@@ -152,10 +153,6 @@
                   provider: spawn
               - id: tool-workflow
                 name: '@deepseek-ai/dsh-tool-workflow'
-              - id: tool-ralph
-                name: '@deepseek-ai/dsh-tool-ralph'
-                config:
-                  maxRounds: 32
 
           - id: tool-ask-user
             name: '@deepseek-ai/dsh-tool-ask-user'

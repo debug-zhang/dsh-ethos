@@ -16,9 +16,9 @@
   <img alt="Runtime dependencies: 0" src="https://img.shields.io/badge/runtime%20dependencies-0-2ea043">
 </p>
 
-> Plan → execute → review → verify. Roles are enforced by tool boundaries, and "done" requires evidence.
+> Three paths: plan → execute / swarm / autopilot. Roles are enforced by tool boundaries, and "done" requires evidence.
 
-DSH Ethos is a DeepSeek Harness plugin bundle that brings [oh-my-claudecode](https://github.com/Yeachan-Heo/oh-my-claudecode)'s workflow protocol to DSH-native primitives. It does not emulate Claude Code Stop hooks, MCP tool bridges, tmux workers, or a statusline. DSH owns goals, plan mode, Team, and the native ralph loop; Ethos owns the protocol, the presets, and the artifacts.
+DSH Ethos is a DeepSeek Harness plugin bundle that brings [oh-my-claudecode](https://github.com/Yeachan-Heo/oh-my-claudecode)'s workflow protocol to DSH-native primitives. It does not emulate Claude Code Stop hooks, MCP tool bridges, tmux workers, or a statusline. DSH owns goals, plan mode, Team, and subagents; Ethos owns the protocol, the presets, and the artifacts.
 
 [Quick start](#quick-start) · [Commands](#commands) · [Skills](#skills) · [Presets](#presets) · [Architecture](#architecture) · [FAQ](#faq) · [Install guide](docs/INSTALL.md)
 
@@ -28,8 +28,8 @@ DSH Ethos is a DeepSeek Harness plugin bundle that brings [oh-my-claudecode](htt
 
 ## What it is
 
-- **23 curated skills** for planning, execution, review, verification, autonomous work, memory, and engineering discipline.
-- **15 `/ethos-*` commands** that wire each workflow into the live Session.
+- **14 curated skills** for planning, execution, review, verification, autonomous work, memory, and engineering discipline.
+- **9 `/ethos-*` commands** that wire each workflow into the live Session.
 - **6 agent presets** with capability-scoped tool sets, so a read-only reviewer cannot write or shell.
 - **An auditable `.ethos/` workspace** for plans, handoffs, specs, verification evidence, research, memory, and wiki pages.
 - **Zero runtime dependencies, no install-time build.** Prebuilt ESM ships in `dist/`, installable straight from GitHub.
@@ -72,11 +72,11 @@ DSH Ethos is a DeepSeek Harness plugin bundle that brings [oh-my-claudecode](htt
 | Difference | How it works |
 |---|---|
 | Roles are enforced, not requested | Five subagent presets compose their tools; read-only roles receive no write, edit, or shell |
-| Completion needs evidence | `/ethos-verify` requires commands, exit codes, and artifact files; a claim without an artifact is not a PASS |
+| Completion needs evidence | `/ethos-execute` requires an evidence matrix with commands, exit codes, and artifacts; a claim without an artifact is not a PASS |
 | State is auditable | Plans, handoffs, verification, memory, and wiki live under `.ethos/` in the project |
-| Curated, not maximal | 23 skills keep the catalog cheap and the workflows sharp |
+| Curated, not maximal | 14 skills keep the catalog cheap and the workflows sharp |
 | Zero-build install | Prebuilt ESM in `dist/`, no dependencies, no `prepare`; a GitHub install needs no `allowBuilds` |
-| Native mapping | goal / plan mode / Team / ralph / subagent / workflow, with no Claude shell to emulate |
+| Native mapping | goal / plan mode / Team / subagent / workflow, with no Claude shell to emulate |
 
 <a id="quick-start" name="quick-start"></a>
 
@@ -103,22 +103,18 @@ Then:
 1. Create a Session and select the **DSH Ethos** preset.
 2. Run `/ethos` to see mode, goal, plan, team, and artifact paths.
 3. Run `/ethos-setup` to create the project `.ethos/` workspace.
-4. Pick a workflow:
+4. Pick a path:
 
-| Workflow | Start with |
+| Path | Start with |
 |---|---|
-| Plan before code | `/ethos-plan <task>` |
-| Carry an approved task to verified code | `/ethos-execute <task>` |
-| Independent review | `/ethos-review` |
-| Evidence matrix | `/ethos-verify` |
-| Autonomous work with a durable goal | `/ethos-autopilot <idea>` |
-| PRD plus fresh-agent rounds | `/ethos-ralph <task>` |
-| Consensus planning | `/ethos-ralplan <task>` |
-| Socratic clarification | `/ethos-interview <idea>` |
-| Staged team pipeline | `/ethos-team <task>` |
-| Flat parallel swarm with an independent verifier | `/ethos-swarm <task>` |
+| Plan first, then pick the next step | `/ethos-plan <task>` |
+| Carry an approved plan to verified code | `/ethos-execute [task]` |
+| Parallel slices, disjoint write scopes, independent verifier | `/ethos-swarm <task>` |
+| Unattended run from an idea or an approved plan | `/ethos-autopilot [idea or plan]` |
 
-Natural language works too: "autopilot a REST API", "ralplan this migration", "team fix the TypeScript errors", "swarm the audit across src and docs" (the swarm requires the DSH Ethos preset). The skill descriptions carry the triggers.
+An approved plan ends with exactly one `Next: execute | swarm | autopilot` line, so the planning turn recommends the path that fits. `/ethos-swarm` and `/ethos-autopilot` also start directly.
+
+Natural language works too: "autopilot a REST API", "swarm the audit across src and docs" (the swarm requires the DSH Ethos preset). The skill descriptions carry the triggers.
 
 Remove the bundle with `dsh plugin --profile <name> remove dsh-ethos`.
 
@@ -129,30 +125,29 @@ Remove the bundle with `dsh plugin --profile <name> remove dsh-ethos`.
 | Command | Purpose |
 |---|---|
 | `/ethos` | Show mode, goal, plan, team, and artifact paths |
+| `/ethos doctor` | Health check for presets, skills, commands, state, git, and optional `gh` |
 | `/ethos-setup` | Create `.ethos/` and its local gitignore |
-| `/ethos-doctor` | Check presets, skills, commands, state, git, and optional `gh` |
-| `/ethos-plan` | Enter plan mode and run the planning workflow |
-| `/ethos-execute` | Carry an approved task through to verified code |
-| `/ethos-review` | Independent standards and intent review |
-| `/ethos-verify` | Build an evidence matrix with commands and exit codes |
-| `/ethos-autopilot` | Six-phase autonomous workflow with a durable goal |
-| `/ethos-ralph` | PRD plus the native ralph loop |
-| `/ethos-ralplan` | Planner → architect → critic consensus planning |
-| `/ethos-interview` | Socratic interview with an ambiguity gate |
-| `/ethos-team` | Enable Team mode and run the staged pipeline |
-| `/ethos-swarm` | Enable Team mode and run parallel lanes with peer messaging and an independent verifier |
-| `/ethos-remember` | Write durable memory, notepad notes, or a wiki page |
+| `/ethos-plan` | Enter plan mode, clarify, and end with one `Next:` line |
+| `/ethos-execute` | Carry an approved task to verified code with an evidence matrix |
+| `/ethos-autopilot` | Run from an idea, or adopt the plan recorded in this session |
+| `/ethos-swarm` | Parallel lanes with disjoint write scopes and an independent verifier |
+| `/ethos-review` | Independent standards, intent, and simplification review |
+| `/ethos-remember` | Recall or record memory, notepad notes, or a wiki page |
 | `/ethos-cancel` | Clear goal, plan, team, and Ethos state |
+
+`/ethos-review` is the side path: the execute and autopilot flows use it on their own, and you can run it directly when you want a second opinion.
 
 <a id="skills" name="skills"></a>
 
 ## Skills
 
-**Workflow** — [plan](skills/ethos-plan/SKILL.md), [execute](skills/ethos-execute/SKILL.md), [review](skills/ethos-review/SKILL.md), [verify](skills/ethos-verify/SKILL.md), [autopilot](skills/ethos-autopilot/SKILL.md), [ralph](skills/ethos-ralph/SKILL.md), [ralplan](skills/ethos-ralplan/SKILL.md), [deep interview](skills/ethos-deep-interview/SKILL.md), [team](skills/ethos-team/SKILL.md), [swarm](skills/ethos-swarm/SKILL.md), [cancel](skills/ethos-cancel/SKILL.md).
+**Three paths** — [plan](skills/ethos-plan/SKILL.md), [execute](skills/ethos-execute/SKILL.md), [swarm](skills/ethos-swarm/SKILL.md), [autopilot](skills/ethos-autopilot/SKILL.md).
 
-**Memory and context** — [remember](skills/ethos-remember/SKILL.md), [recall](skills/ethos-recall/SKILL.md), [wiki](skills/ethos-wiki/SKILL.md).
+**Memory** — [remember](skills/ethos-remember/SKILL.md): recall, write, and lint in one place.
 
-**Engineering discipline** — [debug](skills/ethos-debug/SKILL.md), [research](skills/ethos-research/SKILL.md), [tdd](skills/ethos-tdd/SKILL.md), [sdd](skills/ethos-sdd/SKILL.md), [init](skills/ethos-init/SKILL.md), [slop cleaner](skills/ethos-slop-cleaner/SKILL.md), [pr](skills/ethos-pr/SKILL.md), [skillify](skills/ethos-skillify/SKILL.md).
+**Review and verification** — [review](skills/ethos-review/SKILL.md) is the independent pass; [verify](skills/ethos-verify/SKILL.md) is the internal read-only contract that execute and the verifier children load (no command).
+
+**Engineering discipline** — [debug](skills/ethos-debug/SKILL.md), [research](skills/ethos-research/SKILL.md), [pr](skills/ethos-pr/SKILL.md), [init](skills/ethos-init/SKILL.md), [skillify](skills/ethos-skillify/SKILL.md).
 
 **Role library** — [roles](skills/ethos-roles/SKILL.md): 19 role briefs plus the preset map.
 
@@ -162,12 +157,12 @@ Remove the bundle with `dsh plugin --profile <name> remove dsh-ethos`.
 
 | Preset | Use | Tool boundary |
 |---|---|---|
-| `ethos` | Main Session | Full tools plus goal, plan mode, Team, ralph, workflow |
+| `ethos` | Main Session | Full tools plus goal, plan mode, Team, workflow |
 | `ethos-explore` | Read-only discovery | No write, edit, or shell |
 | `ethos-plan` | Read-only planning | No write or edit; web fetch and search |
 | `ethos-exec` | Implementation | Shell, filesystem, jobs, todo |
 | `ethos-review` | Read-only review | No write, edit, or shell |
-| `ethos-verify` | Verification | Shell, read-only filesystem, jobs, todo |
+| `ethos-verify` | Verification | Shell, read-only filesystem, jobs, todo; can load skills |
 
 The main preset exposes the five child presets through `allowedAgentPresets`, so the model chooses `agent_preset` per task instead of relying on a prompt-only boundary. `subagent` calls that omit `agent_preset` default to `ethos-exec`.
 
@@ -177,13 +172,12 @@ The main preset exposes the five child presets through `allowedAgentPresets`, so
 
 ```mermaid
 flowchart TD
-  U[Human] --> C["/ethos-* commands (15)"]
-  C --> S["ethos-* skills (23)"]
+  U[Human] --> C["/ethos-* commands (9)"]
+  C --> S["ethos-* skills (14)"]
   S --> P["subagent presets (5)"]
   S --> G["DSH goal"]
   S --> PM["DSH plan mode"]
   S --> T["DSH Team"]
-  S --> R["native ralph loop"]
   P --> W["shell / filesystem / web tools"]
   S --> E[".ethos/ artifacts"]
   W --> E
@@ -196,11 +190,11 @@ One host row registers the global skills, the command surface, per-session state
 
 ```text
 human
-  │  /ethos-* commands (15)
+  │  /ethos-* commands (9)
   ▼
-ethos-* skills (23)
+ethos-* skills (14)
   ├─ subagent presets (explore / plan / exec / review / verify)
-  ├─ DSH goal, plan mode, Team, ralph
+  ├─ DSH goal, plan mode, Team
   └─ .ethos/ artifacts
         ▲
         └── shell / filesystem / web tools
@@ -217,16 +211,15 @@ ethos-* skills (23)
 ├─ state/<sessionId>.json   # per-session mode, phase, task (local)
 ├─ plans/*.md               # plans and consensus plans (local)
 ├─ handoffs/*.md            # stage handoffs (local)
-├─ specs/*.md               # interview and SDD specs (shareable)
+├─ specs/*.md               # plan specs (shareable)
 ├─ verification/*.md        # evidence matrices and command logs (local)
 ├─ research/*.md            # research notes (local)
 ├─ memory.md                # durable project memory (shareable)
 ├─ notepad.md               # working notes (local)
-├─ prd-baseline.json        # pre-existing failures recorded before ralph rounds (local)
 └─ wiki/index.md            # reusable knowledge (shareable)
 ```
 
-`.ethos/.gitignore` ignores `state/`, `plans/`, `handoffs/`, `verification/`, `research/`, `notepad.md`, `prd.json`, `prd-baseline.json`, and `config.json`. Commit `specs/`, `memory.md`, and `wiki/` when you want the team to share them.
+`.ethos/.gitignore` ignores `state/`, `plans/`, `handoffs/`, `verification/`, `research/`, `notepad.md`, and `config.json`. Commit `specs/`, `memory.md`, and `wiki/` when you want the team to share them.
 
 Set `ETHOS_STATE_DIR` to move the artifact root outside the workspace.
 
@@ -243,9 +236,9 @@ DSH Ethos is inspired by [oh-my-claudecode](https://github.com/Yeachan-Heo/oh-my
 DSH already has orchestration projects such as `oh-my-dsh`, `dsh-crew`, `dsh-ensemble`, and `dsh-orchestrator`. DSH Ethos does not compete on skill count or scheduler features. It is different in five ways:
 
 - Tool-level enforcement for five read-only or capability-scoped roles.
-- An evidence gate and `/ethos-doctor`, rather than a completion claim.
+- An evidence gate and `/ethos doctor`, rather than a completion claim.
 - Auditable `.ethos/` state and handoffs inside the project.
-- 23 curated skills instead of a maximal catalog.
+- 14 curated skills instead of a maximal catalog.
 - Prebuilt ESM, zero runtime dependencies, no install-time build, installable from GitHub.
 
 <a id="faq" name="faq"></a>
@@ -267,14 +260,14 @@ It selects DSH plan mode and starts the planning skill. Plan mode stays on until
 **Can a child agent load an `ethos-*` skill?**
 The child presets do not bundle the skill loader. Give each child a self-contained brief; the parent keeps the skill protocol.
 
-**Why only 23 skills?**
+**Why only 14 skills?**
 A smaller catalog keeps routing cheap and each skill sharp. The parity matrix explains what was dropped from oh-my-claudecode and why: [docs/PARITY.md](docs/PARITY.md).
 
 **Does it work on Windows?**
 Yes. The presets provide `pwsh` on Windows and `bash` elsewhere; the two are mutually exclusive by platform.
 
 **Can I pin a version?**
-Yes: `dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.2.0` (or a commit SHA). Remove and re-add to change the pin.
+Yes: `dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.2.1` (or a commit SHA). Remove and re-add to change the pin.
 
 **Does it touch my global configuration?**
 No. It registers skills, commands, presets, and a state service in the profile; project artifacts go under `.ethos/`.
@@ -286,7 +279,7 @@ No. Install from GitHub; the repository is the source of truth.
 
 ## Troubleshooting
 
-- **`/ethos` is unknown** — the bundle is not active in this profile. Run `/ethos-doctor`, and check the registration counts from `npm run check:pack` / `npm run verify:install` (`skills=23 commands=15`). A `--dump-config` row for `ethos-host` is not proof: 0.1.4 and 0.1.5 printed the row while registering nothing. Then restart the profile.
+- **`/ethos` is unknown** — the bundle is not active in this profile. Run `/ethos doctor`, and check the registration counts from `npm run check:pack` / `npm run verify:install` (`skills=14 commands=9`). A `--dump-config` row for `ethos-host` is not proof: 0.1.4 and 0.1.5 printed the row while registering nothing. Then restart the profile.
 - **The DSH Ethos preset is missing** — the patch layer did not load. Confirm the profile lists the bundle, and restart rather than only reloading the page.
 - **The follow-up turn did not start** — commands need an interactive Session; the command result says so explicitly instead of pretending success.
 - **A child preset fails to start on 0.1.2 or earlier** — upgrade to 0.1.3. Earlier releases omitted the required `tool-todo` configuration, so `ethos-plan`, `ethos-exec`, and `ethos-verify` could not be instantiated.
@@ -324,7 +317,7 @@ npm run check:release   # only on a tagged release commit
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Bug reports are most useful with the `/ethos-doctor` output and the exact DSH version.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Bug reports are most useful with the `/ethos doctor` output and the exact DSH version.
 
 <a id="security" name="security"></a>
 

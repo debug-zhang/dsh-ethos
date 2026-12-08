@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 
 import { loadSkillDefinitions } from '../src/lib/skills.ts'
-import { withoutFencedBlocks } from '../scripts/markdown.ts'
 
 const SKILLS_ROOT = fileURLToPath(new URL('../skills/', import.meta.url))
 const DEFINITIONS = loadSkillDefinitions().definitions
@@ -22,8 +21,26 @@ const FORBIDDEN = [
   'opus',
 ]
 
-test('ships exactly 23 valid skills', () => {
-  assert.equal(DEFINITIONS.length, 23)
+const EXPECTED_NAMES = [
+  'ethos-autopilot',
+  'ethos-cancel',
+  'ethos-debug',
+  'ethos-execute',
+  'ethos-init',
+  'ethos-plan',
+  'ethos-pr',
+  'ethos-remember',
+  'ethos-research',
+  'ethos-review',
+  'ethos-roles',
+  'ethos-skillify',
+  'ethos-swarm',
+  'ethos-verify',
+]
+
+test('ships exactly the 14 collapsed skills', () => {
+  assert.equal(DEFINITIONS.length, 14)
+  assert.deepEqual(DEFINITIONS.map(definition => definition.name).sort(), EXPECTED_NAMES)
 })
 
 test('each skill directory has one matching definition', () => {
@@ -66,40 +83,43 @@ test('bodies are substantive and contain no Claude-only infrastructure', () => {
 })
 
 /**
- * An enumerated schema key is inert until the prose names it and its values:
- * `repoQualityClass` was declared in ethos-ralph and consumed by nothing, so a
- * `library` repository got the same acceptance bar as a prototype. This asserts
- * presence, not meaning — a prose sentence naming all three values passes, and
- * only review can judge whether the rules are right. The prose is the parsed
- * body (src/lib/skills.ts:72, trimmed at src/lib/frontmatter.ts:46) minus its
- * column-0 fenced blocks, because the schema lives inside one. The assertion
- * that the declaration is gone is the fail-closed half: if a fence is ever
- * indented, the strip stops matching that block and every value would then be
- * "found" in the schema line that declares it.
+ * The public skills share one shape so a reader can find the routing table,
+ * the stop conditions, and the evidence rule without re-learning each file.
+ * `ethos-verify` is exempt: it is a compressed internal contract, and giving it
+ * the five sections would push it past the line budget that keeps it loadable
+ * by a verifier child.
  */
-const ENUM_SCHEMA = /"([A-Za-z][A-Za-z0-9]*)":\s*"([^"|]+(?:\|[^"|]+)+)"/g
-const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const PUBLIC_SECTIONS = ['## When', '## Decision table', '## Steps', '## Evidence', '## Stop']
 
-test('every enumerated schema key names its values in prose', () => {
+const FIVE_SECTION_SKILLS = new Set(['ethos-plan', 'ethos-execute', 'ethos-autopilot', 'ethos-remember'])
+
+test('the rewritten skills share the five-section shape', () => {
   for (const definition of DEFINITIONS) {
-    const prose = withoutFencedBlocks(definition.content)
-    for (const declaration of definition.content.matchAll(ENUM_SCHEMA)) {
-      const key = declaration[1] ?? ''
-      assert.equal(
-        prose.includes(declaration[0]),
-        false,
-        `${definition.name}: put the ${key} declaration in a column-0 fenced block; until it is, the assertions below pass on the schema line itself`,
-      )
+    if (!FIVE_SECTION_SKILLS.has(definition.name)) continue
+    for (const section of PUBLIC_SECTIONS) {
       assert.ok(
-        new RegExp(`\\b${escapeRegExp(key)}\\b`).test(prose),
-        `${definition.name}: ${key} is never named outside its fence, so its values describe a key nothing reads`,
+        definition.content.includes(`${section}\n`),
+        `${definition.name} is missing ${section}`,
       )
-      for (const value of (declaration[2] ?? '').split('|').map(entry => entry.trim())) {
-        assert.ok(
-          new RegExp(`\\b${escapeRegExp(value)}\\b`).test(prose),
-          `${definition.name}: ${key} never names ${value} outside its fence`,
-        )
-      }
     }
   }
+})
+
+test('ethos-verify stays a compressed internal contract', () => {
+  const verify = DEFINITIONS.find(definition => definition.name === 'ethos-verify')
+  assert.ok(verify !== undefined)
+  const lines = verify.content.split('\n').filter(line => line.trim() !== '')
+  assert.ok(lines.length > 0 && lines.length <= 20, `ethos-verify body has ${lines.length} lines`)
+  assert.match(verify.content, /PASS/)
+  assert.match(verify.content, /INCONCLUSIVE/)
+  assert.match(verify.content, /artifact/i)
+})
+
+test('ethos-plan ends with exactly one of the three Next recommendations', () => {
+  const plan = DEFINITIONS.find(definition => definition.name === 'ethos-plan')
+  assert.ok(plan !== undefined)
+  assert.match(plan.content, /Next: execute/)
+  assert.match(plan.content, /Next: autopilot/)
+  assert.match(plan.content, /Next: swarm \(/)
+  assert.match(plan.content, /last line/i)
 })

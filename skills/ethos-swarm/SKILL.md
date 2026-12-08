@@ -12,7 +12,7 @@ A swarm is several workers on independent slices, a verifier in the room from th
 
 - Use it for work with at least two independent slices, or for a read-only audit of two or more targets, when a single context or serial execution is the bottleneck. Start one worker per slice; the default is four workers plus one verifier when the task has four slices.
 - Do not use it for one file, a two-minute change, or work that cannot be split. Stop and use `ethos-execute` for sequential implementation, or `ethos-review` for a single review.
-- One loop per session. Do not start a goal, the `ralph` tool, a plan, or `/ethos-team` while a swarm is running.
+- One loop per session. Do not start a goal, a plan, or another loop while a swarm is running.
 
 ## Preflight
 
@@ -104,7 +104,7 @@ There is no board file. Do not create `.ethos/swarm/board.md`, do not add a boar
 
 ## Failure handling
 
-- A worker with no messaging tool: the handshake never arrives. Stop the expansion and confirm the installed bundle's child presets carry `tool-subagent-control`. The repository's `tests/presets.test.ts` checks the source patch, not a profile override; `/ethos-doctor` does not inspect child tools. Update the bundle and restart rather than falling back to a Lead-only relay.
+- A worker with no messaging tool: the handshake never arrives. Stop the expansion and confirm the installed bundle's child presets carry `tool-subagent-control`. The repository's `tests/presets.test.ts` checks the source patch, not a profile override. Update the bundle and restart rather than falling back to a Lead-only relay.
 - A stuck or token-exhausted worker: steer once with `send_message`; if it stays idle, ask the user to interrupt it, then reassign or reopen the task. Check the diff for half-written work.
 - Write-scope overlap: stop the later claim, serialize the slices, or split them again; never auto-merge.
 - Team mode turned off mid-run: workers lose board tools. Stop new work, ask the user to re-enable Team, and resume from the board; do not clear state.

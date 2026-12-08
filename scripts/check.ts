@@ -90,7 +90,35 @@ check(readFileSync(icon, 'utf8').startsWith('<svg'), 'icon is SVG')
 const { definitions, invalid, error } = loadSkillDefinitions()
 check(error === undefined, 'skills directory readable')
 check(invalid.length === 0, 'no invalid skill directories', invalid.join('; '))
-check(definitions.length === 23, 'skill count', String(definitions.length))
+check(definitions.length === 14, 'skill count', String(definitions.length))
+
+const EXPECTED_SKILL_NAMES = [
+  'ethos-autopilot',
+  'ethos-cancel',
+  'ethos-debug',
+  'ethos-execute',
+  'ethos-init',
+  'ethos-plan',
+  'ethos-pr',
+  'ethos-remember',
+  'ethos-research',
+  'ethos-review',
+  'ethos-roles',
+  'ethos-skillify',
+  'ethos-swarm',
+  'ethos-verify',
+]
+check(
+  JSON.stringify(definitions.map(definition => definition.name).sort()) === JSON.stringify(EXPECTED_SKILL_NAMES),
+  'exact skill names',
+  definitions.map(definition => definition.name).join(', '),
+)
+
+const verifyDefinition = definitions.find(definition => definition.name === 'ethos-verify')
+const verifyBodyLines = verifyDefinition === undefined
+  ? 0
+  : verifyDefinition.content.split('\n').filter(line => line.trim() !== '').length
+check(verifyBodyLines > 0 && verifyBodyLines <= 20, 'ethos-verify body is at most 20 lines', String(verifyBodyLines))
 
 const names = new Set<string>()
 for (const definition of definitions) {
@@ -138,16 +166,14 @@ for (const surface of [...readmeFiles, 'docs/ARCHITECTURE.md', 'docs/INSTALL.md'
  * The scaffold contract is the allowlist for `.ethos/` names in shipped docs:
  * a name the docs promise and `/ethos-setup` never creates is a documentation
  * bug. Both the fenced artifact tree and inline `.ethos/<name>` references are
- * checked. `.gitignore`, `config.json`, `prd.json`, and `prd-baseline.json` are
- * infrastructure or ralph artifacts, not scaffold entries.
+ * checked. `.gitignore` and `config.json` are infrastructure, not scaffold
+ * entries.
  */
 const SCAFFOLD_ALLOWLIST = new Set([
   ...SCAFFOLD_DIRECTORIES,
   ...SCAFFOLD_FILES,
   '.gitignore',
   'config.json',
-  'prd.json',
-  'prd-baseline.json',
 ])
 
 const readmeSurfaces = ['README.md', 'README.zh.md']
@@ -193,6 +219,40 @@ for (const definition of definitions) {
   const hit = forbidden.find(token => definition.content.includes(token))
   check(hit === undefined, `no Claude-only token in ${definition.name}`, hit ?? '')
 }
+
+/**
+ * Names the v0.2.1 collapse removed. A hit means a skill, a doc, or the host
+ * source still points a reader at a workflow that no longer exists: the
+ * surviving skill would load, then fail on the missing command.
+ */
+const REMOVED_CONCEPTS = [
+  'ethos-team',
+  'ethos-ralph',
+  'ethos-ralplan',
+  'ethos-deep-interview',
+  'ethos-sdd',
+  'ethos-tdd',
+  'ethos-slop-cleaner',
+  'ethos-wiki',
+  'ethos-recall',
+  '/ethos-doctor',
+]
+const staleReferences: string[] = []
+function scanForRemovedConcepts(relative: string): void {
+  for (const entry of readdirSync(join(ROOT, relative), { withFileTypes: true })) {
+    const child = `${relative}/${entry.name}`
+    if (entry.isDirectory()) {
+      scanForRemovedConcepts(child)
+      continue
+    }
+    if (!entry.name.endsWith('.md') && !entry.name.endsWith('.ts')) continue
+    const text = readFileSync(join(ROOT, child), 'utf8')
+    const hit = REMOVED_CONCEPTS.find(token => text.includes(token))
+    if (hit !== undefined) staleReferences.push(`${child}: ${hit}`)
+  }
+}
+for (const surface of ['skills', 'src']) scanForRemovedConcepts(surface)
+check(staleReferences.length === 0, 'no removed workflow named in skills or src', staleReferences.join('; '))
 
 // --- documentation gate ----------------------------------------------------
 

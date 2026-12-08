@@ -28,7 +28,7 @@ const SAFE_SESSION = /[^A-Za-z0-9_-]/g
 /**
  * Directories `/ethos-setup` guarantees under the artifact root.
  *
- * Exported so tests, `/ethos-doctor`, and the repository check share one list
+ * Exported so tests, `/ethos doctor`, and the repository check share one list
  * instead of re-declaring it in prose that drifts.
  */
 export const SCAFFOLD_DIRECTORIES: readonly string[] = Object.freeze([
@@ -45,7 +45,7 @@ export const SCAFFOLD_DIRECTORIES: readonly string[] = Object.freeze([
  * Skeleton files `/ethos-setup` guarantees under the artifact root.
  *
  * `memory.md` and `wiki/` are meant to be committed; `notepad.md` is local and
- * stays ignored by the scaffold `.gitignore`. Exported so `/ethos-doctor` and
+ * stays ignored by the scaffold `.gitignore`. Exported so `/ethos doctor` and
  * the tests read the same contract instead of hard-coding names.
  */
 export const SCAFFOLD_FILES: readonly string[] = Object.freeze([
@@ -284,8 +284,6 @@ export function createStateService(ctx: ServiceResolver, config: EthosConfig = {
         'verification/',
         'research/',
         'notepad.md',
-        'prd.json',
-        'prd-baseline.json',
         'config.json',
         '',
       ].join('\n'), 'utf8')

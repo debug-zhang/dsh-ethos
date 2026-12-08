@@ -37,24 +37,24 @@ A row in the composed tree is not proof that anything registered: v0.1.4 and v0.
    ```sh
    npm ci
    npm run build
-   npm run check:pack        # tarball: skills=23 commands=15 rows=7 presets=6
-   npm run verify:install    # dsh plugin add into a temp DSH_HOME: skills=23 commands=15
+   npm run check:pack        # tarball: skills=14 commands=9 rows=7 presets=6
+   npm run verify:install    # dsh plugin add into a temp DSH_HOME: skills=14 commands=9
    ```
 
    `verify:install` prints `SKIP: <reason>` and exits `2` when it cannot find a DSH CLI; it never reports a pass it did not observe, and it refuses (exit `1`) to run unless `DSH_HOME` is under the OS temporary directory. If your shell exports a real `DSH_HOME`, run it as `DSH_HOME=$(mktemp -d) npm run verify:install`.
 3. For the profile you actually use, start a new Session, choose the **DSH Ethos** preset, then run:
 
    ```text
-   /ethos-doctor
+   /ethos doctor
    ```
 
-   Expect the registration and write rows green on a healthy install — `PASS ethos skills: shipped 23, all registered`, `PASS ethos commands (15): all registered`, `PASS presets (6)`, and `PASS .ethos writable`. `WARN` for a missing git repository, `gh`, or `DSH_INSTALL_DIR` is expected in a bare directory.
+   Expect the registration and write rows green on a healthy install — `PASS ethos skills: shipped 14, all registered`, `PASS ethos commands (9): all registered`, `PASS presets (6)`, and `PASS .ethos writable`. `WARN` for a missing git repository, `gh`, or `DSH_INSTALL_DIR` is expected in a bare directory.
 
-   In a project that has no `.ethos/` yet, this first run samples the scaffold before repairing it, so it also shows `WARN artifact contract: missing memory.md, notepad.md, wiki/index.md`. `/ethos-doctor` creates the workspace during that same run, so a second run (or one after `/ethos-setup`) shows `PASS artifact contract: 3 files present`. The `stale sessions` row is `PASS … 0 older than 7d` on both runs: a workspace with no `state/` directory has no sessions, which is not the same as one that cannot be measured.
+   In a project that has no `.ethos/` yet, this first run samples the scaffold before repairing it, so it also shows `WARN artifact contract: missing memory.md, notepad.md, wiki/index.md`. `/ethos doctor` creates the workspace during that same run, so a second run (or one after `/ethos-setup`) shows `PASS artifact contract: 3 files present`. The `stale sessions` row is `PASS … 0 older than 7d` on both runs: a workspace with no `state/` directory has no sessions, which is not the same as one that cannot be measured.
 
-   `stale sessions` counts non-idle session files under `.ethos/state/` untouched for more than seven days; it reports them and never deletes. A missing `state/` directory counts as zero; a directory that exists but cannot be listed is reported as `unreadable` rather than as a zero nobody measured. `artifact contract` samples the `memory.md`, `notepad.md`, and `wiki/index.md` starters before `/ethos-doctor` repairs them, so its `WARN` names what was missing instead of hiding it.
+   `stale sessions` counts non-idle session files under `.ethos/state/` untouched for more than seven days; it reports them and never deletes. A missing `state/` directory counts as zero; a directory that exists but cannot be listed is reported as `unreadable` rather than as a zero nobody measured. `artifact contract` samples the `memory.md`, `notepad.md`, and `wiki/index.md` starters before `/ethos doctor` repairs them, so its `WARN` names what was missing instead of hiding it.
 
-`dsh --profile <name> --dump-config` is still useful to confirm the host row mounts `dist/index.js`, but it only prints the composed tree. It cannot tell you that 23 skills and 15 commands registered, so do not treat it as the pass signal.
+`dsh --profile <name> --dump-config` is still useful to confirm the host row mounts `dist/index.js`, but it only prints the composed tree. It cannot tell you that 14 skills and 9 commands registered, so do not treat it as the pass signal.
 
 ## First run
 
@@ -69,20 +69,15 @@ A row in the composed tree is not proof that anything registered: v0.1.4 and v0.
 For multi-agent work, use dsh-ethos (`/ethos`).
 ```
 
-Pick a workflow:
+Pick a path:
 
 | Intent | Command |
 |---|---|
-| Plan first | `/ethos-plan <task>` |
-| Execute an approved task | `/ethos-execute <task>` |
-| Prove a change | `/ethos-verify` |
+| Plan first, then pick the next step | `/ethos-plan <task>` |
+| Execute an approved plan | `/ethos-execute [task]` |
+| Parallel slices with an independent verifier | `/ethos-swarm <task>` |
+| End-to-end autonomy from an idea or a plan | `/ethos-autopilot [idea or plan]` |
 | Independent review | `/ethos-review` |
-| End-to-end autonomy | `/ethos-autopilot <idea>` |
-| Persistence loop | `/ethos-ralph <task>` |
-| Consensus plan | `/ethos-ralplan <task>` |
-| Clarify a vague idea | `/ethos-interview <idea>` |
-| Coordinated workers | `/ethos-team <task>` |
-| Parallel swarm with an independent verifier | `/ethos-swarm <task>` |
 | Save knowledge | `/ethos-remember <note>` |
 | Stop | `/ethos-cancel` |
 
@@ -117,12 +112,10 @@ The host plugin registers the `ethos-*` skills and `/ethos-*` commands at profil
 
 | Capability | Standard preset | DSH Ethos preset |
 |---|---|---|
-| 23 skills and 15 commands | Yes, global | Yes, global |
-| `/ethos-plan`, `/ethos-execute`, `/ethos-review`, `/ethos-verify` | Yes, but role boundaries are prompt-only | Yes, with child presets |
+| 14 skills and 9 commands | Yes, global | Yes, global |
+| `/ethos-plan`, `/ethos-execute`, `/ethos-review` | Yes, but role boundaries are prompt-only | Yes, with child presets |
 | `/ethos-autopilot` | Yes; the goal tools are already in Standard | Yes, plus the Ethos protocol context |
-| `/ethos-team` | Yes when Team mode and the team tools are present | Yes |
 | `/ethos-swarm` | No: requires the DSH Ethos preset, because the Standard subagent has no `agent_preset` field | Yes, with preset-selected lanes and an `ethos-verify` verifier |
-| `/ethos-ralph` | Degraded: no native `ralph` tool, the skill falls back to manual subagent rounds | Yes, native `ralph` |
 | `agent_preset: ethos-*` on `subagent` | No; Standard's subagent schema has no preset field | Yes, via `allowedAgentPresets` |
 | `ethos:protocol` and `ethos:state` prompt context | No; only when a skill loads | Yes, attached to the Session |
 | Ethos persona | No | Yes |
@@ -146,21 +139,21 @@ Use the **DSH Ethos** preset for the intended role-enforced workflows. `/ethos-s
 ### Skills are not in the catalog
 
 - `tool-skill` must be composed in the selected preset.
-- `/ethos-doctor` reports `PASS ethos skills: shipped 23, all registered` when the registry sees every packaged name.
+- `/ethos doctor` reports `PASS ethos skills: shipped 14, all registered` when the registry sees every packaged name.
 - A project or user skill with the same `ethos-*` name can shadow a packaged one; rename or remove it.
 
 ### `/ethos-autopilot` says a goal is already active
 
-- One loop authority per Session. `/ethos-autopilot`, `/ethos-ralph`, `/ethos-team`, and `/ethos-swarm` refuse when a goal or a recorded mode still marks a loop on this Session, and the refusal names what it found — the goal's phase, or the mode — together with the target you asked for.
-- `/ethos-cancel` is the way out: it clears the goal, leaves plan mode, disables Team, and clears `.ethos/state`. Until you cancel, a loop that already finished still holds the Session, so the sequence for a second loop is `cancel → start`, not `start` twice.
-- Cancelling also drops a paused or blocked goal's remaining round budget, because it clears the goal along with the recorded mode.
-- The gate reads only the most recently recorded mode, and the pass commands — `/ethos-plan`, `/ethos-execute`, `/ethos-review`, `/ethos-verify`, `/ethos-ralplan`, `/ethos-interview` — overwrite that record without stopping the loop behind it. Running one of those in between is the only way a second loop starts without a cancel; it is not a supported way to do it.
+- One loop authority per Session. `/ethos-autopilot` and `/ethos-swarm` refuse when a goal or a recorded mode still marks a loop on this Session, and the refusal names what it found — the goal's phase, or the mode — together with the target you asked for.
+- `/ethos-autopilot` also refuses to adopt a plan while an active goal exists, because `ensureGoal` would otherwise return the existing goal and the plan would silently inherit it.
+- `/ethos-cancel` is the way out: it clears the goal, leaves plan mode, disables Team, and clears `.ethos/state`.
+- A pass command — `/ethos-plan`, `/ethos-execute`, or `/ethos-review` — overwrites the recorded mode without stopping the loop behind it. The active goal still blocks a new autopilot, so the supported sequence is still `cancel → start`.
 
-### Team commands are missing
+### Team tools are missing
 
-- Team tools appear only while Team mode is enabled. Run `/ethos-team` or `/ethos-swarm`, or enable Team in the Session UI.
+- Team tools appear only while Team mode is enabled. Run `/ethos-swarm`, or enable Team in the Session UI.
 - Team is a subagent-tree feature; a profile without `agentTeams`/`tool-agent-team` cannot use it.
-- Swarm lanes need the child presets' `tool-subagent-control`. The repository's `tests/presets.test.ts` checks the source patch; `/ethos-doctor` does not inspect child tools, so a profile override that removes it is only visible when a lane's handshake fails.
+- Swarm lanes need the child presets' `tool-subagent-control`. The repository's `tests/presets.test.ts` checks the source patch; `/ethos doctor` does not inspect child tools, so a profile override that removes it is only visible when a lane's handshake fails.
 
 ### The follow-up turn did not start
 
@@ -200,4 +193,4 @@ Remove `~/.dsh/profiles/ethos-test` when finished.
 
 - The bundle declares `engines.dsh`; installation and startup refuse an incompatible range.
 - No `peerDependencies` are declared, so the bundle does not pull a second copy of DSH packages.
-- Upgrading DSH to a new minor may require a bundle update; re-run `/ethos-doctor` and `--dump-config` after the upgrade.
+- Upgrading DSH to a new minor may require a bundle update; re-run `/ethos doctor` and `--dump-config` after the upgrade.

@@ -248,20 +248,6 @@ test('/ethos-autopilot creates a goal and records the mode', () => {
   }
 })
 
-test('/ethos-team enables Team mode', async () => {
-  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
-  try {
-    const harness = createHarness(directory)
-    const result = await harness.callAsync('ethos-team', { agent: harness.agent, rawInput: 'fix the build' })
-    assert.equal(result.kind, 'success')
-    assert.equal(harness.getTeam(), true)
-    assert.equal(harness.messages.length, 1)
-    assert.match(harness.messages[0].content[0].text, /ethos-team/)
-  } finally {
-    rmSync(directory, { recursive: true, force: true })
-  }
-})
-
 test('/ethos-swarm enables Team mode, records the mode, and starts the skill turn', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
   try {
@@ -320,7 +306,7 @@ test('/ethos-swarm requires the DSH Ethos preset', async () => {
   }
 })
 
-test('/ethos-swarm refuses an active goal and an active plan mode', async () => {
+test('/ethos-swarm refuses an active goal and releases plan mode', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
   try {
     const harness = createHarness(directory)
@@ -337,30 +323,11 @@ test('/ethos-swarm refuses an active goal and an active plan mode', async () => 
     harness.call('ethos-plan', { agent: harness.agent, rawInput: 'x' })
     harness.messages.length = 0
     const planned = await harness.callAsync('ethos-swarm', { agent: harness.agent, rawInput: 'x' })
-    assert.equal(planned.kind, 'error')
-    assert.equal(planned.text, 'Plan mode is on; leave plan mode before starting a swarm.')
-    assert.equal(harness.messages.length, 0)
-  } finally {
-    rmSync(directory, { recursive: true, force: true })
-  }
-})
-
-test('/ethos-ralph refuses a live autopilot goal without writing state or starting a turn', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
-  try {
-    const harness = createHarness(directory)
-    const started = harness.call('ethos-autopilot', { agent: harness.agent, rawInput: 'ship it' })
-    assert.equal(started.kind, 'success')
-    const armed = harness.state.read(harness.agent)
-    harness.messages.length = 0
-
-    const refused = harness.call('ethos-ralph', { agent: harness.agent, rawInput: 'ship it' })
-    assert.equal(refused.kind, 'error')
-    assert.equal(refused.text, 'The session already has a goal (active); run /ethos-cancel before starting ralph.')
-    assert.equal(harness.messages.length, 0)
-    // A write here would change `mode` and `task` as well as `updatedAt`, so an
-    // unchanged record proves the refusal happened before `state.write`.
-    assert.deepEqual(harness.state.read(harness.agent), armed)
+    assert.equal(planned.kind, 'success')
+    // The write path releases the plan-mode guard itself instead of asking the
+    // user to leave it: approval happened in the model turn, not in the command.
+    assert.equal(harness.getPlan(), false)
+    assert.equal(harness.state.read(harness.agent).mode, 'swarm')
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }
@@ -380,45 +347,6 @@ test('/ethos-autopilot refuses a second autopilot even though it adopts a goal',
     assert.equal(harness.messages.length, 0)
     assert.deepEqual(harness.state.read(harness.agent), armed)
     assert.equal(harness.getGoal().objective, 'first')
-  } finally {
-    rmSync(directory, { recursive: true, force: true })
-  }
-})
-
-test('/ethos-ralph refuses a running team and names it', async () => {
-  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
-  try {
-    const harness = createHarness(directory)
-    const team = await harness.callAsync('ethos-team', { agent: harness.agent, rawInput: 'fix the build' })
-    assert.equal(team.kind, 'success')
-    const armed = harness.state.read(harness.agent)
-    harness.messages.length = 0
-
-    const refused = harness.call('ethos-ralph', { agent: harness.agent, rawInput: 'fix the build' })
-    assert.equal(refused.kind, 'error')
-    assert.equal(refused.text, 'The session already runs team; run /ethos-cancel before starting ralph.')
-    assert.equal(harness.messages.length, 0)
-    assert.deepEqual(harness.state.read(harness.agent), armed)
-    assert.equal(harness.getTeam(), true)
-  } finally {
-    rmSync(directory, { recursive: true, force: true })
-  }
-})
-
-test('/ethos-team refuses a running ralph before it enables Team mode', async () => {
-  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
-  try {
-    const harness = createHarness(directory)
-    harness.call('ethos-ralph', { agent: harness.agent, rawInput: 'work the PRD' })
-    harness.messages.length = 0
-
-    const refused = await harness.callAsync('ethos-team', { agent: harness.agent, rawInput: 'work the PRD' })
-    assert.equal(refused.kind, 'error')
-    assert.equal(refused.text, 'The session already runs ralph; run /ethos-cancel before starting a team.')
-    // The gate runs before `teams.setEnabled`, so the refusal leaves no side
-    // effect on a service the user would otherwise have to switch off again.
-    assert.equal(harness.getTeam(), false)
-    assert.equal(harness.messages.length, 0)
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }
@@ -460,42 +388,21 @@ test('/ethos-execute still follows an approved plan', () => {
   }
 })
 
-test('/ethos-autopilot refuses a running ralph without arming a goal', () => {
+test('/ethos-autopilot refuses an active goal when the mode was overwritten', () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
   try {
     const harness = createHarness(directory)
-    harness.call('ethos-ralph', { agent: harness.agent, rawInput: 'work the PRD' })
+    harness.call('ethos-autopilot', { agent: harness.agent, rawInput: 'first' })
+    // A pass command such as `/ethos-review` rewrites `state.mode`, which drops
+    // the loop-mode refusal; the active goal is then the only record left.
+    harness.call('ethos-review', { agent: harness.agent, rawInput: 'look' })
     harness.messages.length = 0
 
-    const refused = harness.call('ethos-autopilot', { agent: harness.agent, rawInput: 'ship it' })
+    const refused = harness.call('ethos-autopilot', { agent: harness.agent, rawInput: 'second' })
     assert.equal(refused.kind, 'error')
-    assert.equal(refused.text, 'The session already runs ralph; run /ethos-cancel before starting autopilot.')
+    assert.equal(refused.text, 'The session already has an active goal; run /ethos-cancel before starting autopilot from a plan.')
     assert.equal(harness.messages.length, 0)
-    // The gate has to run before `ensureGoal`: if it ran after, this refusal
-    // would still leave a durable goal armed, so a rejected command would have
-    // changed the session's loop authority anyway.
-    assert.throws(() => harness.getGoal(), /goal not armed/)
-  } finally {
-    rmSync(directory, { recursive: true, force: true })
-  }
-})
-
-test('/ethos-ralph refuses a paused or blocked goal', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
-  try {
-    const harness = createHarness(directory)
-    for (const phase of ['paused', 'blocked']) {
-      harness.services.goals = {
-        get: () => ({ id: 'goal-x', revision: 2, phase, roundsStarted: 1, maxGoalRounds: 12, objective: 'ship it' }),
-      }
-      const refused = harness.call('ethos-ralph', { agent: harness.agent, rawInput: 'x' })
-      assert.equal(refused.kind, 'error', `${phase} goal must refuse`)
-      assert.equal(
-        refused.text,
-        `The session already has a goal (${phase}); run /ethos-cancel before starting ralph.`,
-      )
-      assert.equal(harness.messages.length, 0)
-    }
+    assert.equal(harness.getGoal().objective, 'first')
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }
@@ -569,9 +476,11 @@ test('/ethos-cancel clears goal, plan, team, and state', async () => {
     assert.equal(harness.getGoal().phase, 'complete')
 
     harness.call('ethos-plan', { agent: harness.agent, rawInput: 'x' })
-    const teamRound = await harness.callAsync('ethos-team', { agent: harness.agent, rawInput: 'ship it' })
-    assert.equal(teamRound.kind, 'success')
-    assert.equal(harness.getPlan(), true)
+    const swarmRound = await harness.callAsync('ethos-swarm', { agent: harness.agent, rawInput: 'ship it' })
+    assert.equal(swarmRound.kind, 'success')
+    // The swarm write path releases plan mode itself; the cancel round below
+    // only has Team mode and state left to clear.
+    assert.equal(harness.getPlan(), false)
     assert.equal(harness.getTeam(), true)
 
     const result = await harness.callAsync('ethos-cancel', { agent: harness.agent, rawInput: '' })
@@ -624,11 +533,11 @@ test('/ethos-setup lists created scaffold files on the first run only', () => {
   }
 })
 
-test('/ethos-doctor returns a readable report', async () => {
+test('/ethos doctor returns a readable report', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
   try {
     const harness = createHarness(directory)
-    const result = await harness.callAsync('ethos-doctor', { agent: harness.agent, rawInput: '' })
+    const result = await harness.callAsync('ethos', { agent: harness.agent, rawInput: 'doctor' })
     assert.equal(result.kind, 'success')
     assert.match(result.text, /DSH version/)
     assert.match(result.text, /ethos skills/)
@@ -669,19 +578,13 @@ test('resolves isolated preset services through the Agent context', () => {
 
 
 const COMMAND_SURFACE = {
-  ethos: { description: 'Show DSH Ethos mode, goal, plan, team, and artifact status', hint: null },
+  ethos: { description: 'Show DSH Ethos status; /ethos doctor runs the health check', hint: '[doctor]' },
   'ethos-setup': { description: 'Create the project .ethos workspace and local gitignore', hint: null },
-  'ethos-doctor': { description: 'Check presets, skills, commands, state, git, and optional gh', hint: null },
   'ethos-plan': { description: 'Enter plan mode and run the ethos-plan workflow', hint: '<task>' },
-  'ethos-autopilot': { description: 'Start the phased autonomous workflow with a durable DSH goal', hint: '<idea or task>' },
-  'ethos-ralph': { description: 'Run the ralph fresh-agent loop against a PRD-style objective', hint: '<task>' },
-  'ethos-ralplan': { description: 'Run planner → architect → critic consensus planning', hint: '<task>' },
-  'ethos-interview': { description: 'Run the Socratic deep interview with an ambiguity gate', hint: '<idea>' },
-  'ethos-team': { description: 'Enable Team mode and run the staged team workflow', hint: '<task>' },
+  'ethos-autopilot': { description: 'Run end-to-end autonomy from an idea or an adopted approved plan', hint: '<idea or plan>' },
   'ethos-swarm': { description: 'Enable Team mode and run a parallel swarm with an independent verifier', hint: '<task>' },
-  'ethos-execute': { description: 'Carry an approved task through to verified code', hint: '<task>' },
-  'ethos-verify': { description: 'Prove the change works and record an evidence matrix', hint: '[target]' },
-  'ethos-review': { description: 'Review a change on independent standards and intent axes', hint: '[target]' },
+  'ethos-execute': { description: 'Carry an approved task through to verified code with an evidence matrix', hint: '<task>' },
+  'ethos-review': { description: 'Review a change on standards, intent, and simplification axes', hint: '[target]' },
   'ethos-remember': { description: 'Review durable project knowledge and update .ethos memory', hint: '[note]' },
   'ethos-cancel': { description: 'Stop Ethos modes, clear the goal, plan, and Team selections', hint: null },
 }
@@ -714,13 +617,16 @@ test('workflow commands inject the canonical skill invocation text', () => {
     )
 
     harness.messages.length = 0
-    harness.call('ethos-ralplan', { agent: harness.agent, rawInput: 'x' })
-    assert.equal(
+    harness.call('ethos-autopilot', { agent: harness.agent, rawInput: 'ship it' })
+    assert.match(
       harness.messages[0].content[0].text,
-      'DSH Ethos command /ethos-ralplan.\n\nLoad the `ethos-ralplan` skill with the `skill` tool now and follow it exactly.\n\nTask:\nx',
+      /^DSH Ethos command \/ethos-autopilot\.\n\nLoad the `ethos-autopilot` skill with the `skill` tool now and follow it exactly\.\n\nTask:\nship it/,
     )
 
     harness.messages.length = 0
+    // `/ethos-review` keeps the task recorded by the previous command, so clear
+    // the session state before asserting the no-task follow-up text.
+    harness.state.clear(harness.agent)
     harness.call('ethos-review', { agent: harness.agent, rawInput: '' })
     assert.equal(
       harness.messages[0].content[0].text,
@@ -731,7 +637,7 @@ test('workflow commands inject the canonical skill invocation text', () => {
   }
 })
 
-test('goal, plan-mode, and team failures surface the original error text', async () => {
+test('goal and plan-mode failures surface the original error text', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
   try {
     const harness = createHarness(directory)
@@ -753,29 +659,6 @@ test('goal, plan-mode, and team failures surface the original error text', async
     }
     harness.call('ethos-plan', { agent: harness.agent, rawInput: 'x' })
     assert.match(harness.messages[0].content[0].text, /Plan mode could not be selected: nope/)
-
-    // The one-loop-authority gate reads the goal before Team mode is enabled, so
-    // the throwing stub above is now covered through the gate as well. A
-    // readable goal service then comes back: the Team rows below must still
-    // prove that a Team failure surfaces its own error, not a gate refusal.
-    harness.messages.length = 0
-    const gateRead = await harness.callAsync('ethos-ralph', { agent: harness.agent, rawInput: 'x' })
-    assert.equal(gateRead.kind, 'error')
-    assert.equal(gateRead.text, 'cannot read the session goal: boom')
-    assert.equal(harness.messages.length, 0)
-    harness.services.goals = { get: () => null }
-    harness.services.agentTeams = {
-      setEnabled: async () => {
-        throw new Error('denied')
-      },
-    }
-    const team = await harness.callAsync('ethos-team', { agent: harness.agent, rawInput: 'x' })
-    assert.equal(team.kind, 'error')
-    assert.equal(team.text, 'cannot enable Team mode: denied')
-
-    harness.services.agentTeams = undefined
-    const missing = await harness.callAsync('ethos-team', { agent: harness.agent, rawInput: 'x' })
-    assert.equal(missing.text, 'Team service is unavailable in this profile.')
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }
@@ -786,7 +669,7 @@ test('a follow-up failure reports the error instead of claiming work started', (
   try {
     const harness = createHarness(directory)
     const bareAgent = { session: { id: 'session-bare', header: { cwd: directory } } }
-    const result = harness.call('ethos-ralplan', { agent: bareAgent, rawInput: 'x' })
+    const result = harness.call('ethos-plan', { agent: bareAgent, rawInput: 'x' })
     assert.equal(result.kind, 'error')
     assert.match(result.text, /follow-up turn could not start/)
     assert.match(result.text, /does not expose followup\(\)/)
@@ -812,20 +695,15 @@ test('/ethos-plan reports a queued plan-mode selection', () => {
 
 /**
  * The command plane starts a turn by injecting one follow-up message that names
- * the skill to load. `ethos-interview` is the only command whose skill differs
- * from its name, so membership in the skill catalog is not enough: a command
- * that loads another real skill still passes a set check. Pin the whole table.
+ * the skill to load. Membership in the skill catalog is not enough: a command
+ * that loads another real skill still passes a set check, so pin the whole
+ * table.
  */
 const COMMAND_SKILL_MAP: Record<string, string> = {
   'ethos-plan': 'ethos-plan',
-  'ethos-autopilot': 'ethos-autopilot',
-  'ethos-ralph': 'ethos-ralph',
-  'ethos-ralplan': 'ethos-ralplan',
-  'ethos-interview': 'ethos-deep-interview',
-  'ethos-team': 'ethos-team',
-  'ethos-swarm': 'ethos-swarm',
   'ethos-execute': 'ethos-execute',
-  'ethos-verify': 'ethos-verify',
+  'ethos-swarm': 'ethos-swarm',
+  'ethos-autopilot': 'ethos-autopilot',
   'ethos-review': 'ethos-review',
   'ethos-remember': 'ethos-remember',
 }

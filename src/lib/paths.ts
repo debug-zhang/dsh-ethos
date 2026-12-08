@@ -6,7 +6,7 @@
  * makes it point at a wrong-but-existing directory, and a failed skill scan
  * only logs a warning. Walking up to the package manifest removes the depth
  * assumption: a missing manifest throws instead of resolving a wrong root.
- * A missing skills directory stays a warning, which `/ethos-doctor` reports.
+ * A missing skills directory stays a warning, which `/ethos doctor` reports.
  */
 
 import { existsSync } from 'node:fs'

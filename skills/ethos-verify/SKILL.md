@@ -1,43 +1,20 @@
 ---
 name: ethos-verify
-description: Prove a change works with an evidence matrix and real command output.
-whenToUse: Before claiming completion, or when the user wants confidence that a change works.
+description: Prove a change with a re-run evidence matrix of command, exit code, and artifact.
+whenToUse: Loaded by ethos-execute or by a standalone verifier child; it has no user command.
 ---
 
 # Ethos Verify
 
-Turn "it should work" into evidence a reader can open.
+Read-only: re-run every check yourself, and treat prose as zero evidence.
 
-## Workflow
+| Scenario | Exact command | Expected | Observed | Verdict | Artifact |
+|---|---|---|---|---|---|
+| <behavior> | <command> | <expected result> | <observed result> | PASS / FAIL / INCONCLUSIVE | `.ethos/verification/<name>.log` |
 
-1. **Name the behavior to prove.** Write one sentence per requirement or acceptance criterion. If the requirement is missing, say so instead of inventing one.
-2. **Use the verification order.**
-   - Existing tests that cover the behavior.
-   - Typecheck or build.
-   - Narrow direct commands or a focused reproduction.
-   - Manual or interactive validation when automation cannot reach the behavior.
-3. **Run the checks and keep the artifacts.** For each check, write the command output and exit code to a file under `.ethos/verification/`, for example:
-   `npm test > .ethos/verification/unit.log 2>&1; echo "exit=$?" >> .ethos/verification/unit.log`
-   A prose claim is not an artifact.
-4. **Build the evidence matrix** and save it to `.ethos/verification/<slug>.md`:
+Run in this order: existing tests that cover the behavior, then typecheck or build, then the narrowest direct command, then manual or interactive validation.
 
-   | Scenario | Exact command | Expected | Observed | Verdict | Artifact |
-   |---|---|---|---|---|---|
-   | ... | ... | ... | ... | PASS / FAIL / INCONCLUSIVE | path |
-
-   A row without an artifact path is not PASS. INCONCLUSIVE does not count as verified.
-5. **Check both directions:** nothing the task owes is missing, and nothing beyond its scope was done.
-6. **Independent pass for a high-risk change.** Start a `subagent` with `agent_preset: ethos-verify` and give it the behavior and commands; do not hand it your conclusions.
-
-## Rules
-
-- Do not say a change is complete without evidence.
-- If a check fails, include the failure and the exit code clearly.
-- If no realistic verification path exists, say so explicitly.
-- Treat uncertainty as not verified. A green status or a complete-looking manifest counts only when it covers every stated requirement.
-
-## Output
-
-- What was verified, with commands and exit codes.
-- What passed, what failed, and what remains unverified.
-- The artifact paths.
+- PASS needs the exact command, its exit code, and an artifact path under `.ethos/verification/`; a row without one is not PASS. Save the matrix itself there as `<slug>.md`.
+- INCONCLUSIVE is not verified; never round it up, and never accept the author's prose in its place.
+- Do not edit source. Run `git status --porcelain` before and after, and report any difference.
+- Re-run at least one check the author did not name.

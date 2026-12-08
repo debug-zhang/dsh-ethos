@@ -18,7 +18,7 @@
 
 > 计划 → 执行 → 评审 → 验证。角色由工具边界强制，完成必须有证据。
 
-DSH Ethos 是一个 DeepSeek Harness 插件 bundle，把 [oh-my-claudecode](https://github.com/Yeachan-Heo/oh-my-claudecode) 的工作流协议迁移到 DSH 原生能力上。它不模拟 Claude Code 的 Stop hook、MCP 工具桥、tmux worker 或 statusline。目标、plan mode、Team、原生 ralph 循环由 DSH 持有；Ethos 持有协议、preset 与产物。
+DSH Ethos 是一个 DeepSeek Harness 插件 bundle，把 [oh-my-claudecode](https://github.com/Yeachan-Heo/oh-my-claudecode) 的工作流协议迁移到 DSH 原生能力上。它不模拟 Claude Code 的 Stop hook、MCP 工具桥、tmux worker 或 statusline。目标、plan mode、Team 与子代理由 DSH 持有；Ethos 持有协议、preset 与产物。
 
 [快速开始](#quick-start) · [命令](#commands) · [技能](#skills) · [Preset](#presets) · [架构](#architecture) · [FAQ](#faq) · [安装指南](docs/INSTALL.md)
 
@@ -28,8 +28,8 @@ DSH Ethos 是一个 DeepSeek Harness 插件 bundle，把 [oh-my-claudecode](http
 
 ## 它是什么
 
-- **23 个精选技能**：覆盖计划、执行、评审、验证、自主流程、记忆与工程纪律。
-- **15 个 `/ethos-*` 命令**：把每条工作流接入当前 Session。
+- **14 个精选技能**：覆盖计划、执行、评审、验证、自主流程、记忆与工程纪律。
+- **9 个 `/ethos-*` 命令**：把每条工作流接入当前 Session。
 - **6 个 agent preset**：工具组合即边界，只读评审角色没有写入权限，也没有 shell。
 - **可审计的 `.ethos/` 工作区**：计划、交接、规格、验证证据、调研、记忆与 wiki。
 - **零运行时依赖、安装期零构建**：预编译 ESM 随 `dist/` 发布，可直接从 GitHub 安装。
@@ -72,11 +72,11 @@ DSH Ethos 是一个 DeepSeek Harness 插件 bundle，把 [oh-my-claudecode](http
 | 差异点 | 做法 |
 |---|---|
 | 角色是强制的，不是提示词请求 | 5 个子 preset 用工具组合约束；只读角色拿不到 write、edit 与 shell |
-| 完成需要证据 | `/ethos-verify` 要求命令、退出码与产物文件；没有产物不算 PASS |
+| 完成需要证据 | `/ethos-execute` 要求证据矩阵：命令、退出码与产物；没有产物不算 PASS |
 | 状态可审计 | plans、handoffs、verification、memory、wiki 都在项目 `.ethos/` 下 |
-| 精选而非最大 | 23 个技能，让技能目录更便宜、工作流更锐利 |
+| 精选而非最大 | 14 个技能，让技能目录更便宜、工作流更锐利 |
 | 安装期零构建 | `dist/` 内为预编译 ESM、无依赖、无 `prepare`；GitHub 直装不需要 `allowBuilds` |
-| 原生映射 | goal / plan mode / Team / ralph / subagent / workflow，不模拟 Claude 外壳 |
+| 原生映射 | goal / plan mode / Team / subagent / workflow，不模拟 Claude 外壳 |
 
 <a id="quick-start" name="quick-start"></a>
 
@@ -103,22 +103,18 @@ dsh plugin --profile <name> add /absolute/path/to/dsh-ethos
 1. 新建 Session，选择 **DSH Ethos** preset。
 2. 运行 `/ethos`，查看模式、goal、plan、Team 与产物路径。
 3. 运行 `/ethos-setup`，创建项目 `.ethos/` 工作区。
-4. 选一条工作流：
+4. 选一条路径：
 
-| 场景 | 起点 |
+| 路径 | 起点 |
 |---|---|
-| 先计划再写代码 | `/ethos-plan <任务>` |
-| 把已批准的任务做到验证完成 | `/ethos-execute <任务>` |
-| 独立评审 | `/ethos-review` |
-| 证据矩阵 | `/ethos-verify` |
-| 带持久 goal 的自主流程 | `/ethos-autopilot <想法>` |
-| PRD + fresh-agent 轮次 | `/ethos-ralph <任务>` |
-| 共识规划 | `/ethos-ralplan <任务>` |
-| Socratic 澄清 | `/ethos-interview <想法>` |
-| 阶段式团队流水线 | `/ethos-team <任务>` |
-| 并行蜂群 + 独立校验者 | `/ethos-swarm <任务>` |
+| 先规划，再决定下一步 | `/ethos-plan <任务>` |
+| 把已批准的计划做到验证完成 | `/ethos-execute [任务]` |
+| 多切片并行、写域隔离、独立校验者 | `/ethos-swarm <任务>` |
+| 从想法或已批准计划无人值守跑完 | `/ethos-autopilot [想法或计划]` |
 
-自然语言也能触发，例如“用 autopilot 做一个 REST API”“ralplan 一下这个迁移”“team 修掉所有类型错误”“swarm 审计 src 和 docs”（swarm 需要 DSH Ethos preset）。技能描述里带有触发词。
+批准后的计划最后一行是 `Next: execute | swarm | autopilot`，规划阶段直接给出该走哪条路径。`/ethos-swarm` 与 `/ethos-autopilot` 也可以直接启动。
+
+自然语言也能触发，例如“用 autopilot 做一个 REST API”“swarm 审计 src 和 docs”（swarm 需要 DSH Ethos preset）。技能描述里带有触发词。
 
 卸载：`dsh plugin --profile <name> remove dsh-ethos`。
 
@@ -129,30 +125,29 @@ dsh plugin --profile <name> add /absolute/path/to/dsh-ethos
 | 命令 | 作用 |
 |---|---|
 | `/ethos` | 显示模式、goal、plan、Team 与产物路径 |
+| `/ethos doctor` | 健康检查：preset、技能、命令、状态、git 与可选 `gh` |
 | `/ethos-setup` | 创建 `.ethos/` 与本地 gitignore |
-| `/ethos-doctor` | 检查 preset、技能、命令、状态、git 与可选 `gh` |
-| `/ethos-plan` | 进入 plan mode 并运行规划工作流 |
-| `/ethos-execute` | 把已批准的任务做到验证完成 |
-| `/ethos-review` | 独立的标准轴与意图轴评审 |
-| `/ethos-verify` | 用命令与退出码构建证据矩阵 |
-| `/ethos-autopilot` | 六阶段自主流程 + durable goal |
-| `/ethos-ralph` | PRD + 原生 ralph 循环 |
-| `/ethos-ralplan` | planner → architect → critic 共识规划 |
-| `/ethos-interview` | 带歧义门禁的 Socratic 深访 |
-| `/ethos-team` | 开启 Team 模式并运行阶段流水线 |
-| `/ethos-swarm` | 开启 Team 模式并运行并行 lane，worker 之间可互发消息，配独立校验者 |
-| `/ethos-remember` | 写入 durable memory、notepad 或 wiki |
+| `/ethos-plan` | 进入 plan mode，澄清需求，最后给出一行 `Next:` |
+| `/ethos-execute` | 把已批准的任务做到验证完成，产出证据矩阵 |
+| `/ethos-autopilot` | 从想法启动，或采用本会话记录的计划 |
+| `/ethos-swarm` | 写域隔离的并行 lane + 独立校验者 |
+| `/ethos-review` | 独立的标准轴、意图轴与简化轴评审 |
+| `/ethos-remember` | 召回或写入 memory、notepad、wiki |
 | `/ethos-cancel` | 清理 goal、plan、Team 与 Ethos 状态 |
+
+`/ethos-review` 是旁路：execute 与 autopilot 会自行调用独立评审，你也可以手动跑一次要第二意见。
 
 <a id="skills" name="skills"></a>
 
 ## 技能
 
-**工作流** — [plan](skills/ethos-plan/SKILL.md)、[execute](skills/ethos-execute/SKILL.md)、[review](skills/ethos-review/SKILL.md)、[verify](skills/ethos-verify/SKILL.md)、[autopilot](skills/ethos-autopilot/SKILL.md)、[ralph](skills/ethos-ralph/SKILL.md)、[ralplan](skills/ethos-ralplan/SKILL.md)、[deep interview](skills/ethos-deep-interview/SKILL.md)、[team](skills/ethos-team/SKILL.md)、[swarm](skills/ethos-swarm/SKILL.md)、[cancel](skills/ethos-cancel/SKILL.md)。
+**三条路径** — [plan](skills/ethos-plan/SKILL.md)、[execute](skills/ethos-execute/SKILL.md)、[swarm](skills/ethos-swarm/SKILL.md)、[autopilot](skills/ethos-autopilot/SKILL.md)。
 
-**记忆与上下文** — [remember](skills/ethos-remember/SKILL.md)、[recall](skills/ethos-recall/SKILL.md)、[wiki](skills/ethos-wiki/SKILL.md)。
+**记忆** — [remember](skills/ethos-remember/SKILL.md)：召回、写入、整理三合一。
 
-**工程纪律** — [debug](skills/ethos-debug/SKILL.md)、[research](skills/ethos-research/SKILL.md)、[tdd](skills/ethos-tdd/SKILL.md)、[sdd](skills/ethos-sdd/SKILL.md)、[init](skills/ethos-init/SKILL.md)、[slop cleaner](skills/ethos-slop-cleaner/SKILL.md)、[pr](skills/ethos-pr/SKILL.md)、[skillify](skills/ethos-skillify/SKILL.md)。
+**评审与验证** — [review](skills/ethos-review/SKILL.md) 是独立评审；[verify](skills/ethos-verify/SKILL.md) 是内部只读契约，由 execute 与校验者子代理加载，没有命令。
+
+**工程纪律** — [debug](skills/ethos-debug/SKILL.md)、[research](skills/ethos-research/SKILL.md)、[pr](skills/ethos-pr/SKILL.md)、[init](skills/ethos-init/SKILL.md)、[skillify](skills/ethos-skillify/SKILL.md)。
 
 **角色库** — [roles](skills/ethos-roles/SKILL.md)：19 份角色 brief 与 preset 映射。
 
@@ -162,12 +157,12 @@ dsh plugin --profile <name> add /absolute/path/to/dsh-ethos
 
 | Preset | 用途 | 工具边界 |
 |---|---|---|
-| `ethos` | 主会话 | 全量工具 + goal、plan mode、Team、ralph、workflow |
+| `ethos` | 主会话 | 全量工具 + goal、plan mode、Team、workflow |
 | `ethos-explore` | 只读检索 | 无 write、edit、shell |
 | `ethos-plan` | 只读规划 | 无 write、edit；有 web 抓取与搜索 |
 | `ethos-exec` | 实现 | shell、文件、jobs、todo |
 | `ethos-review` | 只读评审 | 无 write、edit、shell |
-| `ethos-verify` | 验证 | shell、只读文件、jobs、todo |
+| `ethos-verify` | 验证 | shell、只读文件、jobs、todo；可加载 skill |
 
 主 preset 通过 `allowedAgentPresets` 暴露 5 个子 preset，模型按任务选择 `agent_preset`，而不是只靠提示词约束。未指定 `agent_preset` 的 `subagent` 默认使用 `ethos-exec`。
 
@@ -177,13 +172,12 @@ dsh plugin --profile <name> add /absolute/path/to/dsh-ethos
 
 ```mermaid
 flowchart TD
-  U[Human] --> C["/ethos-* commands (15)"]
-  C --> S["ethos-* skills (23)"]
+  U[Human] --> C["/ethos-* commands (9)"]
+  C --> S["ethos-* skills (14)"]
   S --> P["subagent presets (5)"]
   S --> G["DSH goal"]
   S --> PM["DSH plan mode"]
   S --> T["DSH Team"]
-  S --> R["native ralph loop"]
   P --> W["shell / filesystem / web tools"]
   S --> E[".ethos/ artifacts"]
   W --> E
@@ -196,11 +190,11 @@ flowchart TD
 
 ```text
 human
-  │  /ethos-* commands (15)
+  │  /ethos-* commands (9)
   ▼
-ethos-* skills (23)
+ethos-* skills (14)
   ├─ subagent presets (explore / plan / exec / review / verify)
-  ├─ DSH goal, plan mode, Team, ralph
+  ├─ DSH goal, plan mode, Team
   └─ .ethos/ artifacts
         ▲
         └── shell / filesystem / web tools
@@ -217,16 +211,15 @@ ethos-* skills (23)
 ├─ state/<sessionId>.json   # 按 Session 的模式/阶段/任务（本地）
 ├─ plans/*.md               # 计划与共识计划（本地）
 ├─ handoffs/*.md            # 阶段交接（本地）
-├─ specs/*.md               # 深访与 SDD 规格（可共享）
+├─ specs/*.md               # 计划规格（可共享）
 ├─ verification/*.md        # 证据矩阵与命令日志（本地）
 ├─ research/*.md            # 调研记录（本地）
 ├─ memory.md                # durable 项目记忆（可共享）
 ├─ notepad.md               # 工作笔记（本地）
-├─ prd-baseline.json        # ralph 轮次开始前记录的既有失败（本地）
 └─ wiki/index.md            # 可复用知识（可共享）
 ```
 
-`.ethos/.gitignore` 忽略 `state/`、`plans/`、`handoffs/`、`verification/`、`research/`、`notepad.md`、`prd.json`、`prd-baseline.json`、`config.json`。需要团队共享时提交 `specs/`、`memory.md` 与 `wiki/`。
+`.ethos/.gitignore` 忽略 `state/`、`plans/`、`handoffs/`、`verification/`、`research/`、`notepad.md` 与 `config.json`。需要团队共享时提交 `specs/`、`memory.md` 与 `wiki/`。
 
 设置 `ETHOS_STATE_DIR` 可把产物根移出工作区。
 
@@ -243,9 +236,9 @@ DSH Ethos 受 [oh-my-claudecode](https://github.com/Yeachan-Heo/oh-my-claudecode
 DSH 生态里已经有 `oh-my-dsh`、`dsh-crew`、`dsh-ensemble`、`dsh-orchestrator` 等项目。DSH Ethos 不在技能数量或调度器功能上竞争，差异点有五条：
 
 - 5 个只读或能力受限角色的工具级强制边界。
-- 证据门禁与 `/ethos-doctor`，而不是靠自称完成。
+- 证据门禁与 `/ethos doctor`，而不是靠自称完成。
 - 项目内可审计的 `.ethos/` 状态与交接。
-- 23 个精选技能，而不是最大化技能目录。
+- 14 个精选技能，而不是最大化技能目录。
 - 预编译 ESM、零运行时依赖、安装期零构建，可从 GitHub 直装。
 
 <a id="faq" name="faq"></a>
@@ -267,14 +260,14 @@ DSH 生态里已经有 `oh-my-dsh`、`dsh-crew`、`dsh-ensemble`、`dsh-orchestr
 **子代理能加载 `ethos-*` 技能吗？**
 子 preset 不包含技能加载工具。请给子代理自包含的任务简报，技能协议由父代理持有。
 
-**为什么只有 23 个技能？**
+**为什么只有 14 个技能？**
 更小的技能目录让路由更便宜、单个技能更锐利。与 oh-my-claudecode 的取舍矩阵见 [docs/PARITY.md](docs/PARITY.md)。
 
 **Windows 支持吗？**
 支持。preset 在 Windows 上提供 `pwsh`，其他平台提供 `bash`，二者按平台互斥。
 
 **能固定版本吗？**
-可以：`dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.2.0`（或 commit SHA）。改 pin 时先 remove 再 add。
+可以：`dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.2.1`（或 commit SHA）。改 pin 时先 remove 再 add。
 
 **会改我的全局配置吗？**
 不会。它在 profile 里注册技能、命令、preset 与状态服务；项目产物写入 `.ethos/`。
@@ -286,7 +279,7 @@ DSH 生态里已经有 `oh-my-dsh`、`dsh-crew`、`dsh-ensemble`、`dsh-orchestr
 
 ## 故障排查
 
-- **`/ethos` 未知** — bundle 没有在这个 profile 生效。运行 `/ethos-doctor`，并核对 `npm run check:pack` / `npm run verify:install` 的注册计数（`skills=23 commands=15`）。`--dump-config` 里有 `ethos-host` 行不算证明：0.1.4 与 0.1.5 能看到该行却什么也没注册。然后重启 profile。
+- **`/ethos` 未知** — bundle 没有在这个 profile 生效。运行 `/ethos doctor`，并核对 `npm run check:pack` / `npm run verify:install` 的注册计数（`skills=14 commands=9`）。`--dump-config` 里有 `ethos-host` 行不算证明：0.1.4 与 0.1.5 能看到该行却什么也没注册。然后重启 profile。
 - **找不到 DSH Ethos preset** — patch 层没加载。确认 profile 已列出该 bundle，并重启而不是只刷新页面。
 - **follow-up 没有启动** — 命令需要可交互 Session；命令结果会明确说明，而不是假装成功。
 - **0.1.2 及更早版本子 preset 启动失败** — 升级到 0.1.3。旧版本缺少 `tool-todo` 的必填配置，`ethos-plan`、`ethos-exec`、`ethos-verify` 无法实例化。
@@ -324,7 +317,7 @@ npm run check:release   # 仅在已打 tag 的发版提交上运行
 
 ## 贡献
 
-提交 PR 前请读 [CONTRIBUTING.md](CONTRIBUTING.md)。Bug 报告最有用的内容是 `/ethos-doctor` 输出与准确的 DSH 版本。
+提交 PR 前请读 [CONTRIBUTING.md](CONTRIBUTING.md)。Bug 报告最有用的内容是 `/ethos doctor` 输出与准确的 DSH 版本。
 
 <a id="security" name="security"></a>
 
