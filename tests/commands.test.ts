@@ -719,8 +719,8 @@ test('every workflow command injects exactly the mapped skill', async () => {
         // A command may leave plan mode or a goal armed for the next iteration;
         // reset the entry state so a guard does not masquerade as skill drift.
         harness.reset()
-        // Non-empty input keeps /ethos-autopilot, /ethos-ralph, and /ethos-ralplan
-        // from returning their usage line before any skill is injected.
+        // Non-empty input keeps /ethos-autopilot from returning its usage line
+        // before a skill is injected.
         await harness.callAsync(command, { agent: harness.agent, rawInput: 'x' })
         injected = harness.messages[0]?.content[0]?.text ?? ''
       } catch (error) {

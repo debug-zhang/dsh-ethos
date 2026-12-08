@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-08
+
+### Fixed
+
+- `docs/INSTALL.md` no longer recommends the removed `/ethos-verify` command; it names `/ethos-execute` and `/ethos doctor`.
+- The bug-report issue template asks for `/ethos doctor` output instead of the removed `/ethos-doctor`, which no longer exists.
+- `node scripts/check.ts` now scans `docs/` and `.github/` for removed workflow names, excluding historical release notes, so a removed command cannot survive in user-facing docs while the gate stays green.
+
 ## [0.2.1] - 2026-12-08
 
 **This release deliberately ships breaking changes in a patch version.** `CONTRIBUTING.md` lists command and skill names as public contracts, and this collapse removes nine skills and six commands. Pin `#v0.2.0` to stay on the previous surface.
@@ -163,7 +171,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `.ethos/` artifact workspace for plans, handoffs, specs, verification, research, memory, and wiki.
 - Build-free, dependency-free GitHub installation for DSH `0.2.2-rc.5`.
 
-[Unreleased]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.7...v0.2.0
 [0.1.7]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.6...v0.1.7

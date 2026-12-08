@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for the report. Run `/ethos-doctor` and paste the output below; it makes most reports reproducible in one pass.
+        Thanks for the report. Run `/ethos doctor` and paste the output below; it makes most reports reproducible in one pass.
   - type: input
     id: ethos-version
     attributes:
@@ -34,7 +34,7 @@ body:
   - type: textarea
     id: doctor
     attributes:
-      label: /ethos-doctor output
+      label: /ethos doctor output
       description: Paste the full report. Remove paths or secrets you do not want to publish.
       render: text
     validations:
