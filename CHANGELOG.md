@@ -10,6 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `/ethos-swarm` gains protocol v2: a whole-run acceptance suite written before spawning, per-task `START FROM`/border/`PUBLISH`/`RE-READ` briefs, verifier verdict artifacts, Lead-owned completion after a PASS artifact, a Lead run ledger, a liveness sweep with takeover, and a union diff audit. The command refuses only a readable `ethos` preset with a disabled `tool-subagent` row; `/ethos doctor` adds a `swarm lanes` row that FAILs that case and WARNs on a missing row (unknown naming), missing child `tool-subagent-control`, or an unreadable inventory. No new command, skill, preset, host tool, or dependency; a live swarm and token cost remain **not measured** (#16).
 
+## [0.2.5] - 2026-12-09
+
+### Fixed
+
+- Plan mode now comes from the **host plane**. Every preset that mounts `@deepseek-ai/dsh-plan-mode` leaves it pending: the plugin injects `tools`, `systemPrompt`, `sessionProjections`, and `agents`, and at preset mount at least one of them is not visible, so it registers neither `exit_plan_mode` nor the `planMode` service. `dsh-web-app` disables the host row on the assumption that presets own plan mode; `cordis.patch.yml` now re-enables it, so `/ethos-plan` resolves a real service (#17). The preset row stays in place and is still preferred through `agent.ctx.get` when it is live.
+- Live confirmation that the preset path could not work: a Session created on v0.2.4 with the Ethos preset reported "started without plan mode" (the honest error added in 0.2.3) and its 36-tool catalog had no `exit_plan_mode`. v0.2.5 changes where the service comes from, not the command.
+
+### Tests
+
+- 88 unit tests, unchanged by this release; `--dump-config` on a web-template profile shows the host `plan-mode` row patched by `dsh-base`, `dsh-web-app`, and `dsh-ethos`, with no `disabled: true`.
+
 ## [0.2.4] - 2026-12-09
 
 ### Fixed
@@ -192,7 +203,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `.ethos/` artifact workspace for plans, handoffs, specs, verification, research, memory, and wiki.
 - Build-free, dependency-free GitHub installation for DSH `0.2.2-rc.5`.
 
-[Unreleased]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.4...HEAD
+[Unreleased]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.5...HEAD
+[0.2.5]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.1...v0.2.2
