@@ -10,6 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `/ethos-swarm` gains protocol v2: a whole-run acceptance suite written before spawning, per-task `START FROM`/border/`PUBLISH`/`RE-READ` briefs, verifier verdict artifacts, Lead-owned completion after a PASS artifact, a Lead run ledger, a liveness sweep with takeover, and a union diff audit. The command refuses only a readable `ethos` preset with a disabled `tool-subagent` row; `/ethos doctor` adds a `swarm lanes` row that FAILs that case and WARNs on a missing row (unknown naming), missing child `tool-subagent-control`, or an unreadable inventory. No new command, skill, preset, host tool, or dependency; a live swarm and token cost remain **not measured** (#16).
 
+## [0.2.8] - 2026-12-10
+
+### Fixed
+
+- A single-lane swarm could finish without a closeout. The `/ethos-swarm` note told the Lead to "end your turn" right after spawning the lanes, and the verifier runs in the background: in the live acceptance run the Lead ended its turn at 04:45:23 while the verdict landed at 04:46:49, so `swarm-final.md` and the final ledger update never happened. The note now says to keep the turn open — `wait_agent` for the verifier in single-lane mode — and forbids a final answer before the verdict artifact and the handoff exist. The skill states the same rule and makes `.ethos/handoffs/swarm-final.md` mandatory in every mode, including runs with no task ids.
+- Acceptance evidence from that run: `verdict-single-lane-round-1.md` was PASS, the README change was correct and scoped, and only the closeout was missing.
+
+### Tests
+
+- 89 unit tests: a regression test asserts the wait rule, the single-lane verdict filename, and the mandatory handoff.
+
 ## [0.2.7] - 2026-12-10
 
 ### Fixed
@@ -236,7 +247,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `.ethos/` artifact workspace for plans, handoffs, specs, verification, research, memory, and wiki.
 - Build-free, dependency-free GitHub installation for DSH `0.2.2-rc.5`.
 
-[Unreleased]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.7...HEAD
+[Unreleased]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.8...HEAD
+[0.2.8]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.7...v0.2.8
 [0.2.7]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.6...v0.2.7
 [0.2.6]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.5...v0.2.6
 [0.2.5]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.4...v0.2.5

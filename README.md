@@ -133,6 +133,8 @@ Remove the bundle with `dsh plugin --profile <name> remove dsh-ethos`.
 | `/ethos-remember` | Recall or record memory, notepad notes, or a wiki page |
 | `/ethos-cancel` | Clear goal, plan, team, and Ethos state |
 
+`/ethos-swarm` sizes the run to the work: one slice runs as a single sequential lane, several slices run as parallel lanes, and every run ends with an independent verifier's verdict.
+
 `/ethos-review` is the side path: the swarm and autopilot flows use it on their own, and you can run it directly when you want a second opinion.
 
 <a id="skills" name="skills"></a>
@@ -265,7 +267,7 @@ A smaller catalog keeps routing cheap and each skill sharp. The parity matrix ex
 Yes. The presets provide `pwsh` on Windows and `bash` elsewhere; the two are mutually exclusive by platform.
 
 **Can I pin a version?**
-Yes: `dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.2.7` (or a commit SHA). Remove and re-add to change the pin.
+Yes: `dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.2.8` (or a commit SHA). Remove and re-add to change the pin.
 
 **Does it touch my global configuration?**
 No. It registers skills, commands, presets, and a state service in the profile; project artifacts go under `.ethos/`.

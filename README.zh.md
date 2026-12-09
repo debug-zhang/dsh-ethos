@@ -133,6 +133,8 @@ dsh plugin --profile <name> add /absolute/path/to/dsh-ethos
 | `/ethos-remember` | 召回或写入 memory、notepad、wiki |
 | `/ethos-cancel` | 清理 goal、plan、Team 与 Ethos 状态 |
 
+`/ethos-swarm` 按切片数量自动选择执行方式：一个切片走单车道顺序执行，多个切片走并行车道，每次运行都以独立校验者的裁决收尾。
+
 `/ethos-review` 是旁路：swarm 与 autopilot 会自行调用独立评审，你也可以手动跑一次要第二意见。
 
 <a id="skills" name="skills"></a>
@@ -265,7 +267,7 @@ DSH 生态里已经有 `oh-my-dsh`、`dsh-crew`、`dsh-ensemble`、`dsh-orchestr
 支持。preset 在 Windows 上提供 `pwsh`，其他平台提供 `bash`，二者按平台互斥。
 
 **能固定版本吗？**
-可以：`dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.2.7`（或 commit SHA）。改 pin 时先 remove 再 add。
+可以：`dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.2.8`（或 commit SHA）。改 pin 时先 remove 再 add。
 
 **会改我的全局配置吗？**
 不会。它在 profile 里注册技能、命令、preset 与状态服务；项目产物写入 `.ethos/`。

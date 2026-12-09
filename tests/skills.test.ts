@@ -105,6 +105,19 @@ test('the rewritten skills share the five-section shape', () => {
   }
 })
 
+test('ethos-swarm requires the Lead to wait for the verdict before finishing', () => {
+  const swarm = DEFINITIONS.find(definition => definition.name === 'ethos-swarm')
+  assert.ok(swarm !== undefined)
+  // A run whose turn ended before the verifier finished produced no closeout
+  // (#acceptance 2026-12-10). The protocol must say to wait and to keep the
+  // handoff mandatory, or the same gap returns on the next single-lane run.
+  assert.match(swarm.content, /`wait_agent`/)
+  assert.match(swarm.content, /Do not end the turn or send a final answer/)
+  assert.match(swarm.content, /verdict-single-lane-round-<R>\.md/)
+  assert.match(swarm.content, /swarm-final\.md/)
+  assert.match(swarm.content, /Every mode writes it/)
+})
+
 test('ethos-verify stays a compressed internal contract', () => {
   const verify = DEFINITIONS.find(definition => definition.name === 'ethos-verify')
   assert.ok(verify !== undefined)

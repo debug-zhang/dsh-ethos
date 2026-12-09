@@ -381,9 +381,9 @@ export function registerCommands(ctx, state) {
             const leadNote = [
                 'Team mode is on. You are the thin lead: write .ethos/verification/swarm-acceptance.md before you spawn and keep .ethos/verification/swarm-run.md as the run ledger, one row per task/owner/status/verdict/evidence,',
                 'slice the work with disjoint write scopes for write lanes and no write scope for audit lanes, and give every task its exact acceptance command plus a START FROM anchor,',
-                'spawn one worker per independent slice, up to 4 workers, and 1 verifier together, then end your turn,',
+                'spawn one worker per independent slice, up to 4 workers, and 1 verifier together, then keep the turn open until the verdict exists: in single-lane mode call `wait_agent` for the verifier, and in multi-lane mode end the turn only after the lanes report back,',
                 'the verifier writes verdict-task-<N>-round-<R>.md and is independent; no lane calls complete, and the Lead completes each task only after its PASS verdict,',
-                'run the liveness sweep with team_task_list and list_agents before integration.',
+                'run the liveness sweep with team_task_list and list_agents before integration, and do not send a final answer before the verdict artifact and `.ethos/handoffs/swarm-final.md` exist; a run whose turn ended early has no closeout and is not done.',
                 'Workers inherit this session\'s model. Do not create a goal, another loop, or a plan.',
             ].join(' ');
             const note = [leadNote, planNote].filter(part => part !== '').join('\n\n');
