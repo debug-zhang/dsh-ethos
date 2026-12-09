@@ -268,6 +268,50 @@ test('/ethos-autopilot creates a goal and records the mode', () => {
   }
 })
 
+const SUBAGENT_MODULE = '@deepseek-ai/dsh-tool-subagent'
+const SUBAGENT_CONTROL_MODULE = '@deepseek-ai/dsh-tool-subagent-control'
+
+interface CompositionRow {
+  moduleName: string
+  enabled: boolean | 'conditional'
+}
+
+interface Composition {
+  id: string
+  broken?: string
+  rows: CompositionRow[]
+}
+
+/** A composition where every preset the swarm needs has a readable row. */
+function fullComposition(): Composition[] {
+  return EXPECTED_PRESETS.map(id => ({
+    id,
+    rows: [{
+      moduleName: id === 'ethos' ? SUBAGENT_MODULE : SUBAGENT_CONTROL_MODULE,
+      enabled: true,
+    }],
+  }))
+}
+
+/** Replace the preset service with one whose inventory the test controls. */
+function useComposition(harness: Harness, inventory: Composition[]): void {
+  harness.services.agentPresets = {
+    list: async () => EXPECTED_PRESETS.map(id => ({ id })),
+    presetForSession: () => 'ethos',
+    compositionInventory: async () => inventory,
+  }
+}
+
+const LEAD_NOTE_MARKERS = [
+  'thin lead',
+  'up to 4 workers, and 1 verifier',
+  'swarm-acceptance.md',
+  'swarm-run.md',
+  'verdict',
+  'liveness',
+  'Lead',
+]
+
 test('/ethos-swarm enables Team mode, records the mode, and starts the skill turn', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
   try {
@@ -277,8 +321,12 @@ test('/ethos-swarm enables Team mode, records the mode, and starts the skill tur
     assert.equal(harness.getTeam(), true)
     assert.equal(harness.messages.length, 1)
     assert.match(harness.messages[0].content[0].text, /ethos-swarm/)
-    assert.match(harness.messages[0].content[0].text, /thin lead/)
-    assert.match(harness.messages[0].content[0].text, /up to 4 workers, and 1 verifier/)
+    for (const marker of LEAD_NOTE_MARKERS) {
+      assert.ok(
+        harness.messages[0].content[0].text.includes(marker),
+        `lead note must mention ${marker}:\n${harness.messages[0].content[0].text}`,
+      )
+    }
     const state = harness.state.read(harness.agent)
     assert.equal(state.mode, 'swarm')
     assert.equal(state.phase, 'fanout')
@@ -287,6 +335,80 @@ test('/ethos-swarm enables Team mode, records the mode, and starts the skill tur
     rmSync(directory, { recursive: true, force: true })
   }
 })
+
+test('/ethos-swarm starts when the composition inventory reports every lane row', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+    useComposition(harness, fullComposition())
+    const result = await harness.callAsync('ethos-swarm', { agent: harness.agent, rawInput: 'audit src' })
+    assert.equal(result.kind, 'success')
+    assert.equal(harness.getTeam(), true)
+    assert.equal(harness.messages.length, 1)
+    for (const marker of LEAD_NOTE_MARKERS) {
+      assert.ok(harness.messages[0].content[0].text.includes(marker), `lead note must mention ${marker}`)
+    }
+    assert.equal(harness.state.read(harness.agent).mode, 'swarm')
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('/ethos-swarm refuses a main preset without an enabled tool-subagent row', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+    useComposition(harness, fullComposition().map(composition => composition.id === 'ethos'
+      // A disabled worker row plus the messaging row is the interesting case:
+      // messaging being present must not mask the missing worker tool.
+      ? { ...composition, rows: [
+        { moduleName: SUBAGENT_MODULE, enabled: false },
+        { moduleName: SUBAGENT_CONTROL_MODULE, enabled: true },
+      ] }
+      : composition))
+
+    const result = await harness.callAsync('ethos-swarm', { agent: harness.agent, rawInput: 'audit src' })
+    assert.equal(result.kind, 'error')
+    assert.equal(result.text, '/ethos-swarm cannot verify lane roles: the ethos preset has no enabled @deepseek-ai/dsh-tool-subagent row; repair the profile or reinstall dsh-ethos.')
+    // A refused gate must not arm anything it cannot verify.
+    assert.equal(harness.getTeam(), false)
+    assert.equal(harness.messages.length, 0)
+    assert.equal(harness.state.read(harness.agent).mode, 'idle')
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('/ethos-swarm proceeds on composition WARNs that the handshake can still catch', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+
+    // A child preset without messaging is a WARN: the host may still provide it
+    // at another layer, and the lane handshake is the real check.
+    useComposition(harness, fullComposition().map(composition => composition.id === 'ethos-exec'
+      ? { ...composition, rows: [{ moduleName: SUBAGENT_MODULE, enabled: true }] }
+      : composition))
+    const missingControl = await harness.callAsync('ethos-swarm', { agent: harness.agent, rawInput: 'x' })
+    assert.equal(missingControl.kind, 'success')
+    assert.equal(harness.getTeam(), true)
+    assert.equal(harness.messages.length, 1)
+
+    // A broken composition cannot be read, so it must not be reported as a
+    // missing module, and it must not block the command.
+    harness.reset()
+    useComposition(harness, fullComposition().map(composition => composition.id === 'ethos'
+      ? { ...composition, broken: 'composition unavailable' }
+      : composition))
+    const broken = await harness.callAsync('ethos-swarm', { agent: harness.agent, rawInput: 'x' })
+    assert.equal(broken.kind, 'success')
+    assert.equal(harness.getTeam(), true)
+    assert.equal(harness.messages.length, 1)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
 
 test('/ethos-swarm requires a task and leaves Team mode untouched', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))

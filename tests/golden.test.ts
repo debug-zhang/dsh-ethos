@@ -15,7 +15,7 @@ import test from 'node:test'
 import { apply } from '../src/index.ts'
 import { registerCommands } from '../src/lib/commands.ts'
 import { describeError } from '../src/lib/errors.ts'
-import { runDoctor } from '../src/lib/doctor.ts'
+import { EXPECTED_PRESETS, runDoctor } from '../src/lib/doctor.ts'
 import { registerPrompt } from '../src/lib/prompt.ts'
 import { loadSkillDefinitions, registerSkills } from '../src/lib/skills.ts'
 import type { StateService } from '../src/lib/state.ts'
@@ -64,6 +64,57 @@ function fakeContext(directory: string, services: Record<string, unknown> = {}):
 
 function fakeAgent(directory: string): AgentRef {
   return { session: { id: 'session-golden', header: { cwd: directory } } }
+}
+
+const SUBAGENT_MODULE = '@deepseek-ai/dsh-tool-subagent'
+const SUBAGENT_CONTROL_MODULE = '@deepseek-ai/dsh-tool-subagent-control'
+
+interface CompositionRow {
+  moduleName: string
+  enabled: boolean | 'conditional'
+}
+
+interface Composition {
+  id: string
+  broken?: string
+  rows: CompositionRow[]
+}
+
+/** A readable composition for every preset the swarm composition audit reads. */
+function fullComposition(): Composition[] {
+  return EXPECTED_PRESETS.map(id => ({
+    id,
+    rows: [{
+      moduleName: id === 'ethos' ? SUBAGENT_MODULE : SUBAGENT_CONTROL_MODULE,
+      // `'conditional'` is present, not missing; pin that reading here.
+      enabled: 'conditional',
+    }],
+  }))
+}
+
+/**
+ * A doctor context whose other rows are healthy, so a composition FAIL is the
+ * only reason `report.ok` can be false.
+ */
+function healthyDoctorContext(directory: string, inventory?: Composition[]): HostContext {
+  const agentPresets: Record<string, unknown> = {
+    list: async () => EXPECTED_PRESETS.map(id => ({ id })),
+    presetForSession: () => 'ethos',
+  }
+  if (inventory !== undefined) {
+    agentPresets.compositionInventory = async () => inventory
+  }
+  return {
+    ...fakeContext(directory, { agentPresets }),
+    skills: {
+      register: () => () => {},
+      list: async () => loadSkillDefinitions().definitions.map(definition => ({ name: definition.name })),
+    },
+    commands: {
+      register: () => () => {},
+      find: () => ({ handler: () => ({ kind: 'success', text: '' }) }),
+    },
+  } as unknown as HostContext
 }
 
 test('describeError renders every error shape the same way as before', () => {
@@ -230,11 +281,14 @@ test('doctor rows keep the four-character status column', async () => {
     const report = await runDoctor(ctx, state, agent)
     // One line per diagnostic row. Pinned exactly so a silently dropped or
     // duplicated row is visible; update this number when a row is added.
-    assert.equal(report.lines.length, 9)
+    assert.equal(report.lines.length, 10)
     for (const line of report.lines) {
       assert.match(line, /^(PASS|WARN|FAIL) \S/)
     }
     const text = report.lines.join('\n')
+    // No composition inventory in this fake host: the audit must say so
+    // instead of claiming the lane rows are present or missing.
+    assert.match(text, /^WARN swarm lanes: composition inventory unavailable$/m)
     // `skills.list` returns nothing, so every packaged name must be reported
     // missing: the row reconciles by name set, not by count.
     const shippedNames = loadSkillDefinitions().definitions.map(definition => definition.name)
@@ -242,6 +296,89 @@ test('doctor rows keep the four-character status column', async () => {
     assert.match(text, /^WARN stale sessions: 1 older than 7d$/m)
     assert.match(text, /^WARN artifact contract: missing memory\.md, notepad\.md, wiki\/index\.md$/m)
     assert.equal(existsSync(stalePath), true, 'doctor must not delete stale state')
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('doctor reports the swarm composition as PASS or WARN without failing', async () => {
+  const cases: Array<{ name: string; inventory?: Composition[]; expected: RegExp }> = [
+    {
+      name: 'complete composition',
+      inventory: fullComposition(),
+      expected: /^PASS swarm lanes: 5 child presets have messaging$/m,
+    },
+    {
+      name: 'no composition inventory',
+      expected: /^WARN swarm lanes: composition inventory unavailable$/m,
+    },
+    {
+      name: 'main preset composition broken',
+      inventory: fullComposition().map(composition => composition.id === 'ethos'
+        ? { ...composition, broken: 'composition read failed' }
+        : composition),
+      expected: /^WARN swarm lanes: ethos composition unreadable$/m,
+    },
+    {
+      name: 'child preset composition broken',
+      inventory: fullComposition().map(composition => composition.id === 'ethos-verify'
+        ? { ...composition, broken: 'composition read failed' }
+        : composition),
+      expected: /^WARN swarm lanes: ethos-verify composition unreadable; the lane handshake is the final check$/m,
+    },
+    {
+      name: 'child preset without rows',
+      inventory: fullComposition().map(composition => composition.id === 'ethos-plan'
+        ? { ...composition, rows: [] }
+        : composition),
+      expected: /^WARN swarm lanes: ethos-plan composition unreadable; the lane handshake is the final check$/m,
+    },
+    {
+      name: 'child preset without messaging',
+      inventory: fullComposition().map(composition => composition.id === 'ethos-exec'
+        ? { ...composition, rows: [{ moduleName: SUBAGENT_MODULE, enabled: true }] }
+        : composition),
+      expected: /^WARN swarm lanes: ethos-exec missing tool-subagent-control; the lane handshake is the final check$/m,
+    },
+  ]
+
+  for (const scenario of cases) {
+    const directory = mkdtempSync(join(tmpdir(), 'ethos-golden-'))
+    try {
+      const ctx = healthyDoctorContext(directory, scenario.inventory)
+      const state = createStateService(ctx)
+      const report = await runDoctor(ctx, state, fakeAgent(directory))
+      const text = report.lines.join('\n')
+      assert.equal(report.lines.length, 10, scenario.name)
+      assert.match(text, scenario.expected, scenario.name)
+      // A WARN is honest observation, never a failed install.
+      assert.doesNotMatch(text, /^FAIL /m, scenario.name)
+      assert.equal(report.ok, true, scenario.name)
+    } finally {
+      rmSync(directory, { recursive: true, force: true })
+    }
+  }
+})
+
+test('doctor fails the swarm lanes row when the main preset has no enabled worker tool', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-golden-'))
+  try {
+    const inventory = fullComposition().map(composition => composition.id === 'ethos'
+      // Messaging present, worker tool only disabled: that is a hard failure,
+      // because no lane worker can be spawned at all.
+      ? { ...composition, rows: [
+        { moduleName: SUBAGENT_MODULE, enabled: false },
+        { moduleName: SUBAGENT_CONTROL_MODULE, enabled: true },
+      ] }
+      : composition)
+    const ctx = healthyDoctorContext(directory, inventory)
+    const state = createStateService(ctx)
+    const report = await runDoctor(ctx, state, fakeAgent(directory))
+    const text = report.lines.join('\n')
+    assert.match(text, /^FAIL swarm lanes: ethos preset has no enabled tool-subagent row$/m)
+    // Every other row is healthy, so `ok: false` is attributable to this FAIL.
+    assert.doesNotMatch(text, /^FAIL (?!swarm lanes)/m, text)
+    assert.equal(report.ok, false)
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }
