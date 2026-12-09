@@ -29,7 +29,7 @@ DSH Ethos 是一个 DeepSeek Harness 插件 bundle，把 [oh-my-claudecode](http
 ## 它是什么
 
 - **14 个精选技能**：覆盖计划、执行、评审、验证、自主流程、记忆与工程纪律。
-- **9 个 `/ethos-*` 命令**：把每条工作流接入当前 Session。
+- **8 个 `/ethos-*` 命令**：把每条工作流接入当前 Session。
 - **6 个 agent preset**：工具组合即边界，只读评审角色没有写入权限，也没有 shell。
 - **可审计的 `.ethos/` 工作区**：计划、交接、规格、验证证据、调研、记忆与 wiki。
 - **零运行时依赖、安装期零构建**：预编译 ESM 随 `dist/` 发布，可直接从 GitHub 安装。
@@ -111,7 +111,7 @@ dsh plugin --profile <name> add /absolute/path/to/dsh-ethos
 | 动手实现：单切片或多切片，始终配独立校验者 | `/ethos-swarm <任务>` |
 | 从想法或已批准计划无人值守跑完 | `/ethos-autopilot [想法或计划]` |
 
-批准后的计划最后一行是 `Next: swarm | autopilot`，规划阶段直接给出该走哪条路径。`/ethos-swarm` 与 `/ethos-autopilot` 也可以直接启动。
+批准后的计划最后一行是 `Next:`——`Next: autopilot` 或 `Next: swarm (<S> slices, disjoint write scopes)`，规划阶段直接给出该走哪条路径。`/ethos-swarm` 与 `/ethos-autopilot` 也可以直接启动。
 
 自然语言也能触发，例如“用 autopilot 做一个 REST API”“swarm 审计 src 和 docs”（swarm 需要 DSH Ethos preset）。技能描述里带有触发词。
 
@@ -128,7 +128,7 @@ dsh plugin --profile <name> add /absolute/path/to/dsh-ethos
 | `/ethos-setup` | 创建 `.ethos/` 与本地 gitignore |
 | `/ethos-plan` | 进入 plan mode，澄清需求，最后给出一行 `Next:` |
 | `/ethos-autopilot` | 从想法启动，或采用本会话记录的计划 |
-| `/ethos-swarm` | 写域隔离的并行 lane + 独立校验者 |
+| `/ethos-swarm` | 唯一的实现入口：单切片或多切片，始终配独立校验者 |
 | `/ethos-review` | 独立的标准轴、意图轴与简化轴评审 |
 | `/ethos-remember` | 召回或写入 memory、notepad、wiki |
 | `/ethos-cancel` | 清理 goal、plan、Team 与 Ethos 状态 |
@@ -170,7 +170,7 @@ dsh plugin --profile <name> add /absolute/path/to/dsh-ethos
 
 ```mermaid
 flowchart TD
-  U[Human] --> C["/ethos-* commands (9)"]
+  U[Human] --> C["/ethos-* commands (8)"]
   C --> S["ethos-* skills (14)"]
   S --> P["subagent presets (5)"]
   S --> G["DSH goal"]
@@ -188,7 +188,7 @@ flowchart TD
 
 ```text
 human
-  │  /ethos-* commands (9)
+  │  /ethos-* commands (8)
   ▼
 ethos-* skills (14)
   ├─ subagent presets (explore / plan / exec / review / verify)
@@ -265,7 +265,7 @@ DSH 生态里已经有 `oh-my-dsh`、`dsh-crew`、`dsh-ensemble`、`dsh-orchestr
 支持。preset 在 Windows 上提供 `pwsh`，其他平台提供 `bash`，二者按平台互斥。
 
 **能固定版本吗？**
-可以：`dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.2.6`（或 commit SHA）。改 pin 时先 remove 再 add。
+可以：`dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.2.7`（或 commit SHA）。改 pin 时先 remove 再 add。
 
 **会改我的全局配置吗？**
 不会。它在 profile 里注册技能、命令、preset 与状态服务；项目产物写入 `.ethos/`。
@@ -277,7 +277,7 @@ DSH 生态里已经有 `oh-my-dsh`、`dsh-crew`、`dsh-ensemble`、`dsh-orchestr
 
 ## 故障排查
 
-- **`/ethos` 未知** — bundle 没有在这个 profile 生效。运行 `/ethos doctor`，并核对 `npm run check:pack` / `npm run verify:install` 的注册计数（`skills=14 commands=9`）。`--dump-config` 里有 `ethos-host` 行不算证明：0.1.4 与 0.1.5 能看到该行却什么也没注册。然后重启 profile。
+- **`/ethos` 未知** — bundle 没有在这个 profile 生效。运行 `/ethos doctor`，并核对 `npm run check:pack` / `npm run verify:install` 的注册计数（`skills=14 commands=8`）。`--dump-config` 里有 `ethos-host` 行不算证明：0.1.4 与 0.1.5 能看到该行却什么也没注册。然后重启 profile。
 - **找不到 DSH Ethos preset** — patch 层没加载。确认 profile 已列出该 bundle，并重启而不是只刷新页面。
 - **follow-up 没有启动** — 命令需要可交互 Session；命令结果会明确说明，而不是假装成功。
 - **0.1.2 及更早版本子 preset 启动失败** — 升级到 0.1.3。旧版本缺少 `tool-todo` 的必填配置，`ethos-plan`、`ethos-exec`、`ethos-verify` 无法实例化。

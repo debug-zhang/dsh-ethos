@@ -10,18 +10,18 @@
 # The host disables this control plugin for the Web app, which is why each
 # preset mounts its own copy instead of relying on the base layer.
 #
-# A description is one plain string, written for the picker: state when to pick
-# this preset, not which tools it carries. `name` and `description` have no
+# A description is one plain string, written for the picker: state that DSH Ethos
+# delegates this preset automatically, so the user normally does not pick it. `name` and `description` have no
 # locale lookup for a third-party bundle — DSH localizes only its own shipped
 # presets, from client-package copy — so the declarations carry Chinese, the UI
 # language of the users this bundle targets. English counterparts, kept here so
 # a switch is a copy-paste rather than a rewrite:
 #
-#   ethos-explore  Find out how the code actually works — call chains, conventions, and what depends on it. Read-only.
-#   ethos-plan     Get a plan you can implement as written — what changes, how it proves out, what was rejected. Read-only.
-#   ethos-exec     The plan is settled: make the change — edit files, run commands, fix what breaks.
-#   ethos-review   A finished change, picked apart — correctness first, then risk and simpler alternatives. Read-only, runs nothing.
-#   ethos-verify   Prove the change still works — run the checks, report exact commands and exit codes.
+#   ethos-explore  Delegated automatically by DSH Ethos; you normally do not pick it. Find out how the code actually works — call chains, conventions, and what depends on it. Read-only.
+#   ethos-plan     Delegated automatically by DSH Ethos; you normally do not pick it. Get a plan you can implement as written — what changes, how it proves out, what was rejected. Read-only.
+#   ethos-exec     Delegated automatically by DSH Ethos; you normally do not pick it. The plan is settled: make the change — edit files, run commands, fix what breaks.
+#   ethos-review   Delegated automatically by DSH Ethos; you normally do not pick it. A finished change, picked apart — correctness first, then risk and simpler alternatives. Read-only, runs nothing.
+#   ethos-verify   Delegated automatically by DSH Ethos; you normally do not pick it. Prove the change still works — run the checks, report exact commands and exit codes.
 
 - insert:
     - id: preset-ethos-explore

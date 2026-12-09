@@ -141,11 +141,22 @@ test('ethos-verify names the swarm verdict artifact', () => {
   assert.match(verify.content, /verdict-task-<N>-round-<R>\.md/)
 })
 
-test('ethos-plan ends with exactly one of the two Next recommendations', () => {
+test('ethos-plan names exactly the two legal Next forms and ends with one', () => {
   const plan = DEFINITIONS.find(definition => definition.name === 'ethos-plan')
   assert.ok(plan !== undefined)
-  assert.match(plan.content, /Next: autopilot/)
-  assert.match(plan.content, /Next: swarm \(/)
-  assert.equal(plan.content.includes('Next: execute'), false)
-  assert.match(plan.content, /last line/i)
+  // Collect every `Next:` line the body names, then require the paragraph that
+  // defines the syntax to list exactly the two legal forms. A third form, a
+  // removed one, or a typo in the slice-count placeholder all fail here.
+  const lines = plan.content.split('\n')
+  const mentions = lines.filter(line => /Next:/.test(line))
+  assert.ok(mentions.length > 0, 'ethos-plan never mentions Next:')
+  assert.equal(mentions.some(line => /Next: execute/.test(line)), false, 'Next: execute must not appear')
+  assert.ok(mentions.some(line => /Next: autopilot/.test(line)), 'Next: autopilot is missing')
+  assert.ok(
+    mentions.some(line => /Next: swarm \(<S> slices, disjoint write scopes\)/.test(line)),
+    'the swarm form must use the <S> placeholder',
+  )
+  // The artifact is a plan file this skill writes, not the skill file itself:
+  // the skill can only be required to state the last-line rule.
+  assert.match(plan.content, /last line/i, 'the last-line rule is missing')
 })

@@ -18,6 +18,7 @@ A swarm is several workers on independent slices, a verifier in the room from th
 ## Lane modes
 
 - **One slice:** the Lead implements it directly, or delegates it to one `ethos-exec` worker, then a separate `ethos-verify` child must return the verdict. Do not open a parallel lane and do not create a Team board task. The author never signs off on its own work. This degenerate swarm is the single-lane mode that loads the `ethos-execute` playbook.
+- **Single-lane verdict artifact:** there is no task number, so the verifier writes `.ethos/verification/verdict-single-lane-round-<R>.md` and replies `VERDICT: PASS lane=single round=<n>`. The closeout checks that file the same way it checks a task verdict; a missing file is not a pass.
 - **Two or more slices:** the flow below runs unchanged — one worker per slice, a verifier in the room from the start, the Team board as the blackboard, and the Lead as the only integrator.
 
 ## Preflight
@@ -104,7 +105,7 @@ The verifier is a separate child with a fresh context and the `ethos-verify` pre
 - On a request, read the task, the Lead's acceptance file, the baseline, and every path the author cited. The acceptance file is the contract; a task description the author edited is not evidence.
 - Re-run the commands the author claims, then at least one command the acceptance file did not name, for example the full test suite, the type check, or `git diff --check`. Quote exit codes and the last 20 lines.
 - Check the diff against the task's write scopes, skipped or weakened tests, TODO/stub leftovers, and both directions of the acceptance criteria: nothing missing, nothing extra.
-- Write the verdict to `.ethos/verification/verdict-task-<N>-round-<R>.md`: every command, exit code, evidence path, PASS/FAIL, and numbered findings. A verdict without those is INCONCLUSIVE.
+- Write the verdict to `.ethos/verification/verdict-task-<N>-round-<R>.md` (`verdict-single-lane-round-<R>.md` in single-lane mode): every command, exit code, evidence path, PASS/FAIL, and numbered findings. A verdict without those is INCONCLUSIVE.
 - Do not accept the author's prose as evidence. Do not run commands that rewrite the tree, such as a build that regenerates `dist/`; the Lead builds. Run `git status --porcelain` before and after the review and report any change.
 - Reply with `VERDICT: PASS task=<id> round=<n>` or `VERDICT: FAIL task=<id> round=<n>` plus the artifact path; the message is not a substitute for the file.
 - Message the author and the Lead. Do not complete tasks; the Lead completes after the PASS artifact.
@@ -118,9 +119,9 @@ There is no board file. Do not create `.ethos/swarm/board.md`, do not add a boar
 ## Integration and closeout
 
 1. Run the union diff audit first: `git status --porcelain` covers staged and untracked paths, so do not rely on `git diff --name-only` alone. Every changed path must fall inside some lane's write scope or the Lead-owned shared files; an out-of-scope path stops the closeout until it is attributed.
-2. Run the liveness sweep below, then check that every completed task has a PASS verdict artifact. Complete any task whose PASS artifact checks out; `reopen` a completed task with no PASS artifact and run it again.
+2. Run the liveness sweep below, then check that every completed task has a PASS verdict artifact, and that single-lane mode has `verdict-single-lane-round-<R>.md`. Complete any task whose PASS artifact checks out; `reopen` a completed task with no PASS artifact and run it again.
 3. The Lead applies shared-file and integration changes, runs the build, and checks `git status --porcelain -- dist`.
-4. Spawn a fresh verifier for the final diff. Do not reuse the in-loop verifier's context. It re-runs the non-rewriting part of the acceptance suite, checks the baseline predates the changes, checks that every completed task has a `verdict-task-<N>-round-<R>.md` PASS artifact, and checks that `git status --porcelain` lists only expected files; it checks the build only through `git status --porcelain -- dist` and the artifacts.
+4. Spawn a fresh verifier for the final diff. Do not reuse the in-loop verifier's context. It re-runs the non-rewriting part of the acceptance suite, checks the baseline predates the changes, checks that every completed task has a `verdict-task-<N>-round-<R>.md` PASS artifact (or `verdict-single-lane-round-<R>.md` in single-lane mode), and checks that `git status --porcelain` lists only expected files; it checks the build only through `git status --porcelain -- dist` and the artifacts.
 5. Write `.ethos/handoffs/swarm-final.md`: what shipped, task ids and owners, evidence paths, verdicts, residual risks, and anything unverified.
 6. Do not claim success from a worker's self-report, and do not treat a missing artifact as a pass.
 

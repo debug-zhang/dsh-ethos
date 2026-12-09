@@ -37,8 +37,8 @@ A row in the composed tree is not proof that anything registered: v0.1.4 and v0.
    ```sh
    npm ci
    npm run build
-   npm run check:pack        # tarball: skills=14 commands=9 rows=7 presets=6
-   npm run verify:install    # dsh plugin add into a temp DSH_HOME: skills=14 commands=9
+   npm run check:pack        # tarball: skills=14 commands=8 rows=7 presets=6
+   npm run verify:install    # dsh plugin add into a temp DSH_HOME: skills=14 commands=8
    ```
 
    `verify:install` prints `SKIP: <reason>` and exits `2` when it cannot find a DSH CLI; it never reports a pass it did not observe, and it refuses (exit `1`) to run unless `DSH_HOME` is under the OS temporary directory. If your shell exports a real `DSH_HOME`, run it as `DSH_HOME=$(mktemp -d) npm run verify:install`.
@@ -48,13 +48,13 @@ A row in the composed tree is not proof that anything registered: v0.1.4 and v0.
    /ethos doctor
    ```
 
-   Expect the registration and write rows green on a healthy install — `PASS ethos skills: shipped 14, all registered`, `PASS ethos commands (9): all registered`, `PASS presets (6)`, and `PASS .ethos writable`. `WARN` for a missing git repository, `gh`, or `DSH_INSTALL_DIR` is expected in a bare directory.
+   Expect the registration and write rows green on a healthy install — `PASS ethos skills: shipped 14, all registered`, `PASS ethos commands (8): all registered`, `PASS presets (6)`, and `PASS .ethos writable`. `WARN` for a missing git repository, `gh`, or `DSH_INSTALL_DIR` is expected in a bare directory.
 
    In a project that has no `.ethos/` yet, this first run samples the scaffold before repairing it, so it also shows `WARN artifact contract: missing memory.md, notepad.md, wiki/index.md`. `/ethos doctor` creates the workspace during that same run, so a second run (or one after `/ethos-setup`) shows `PASS artifact contract: 3 files present`. The `stale sessions` row is `PASS … 0 older than 7d` on both runs: a workspace with no `state/` directory has no sessions, which is not the same as one that cannot be measured.
 
    `stale sessions` counts non-idle session files under `.ethos/state/` untouched for more than seven days; it reports them and never deletes. A missing `state/` directory counts as zero; a directory that exists but cannot be listed is reported as `unreadable` rather than as a zero nobody measured. `artifact contract` samples the `memory.md`, `notepad.md`, and `wiki/index.md` starters before `/ethos doctor` repairs them, so its `WARN` names what was missing instead of hiding it.
 
-`dsh --profile <name> --dump-config` is still useful to confirm the host row mounts `dist/index.js`, but it only prints the composed tree. It cannot tell you that 14 skills and 9 commands registered, so do not treat it as the pass signal.
+`dsh --profile <name> --dump-config` is still useful to confirm the host row mounts `dist/index.js`, but it only prints the composed tree. It cannot tell you that 14 skills and 8 commands registered, so do not treat it as the pass signal.
 
 ## First run
 
@@ -74,7 +74,7 @@ Pick a path:
 | Intent | Command |
 |---|---|
 | Plan first, then pick the next step | `/ethos-plan <task>` |
-| Parallel slices with an independent verifier | `/ethos-swarm <task>` |
+| One slice or many, always with an independent verifier | `/ethos-swarm <task>` |
 | End-to-end autonomy from an idea or a plan | `/ethos-autopilot [idea or plan]` |
 | Independent review | `/ethos-review` |
 | Save knowledge | `/ethos-remember <note>` |

@@ -23,7 +23,7 @@ Operating rules:
 - Plan mode stays on until \`exit_plan_mode\`; do not edit files before approval. An approved plan ends with exactly one \`Next:\` line.
 - Record durable work under \`.ethos/\`: plans, handoffs, verification, memory, and wiki. Only command handlers write \`.ethos/state\`.
 - Do not leave TODO placeholders, skipped tests, or stub implementations in place of the requested work.
-- One primary loop authority per Session: the autopilot goal, the swarm Team board, or plain execute. Do not run competing loops.`
+- One primary loop authority per Session: the autopilot goal or the swarm Team board. Do not run competing loops.`
 
 export function registerPrompt(ctx: HostContext, state: StateService): Disposer {
   return ctx.on('agent/created', ({ agent }) => {

@@ -19,7 +19,7 @@ One row per upstream tree this document is written against, with the decision ap
 
 Its architecture has four layers:
 
-1. **Workflow protocol** — plan → execute / swarm / autopilot, with review and verification carried inside the paths.
+1. **Workflow protocol** — plan → swarm / autopilot, with review and verification carried inside the paths.
 2. **Role discipline** — read-only vs writable boundaries and model tiers per agent.
 3. **Skill content** — the concrete procedures.
 4. **Claude Code operations shell** — hook subprocess bridge, keyword injection, statusline HUD, MCP tool server, tmux workers, installer.
@@ -87,7 +87,7 @@ DSH Ethos keeps 1–3 and replaces 4 with DSH-native primitives.
 |---|---|---|---|
 | Skills | ~85 | 14 | Keep the four-piece workflow, memory, verification, and discipline; drop variants and methodology families that add maintenance without changing outcomes. |
 | Agents | 19 | 6 presets + 19 briefs | A preset enforces capability; a brief carries domain knowledge. Conflating the two was OMC's `planner` mismatch (writable tools, prompt-only read-only claim). |
-| Commands | 21 | 9 | Drop aliases, install/notification commands, and commands that only exist to serve the Claude shell. |
+| Commands | 21 | 8 | Drop aliases, install/notification commands, and commands that only exist to serve the Claude shell. |
 | Hooks | 11 events / 21 scripts | 1 listener | Only `agent/created` is needed, to attach protocol/state context to the `ethos` preset. |
 | Tools | 55 MCP | 0 new | DSH's native tools and services already cover the orchestration surface. |
 
