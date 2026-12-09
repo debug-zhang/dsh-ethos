@@ -39,6 +39,33 @@ test('child patch declares five capability-scoped presets', () => {
   }
 })
 
+test('child preset descriptions say Ethos delegates them, and keep their names', () => {
+  // DSH's preset registry exposes only id/name/description/order, so a preset
+  // cannot be hidden from the picker. The description is the only place left to
+  // tell users the Lead delegates these presets rather than users picking them.
+  const expected: Record<string, string> = {
+    explore: 'Ethos Explore',
+    plan: 'Ethos Plan',
+    exec: 'Ethos Exec',
+    review: 'Ethos Review',
+    verify: 'Ethos Verify',
+  }
+  for (const [preset, name] of Object.entries(expected)) {
+    const start = children.indexOf(`- id: preset-ethos-${preset}\n`)
+    assert.notEqual(start, -1, `preset-ethos-${preset} is missing`)
+    const next = children.indexOf('- id: preset-ethos-', start + 1)
+    const section = children.slice(start, next === -1 ? undefined : next)
+
+    const nameLine = /^ {8}name: (.+)$/m.exec(section)
+    assert.ok(nameLine !== null, `preset-ethos-${preset} declares no name`)
+    assert.equal(nameLine[1].trim(), name, `preset-ethos-${preset} must keep its picker name`)
+
+    const descriptionLine = /^ {8}description: (.+)$/m.exec(section)
+    assert.ok(descriptionLine !== null, `preset-ethos-${preset} declares no description`)
+    assert.match(descriptionLine[1], /由 DSH Ethos 自动委派/)
+  }
+})
+
 test('read-only presets do not receive write or edit', () => {
   for (const section of children.split('- id: preset-ethos-').slice(1)) {
     if (/id: ethos-(explore|plan|review|verify)\b/.test(section)) {

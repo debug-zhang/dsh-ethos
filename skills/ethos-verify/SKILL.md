@@ -1,7 +1,7 @@
 ---
 name: ethos-verify
 description: Prove a change with a re-run evidence matrix of command, exit code, and artifact.
-whenToUse: Loaded by ethos-execute or by a standalone verifier child; it has no user command.
+whenToUse: Loaded by the swarm or by a standalone verifier child; it has no user command.
 ---
 
 # Ethos Verify

@@ -72,7 +72,7 @@ DSH Ethos 是一个 DeepSeek Harness 插件 bundle，把 [oh-my-claudecode](http
 | 差异点 | 做法 |
 |---|---|
 | 角色是强制的，不是提示词请求 | 5 个子 preset 用工具组合约束；只读角色拿不到 write、edit 与 shell |
-| 完成需要证据 | `/ethos-execute` 要求证据矩阵：命令、退出码与产物；没有产物不算 PASS |
+| 完成需要证据 | `/ethos-swarm` 要求证据矩阵：命令、退出码与产物；没有产物不算 PASS |
 | 状态可审计 | plans、handoffs、verification、memory、wiki 都在项目 `.ethos/` 下 |
 | 精选而非最大 | 14 个技能，让技能目录更便宜、工作流更锐利 |
 | 安装期零构建 | `dist/` 内为预编译 ESM、无依赖、无 `prepare`；GitHub 直装不需要 `allowBuilds` |
@@ -107,12 +107,11 @@ dsh plugin --profile <name> add /absolute/path/to/dsh-ethos
 
 | 路径 | 起点 |
 |---|---|
-| 先规划，再决定下一步 | `/ethos-plan <任务>` |
-| 把已批准的计划做到验证完成 | `/ethos-execute [任务]` |
-| 多切片并行、写域隔离、独立校验者 | `/ethos-swarm <任务>` |
+| 先规划，再把计划交给蜂群 | `/ethos-plan <任务>` |
+| 动手实现：单切片或多切片，始终配独立校验者 | `/ethos-swarm <任务>` |
 | 从想法或已批准计划无人值守跑完 | `/ethos-autopilot [想法或计划]` |
 
-批准后的计划最后一行是 `Next: execute | swarm | autopilot`，规划阶段直接给出该走哪条路径。`/ethos-swarm` 与 `/ethos-autopilot` 也可以直接启动。
+批准后的计划最后一行是 `Next: swarm | autopilot`，规划阶段直接给出该走哪条路径。`/ethos-swarm` 与 `/ethos-autopilot` 也可以直接启动。
 
 自然语言也能触发，例如“用 autopilot 做一个 REST API”“swarm 审计 src 和 docs”（swarm 需要 DSH Ethos preset）。技能描述里带有触发词。
 
@@ -128,24 +127,23 @@ dsh plugin --profile <name> add /absolute/path/to/dsh-ethos
 | `/ethos doctor` | 健康检查：preset、技能、命令、swarm lanes、状态、git 与可选 `gh` |
 | `/ethos-setup` | 创建 `.ethos/` 与本地 gitignore |
 | `/ethos-plan` | 进入 plan mode，澄清需求，最后给出一行 `Next:` |
-| `/ethos-execute` | 把已批准的任务做到验证完成，产出证据矩阵 |
 | `/ethos-autopilot` | 从想法启动，或采用本会话记录的计划 |
 | `/ethos-swarm` | 写域隔离的并行 lane + 独立校验者 |
 | `/ethos-review` | 独立的标准轴、意图轴与简化轴评审 |
 | `/ethos-remember` | 召回或写入 memory、notepad、wiki |
 | `/ethos-cancel` | 清理 goal、plan、Team 与 Ethos 状态 |
 
-`/ethos-review` 是旁路：execute 与 autopilot 会自行调用独立评审，你也可以手动跑一次要第二意见。
+`/ethos-review` 是旁路：swarm 与 autopilot 会自行调用独立评审，你也可以手动跑一次要第二意见。
 
 <a id="skills" name="skills"></a>
 
 ## 技能
 
-**三条路径** — [plan](skills/ethos-plan/SKILL.md)、[execute](skills/ethos-execute/SKILL.md)、[swarm](skills/ethos-swarm/SKILL.md)、[autopilot](skills/ethos-autopilot/SKILL.md)。
+**两条路径** — [plan](skills/ethos-plan/SKILL.md)、[swarm](skills/ethos-swarm/SKILL.md)、[autopilot](skills/ethos-autopilot/SKILL.md)。[execute](skills/ethos-execute/SKILL.md) 是蜂群的单切片剧本，没有自己的命令。
 
 **记忆** — [remember](skills/ethos-remember/SKILL.md)：召回、写入、整理三合一。
 
-**评审与验证** — [review](skills/ethos-review/SKILL.md) 是独立评审；[verify](skills/ethos-verify/SKILL.md) 是内部只读契约，由 execute 与校验者子代理加载，没有命令。
+**评审与验证** — [review](skills/ethos-review/SKILL.md) 是独立评审；[verify](skills/ethos-verify/SKILL.md) 是内部只读契约，由蜂群与校验者子代理加载，没有命令。
 
 **工程纪律** — [debug](skills/ethos-debug/SKILL.md)、[research](skills/ethos-research/SKILL.md)、[pr](skills/ethos-pr/SKILL.md)、[init](skills/ethos-init/SKILL.md)、[skillify](skills/ethos-skillify/SKILL.md)。
 
@@ -164,7 +162,7 @@ dsh plugin --profile <name> add /absolute/path/to/dsh-ethos
 | `ethos-review` | 只读评审 | 无 write、edit、shell |
 | `ethos-verify` | 验证 | shell、只读文件、jobs、todo；可加载 skill |
 
-主 preset 通过 `allowedAgentPresets` 暴露 5 个子 preset，模型按任务选择 `agent_preset`，而不是只靠提示词约束。未指定 `agent_preset` 的 `subagent` 默认使用 `ethos-exec`。
+主 preset 通过 `allowedAgentPresets` 暴露 5 个子 preset，模型按任务选择 `agent_preset`，而不是只靠提示词约束。未指定 `agent_preset` 的 `subagent` 默认使用 `ethos-exec`。每个子 preset 的描述都以「由 DSH Ethos 自动委派，通常无需手动选择」开头——你只需要选主 preset **DSH Ethos**，角色由编排层决定。
 
 <a id="architecture" name="architecture"></a>
 
@@ -267,7 +265,7 @@ DSH 生态里已经有 `oh-my-dsh`、`dsh-crew`、`dsh-ensemble`、`dsh-orchestr
 支持。preset 在 Windows 上提供 `pwsh`，其他平台提供 `bash`，二者按平台互斥。
 
 **能固定版本吗？**
-可以：`dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.2.5`（或 commit SHA）。改 pin 时先 remove 再 add。
+可以：`dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.2.6`（或 commit SHA）。改 pin 时先 remove 再 add。
 
 **会改我的全局配置吗？**
 不会。它在 profile 里注册技能、命令、preset 与状态服务；项目产物写入 `.ethos/`。

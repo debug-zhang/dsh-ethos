@@ -46,12 +46,12 @@ Variables:
 
 Four rules, evaluated in order; the first match wins and stops:
 
-- `A=false` → `Next: execute`
+- `A=false` → `Next: swarm (1 slice)`
 - `U=true` and `A=true` and `P=true` → `Next: autopilot`
 - `S>=2` and `W=true` and `D=true` and `A=true` → `Next: swarm (3 slices, disjoint write scopes)`
-- Otherwise → `Next: execute`
+- Otherwise → `Next: swarm (1 slice)`
 
-The three legal outputs are `Next: execute`, `Next: autopilot`, and `Next: swarm (<S> slices, disjoint write scopes)` with the real slice count. `Next:` must be the last line of the plan body; comments and every other section go before it. The line is a suggestion: whichever command the user types is authoritative.
+The two legal outputs are `Next: autopilot` and `Next: swarm (<S> slices, disjoint write scopes)` with the real slice count; a single slice is legal and written as `Next: swarm (1 slice)`, and swarm runs it in single-lane mode. `Next:` must be the last line of the plan body; comments and every other section go before it. The line is a suggestion: whichever command the user types is authoritative.
 
 ## Evidence
 
@@ -65,7 +65,7 @@ The three legal outputs are `Next: execute`, `Next: autopilot`, and `Next: swarm
   ```
 
   The last line must equal the selected `Next:` form, and `git status` must show plan or spec artifacts only, no source edits.
-- The plan's verification commands are the evidence contract execute will run. They must be copy-pasteable and name the expected exit codes.
+- The plan's verification commands are the evidence contract swarm will run. They must be copy-pasteable and name the expected exit codes.
 - Approval lives in the conversation: the `exit_plan_mode` result or the `ask_user_question` answer. A plan header is not approval.
 
 ## Stop

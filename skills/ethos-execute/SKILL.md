@@ -1,16 +1,16 @@
 ---
 name: ethos-execute
 description: Implement an approved task with test-first units, cleanup, a full-suite run, and an evidence matrix.
-whenToUse: The task is understood and approved and the job is to build it, test-first, clean it up, or verify it.
+whenToUse: Loaded by the swarm single-lane mode; there is no user command.
 ---
 
 # Ethos Execute
 
-Take an approved task to working code, then prove it with an evidence matrix. The author produces evidence; a separate verifier accepts it. Authors never issue their own PASS.
+This is the internal playbook for the swarm single-lane mode: `/ethos-swarm` loads it for a one-slice job, and there is no user entry point. Take an approved task to working code, then prove it with an evidence matrix. The author produces evidence; a separate verifier accepts it. Authors never issue their own PASS.
 
 ## When
 
-- After `/ethos-plan` approval, an approved spec, or a clear task the user asked you to build now.
+- Loaded by the swarm single-lane mode after `/ethos-plan` approval, an approved spec, or a clear task the user asked you to build now.
 - The user asks to implement, execute, test-first, clean up, fix a finding, or verify a change.
 - The scope is not approved or still unclear: stop and plan first.
 

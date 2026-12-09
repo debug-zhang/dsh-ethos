@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url'
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const PROFILE = 'ethos-verify'
 const EXPECTED_SKILLS = 14
-const EXPECTED_COMMANDS = 9
+const EXPECTED_COMMANDS = 8
 const EXPECTED_PRESETS = [
   'preset-ethos',
   'preset-ethos-explore',

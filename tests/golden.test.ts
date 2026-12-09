@@ -26,7 +26,7 @@ const PROTOCOL_GOLDEN = `You are running DSH Ethos, a role-and-evidence orchestr
 
 Operating rules:
 - When a task matches an \`ethos-*\` skill, load that skill with the \`skill\` tool before acting.
-- The user surface is three paths: \`/ethos-plan\` → \`/ethos-execute\`, \`/ethos-swarm\`, or \`/ethos-autopilot\`; \`/ethos-swarm\` and \`/ethos-autopilot\` also start directly. Do not invent another workflow.
+- The user surface is two paths: \`/ethos-plan\` → \`/ethos-swarm\` or \`/ethos-autopilot\`; \`/ethos-swarm\` and \`/ethos-autopilot\` also start directly. Do not invent another workflow.
 - Delegate with \`subagent\`. Choose \`agent_preset\`: ethos-explore for read-only search, ethos-plan for planning, ethos-exec for implementation, ethos-review for review, ethos-verify for tests.
 - Parallelism is normal. A Lead may start independent children in one batch when their write scopes are disjoint; a child never spawns another child; shared files stay Lead-owned; keep the tree at or below 10 active children.
 - Autopilot and swarm never call each other: autopilot owns the goal, swarm owns the Team board, and one loop authority is enough.
@@ -221,7 +221,7 @@ test('/ethos status report keeps its exact layout', () => {
       'Goal: none | Plan: off | Team: off',
       `Artifacts: ${layout.root}`,
       `State: ${layout.statePath}`,
-      'Paths: /ethos-plan → /ethos-execute | /ethos-swarm | /ethos-autopilot; /ethos-swarm and /ethos-autopilot also start directly.',
+      'Paths: /ethos-plan → /ethos-swarm | /ethos-autopilot; /ethos-swarm and /ethos-autopilot also start directly.',
       'Utilities: /ethos-setup, /ethos-remember, /ethos-review, /ethos-cancel. Health: /ethos doctor.',
     ].join('\n'))
   } finally {
@@ -565,7 +565,7 @@ test('apply wires skills, commands, and the prompt listener through ctx.effect',
     assert.equal(effects, 3)
     assert.equal(listeners, 1)
     assert.equal(registeredSkills.length, 14)
-    assert.equal(registeredCommands.length, 9)
+    assert.equal(registeredCommands.length, 8)
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }

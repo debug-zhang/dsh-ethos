@@ -29,7 +29,7 @@
       config:
         id: ethos-explore
         name: Ethos Explore
-        description: 先摸清代码现状：调用链、约定、影响范围。只读。
+        description: 由 DSH Ethos 自动委派，通常无需手动选择：先摸清代码现状——调用链、约定、影响范围。只读。
         order: 110
         plugins:
           - id: persona
@@ -82,7 +82,7 @@
       config:
         id: ethos-plan
         name: Ethos Plan
-        description: 要一份能照着做的方案：改什么、怎么验、放弃了什么。只读。
+        description: 由 DSH Ethos 自动委派，通常无需手动选择：要一份能照着做的方案——改什么、怎么验、放弃了什么。只读。
         order: 120
         plugins:
           - id: persona
@@ -144,7 +144,7 @@
       config:
         id: ethos-exec
         name: Ethos Exec
-        description: 方案已定，开始动手：读写文件、跑命令、坏了就地修。
+        description: 由 DSH Ethos 自动委派，通常无需手动选择：方案已定，开始动手——读写文件、跑命令、坏了就地修。
         order: 130
         plugins:
           - id: persona
@@ -213,7 +213,7 @@
       config:
         id: ethos-review
         name: Ethos Review
-        description: 写完代码来挑毛病：正确性、风险、有没有更简单的写法。只读，不跑代码。
+        description: 由 DSH Ethos 自动委派，通常无需手动选择：写完代码来挑毛病——正确性、风险、有没有更简单的写法。只读，不跑代码。
         order: 140
         plugins:
           - id: persona
@@ -267,7 +267,7 @@
       config:
         id: ethos-verify
         name: Ethos Verify
-        description: 证明改动真的没坏：真跑检查，交原样命令和退出码。
+        description: 由 DSH Ethos 自动委派，通常无需手动选择：证明改动真的没坏——真跑检查，交原样命令和退出码。
         order: 150
         plugins:
           - id: persona

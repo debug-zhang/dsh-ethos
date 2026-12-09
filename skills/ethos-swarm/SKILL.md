@@ -10,10 +10,15 @@ A swarm is several workers on independent slices, a verifier in the room from th
 
 ## When to use it
 
-- Use it for work with at least two independent slices, or for a read-only audit of two or more targets, when a single context or serial execution is the bottleneck. Start one worker per slice; the default is four workers plus one verifier when the task has four slices.
-- Fit test before spawning: every slice must have all four at once — (a) a write scope disjoint from every other lane, (b) an exact acceptance check the Lead fixed before spawning — a command for a write lane, a named `path:line` evidence list for a no-shell audit lane — (c) a `START FROM` anchor, and (d) a border map naming the shared files and interfaces around the slice. If any slice has no observable check or its borders are too wide, stop and use `ethos-execute` for sequential work, or `ethos-plan` when the split is still unclear.
-- Do not use it for one file, a two-minute change, or work that cannot be split. One core change that touches every file, and a second step that needs the first step's output, are single-agent work; use `ethos-execute` or `ethos-review` instead.
+- Use it for work with at least one independent slice, or for a read-only audit of one or more targets, when a single context or serial execution is the bottleneck. One slice is a legal degenerate mode: the Lead implements it or delegates it to one `ethos-exec` worker, and a separate verifier still rules on it (see Lane modes). Start one worker per slice; the default is four workers plus one verifier when the task has four slices.
+- Fit test before spawning: every slice must have all four at once — (a) a write scope disjoint from every other lane, (b) an exact acceptance check the Lead fixed before spawning — a command for a write lane, a named `path:line` evidence list for a no-shell audit lane — (c) a `START FROM` anchor, and (d) a border map naming the shared files and interfaces around the slice. If any slice has no observable check or its borders are too wide, enter single-lane mode and load the `ethos-execute` playbook for sequential work, or `ethos-plan` when the split is still unclear.
+- Do not fan out for one file, a two-minute change, or work that cannot be split. One core change that touches every file, and a second step that needs the first step's output, are single-agent work; enter single-lane mode with the `ethos-execute` playbook, or use `ethos-review` instead.
 - One loop per session. Do not start a goal, a plan, or another loop while a swarm is running.
+
+## Lane modes
+
+- **One slice:** the Lead implements it directly, or delegates it to one `ethos-exec` worker, then a separate `ethos-verify` child must return the verdict. Do not open a parallel lane and do not create a Team board task. The author never signs off on its own work. This degenerate swarm is the single-lane mode that loads the `ethos-execute` playbook.
+- **Two or more slices:** the flow below runs unchanged — one worker per slice, a verifier in the room from the start, the Team board as the blackboard, and the Lead as the only integrator.
 
 ## Preflight
 
@@ -22,9 +27,11 @@ Stop before spawning if any check fails; report the failed check instead of impr
 1. The session is the DSH Ethos preset: `subagent` exposes `agent_preset` with the ethos presets, and the Ethos protocol context is present. A Standard session cannot set lane presets, so stop and ask the user to switch. `/ethos-swarm` refuses it, and a directly loaded skill must refuse it too.
 2. `team_task_list` is callable, so Team mode is on. The command enabled it; if the tool is missing, stop.
 3. No goal is active, paused, or blocked, and plan mode is off. The command refuses these; re-check before writing tasks.
-4. At least two independent slices pass the fit test above, all four conditions per slice. If not, stop and name `ethos-execute` for sequential write work, or `ethos-review` for a single review.
+4. At least one independent slice passes the fit test above, all four conditions per slice. If not, enter single-lane mode with the `ethos-execute` playbook for sequential write work, or name `ethos-review` for a single review.
 5. The tree will have at most 10 active children by protocol. Start one worker per independent slice, up to four workers by default, plus one verifier (5 active). Expand beyond four only while the verifier keeps up and the write scopes stay disjoint; never exceed 10 active. This bundle sets the runtime `maxActiveSubagents` pool to 11: 10 protocol slots plus one spare for a replacement. A profile patch that lowers it wins; the pool belongs to this tree, and every top-level session has its own.
 6. Shared files are Lead-owned and excluded from every worker scope: package manifests and locks, `README*`, `CHANGELOG.md`, `docs/`, `dist/`, `.github/`. The border map names them; a slice that cannot name its borders is not ready.
+
+**Search discipline.** The working directory is already the repository root; do not prefix bash commands with `cd`. Use the `grep`, `read`, and `glob` tools for inspection instead of shell `grep`, `sed`, or `cat` when a single lookup suffices.
 
 ## Baseline and acceptance suite before spawning
 
@@ -51,6 +58,7 @@ The baseline must predate every worker change; the verifier checks its contents 
 - `write_scopes` are workspace-relative prefixes, never absolute and never containing `..`. Make them disjoint. Overlap only produces a warning, not a lock.
 - Use `blocked_by` only for a real ordering dependency, and do not spawn a lane before its blockers are complete. Task readiness does not wake anyone.
 - There is no public channel: a lane that hits a dead end or learns a constraint writes one line back into its own task description (`DEAD END:` or `CONSTRAINT:`), and the Lead quotes it in later briefs.
+- Single-lane mode has no board task: skip this section, keep the acceptance file and the baseline, and have the separate verifier write its verdict artifact.
 
 ## Worker brief
 

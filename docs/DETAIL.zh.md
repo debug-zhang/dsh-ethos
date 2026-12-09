@@ -5,7 +5,7 @@ DSH Ethos 是一个 DeepSeek Harness bundle，为多智能体工作提供**角�
 ## 它提供什么
 
 - **14 个技能**：三条路径（plan、execute、swarm、autopilot）、记忆、review、内部 verify 契约，以及 debug、research、pr、init、skillify、roles、cancel。
-- **9 个 `/ethos-*` 命令**：三条路径入口、setup、`/ethos doctor`、review、remember 与 cancel。
+- **8 个 `/ethos-*` 命令**：三条路径入口、setup、`/ethos doctor`、review、remember 与 cancel。
 - **6 个 agent preset**：主 preset `ethos` 与 5 个工具边界不同的子 preset（explore、plan、exec、review、verify）。
 - **`.ethos/` 产物**：plans、handoffs、specs、verification、research、memory、wiki。
 - **一个 `agent/created` 监听**：只给 `ethos` preset 的会话附加协议与状态上下文。
@@ -18,7 +18,7 @@ DSH Ethos 是一个 DeepSeek Harness bundle，为多智能体工作提供**角�
 /ethos                 # 状态
 /ethos-setup           # 创建 .ethos/
 /ethos-plan <task>     # 先计划
-/ethos-execute <task>  # 再执行（自动带证据矩阵）
+/ethos-swarm <task>    # 动手实现，校验者签字
 /ethos-remember <note> # 沉淀
 ```
 

@@ -68,7 +68,6 @@ export const EXPECTED_COMMANDS = Object.freeze([
     'ethos',
     'ethos-setup',
     'ethos-plan',
-    'ethos-execute',
     'ethos-swarm',
     'ethos-autopilot',
     'ethos-remember',

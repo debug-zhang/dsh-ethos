@@ -74,7 +74,6 @@ Pick a path:
 | Intent | Command |
 |---|---|
 | Plan first, then pick the next step | `/ethos-plan <task>` |
-| Execute an approved plan | `/ethos-execute [task]` |
 | Parallel slices with an independent verifier | `/ethos-swarm <task>` |
 | End-to-end autonomy from an idea or a plan | `/ethos-autopilot [idea or plan]` |
 | Independent review | `/ethos-review` |
@@ -112,15 +111,15 @@ The host plugin registers the `ethos-*` skills and `/ethos-*` commands at profil
 
 | Capability | Standard preset | DSH Ethos preset |
 |---|---|---|
-| 14 skills and 9 commands | Yes, global | Yes, global |
-| `/ethos-plan`, `/ethos-execute`, `/ethos-review` | Yes, but role boundaries are prompt-only | Yes, with child presets |
+| 14 skills and 8 commands | Yes, global | Yes, global |
+| `/ethos-plan`, `/ethos-swarm`, `/ethos-review` | Yes, but role boundaries are prompt-only | Yes, with child presets |
 | `/ethos-autopilot` | Yes; the goal tools are already in Standard | Yes, plus the Ethos protocol context |
 | `/ethos-swarm` | No: requires the DSH Ethos preset, because the Standard subagent has no `agent_preset` field | Yes, with preset-selected lanes and an `ethos-verify` verifier |
 | `agent_preset: ethos-*` on `subagent` | No; Standard's subagent schema has no preset field | Yes, via `allowedAgentPresets` |
 | `ethos:protocol` and `ethos:state` prompt context | No; only when a skill loads | Yes, attached to the Session |
 | Ethos persona | No | Yes |
 
-Use the **DSH Ethos** preset for the intended role-enforced workflows. `/ethos-swarm` is enforced at both the command and the skill preflight; it has no Standard fallback. The Standard preset is fine for a quick `/ethos-plan`, `/ethos-execute`, memory, or `/ethos doctor` command, with the limitations above.
+Use the **DSH Ethos** preset for the intended role-enforced workflows. `/ethos-swarm` is enforced at both the command and the skill preflight; it has no Standard fallback. The Standard preset is fine for a quick `/ethos-plan`, memory, or `/ethos doctor` command, with the limitations above.
 
 ## Troubleshooting
 
@@ -147,7 +146,7 @@ Use the **DSH Ethos** preset for the intended role-enforced workflows. `/ethos-s
 - One loop authority per Session. `/ethos-autopilot` and `/ethos-swarm` refuse when a goal or a recorded mode still marks a loop on this Session, and the refusal names what it found — the goal's phase, or the mode — together with the target you asked for.
 - `/ethos-autopilot` also refuses to adopt a plan while an active goal exists, because `ensureGoal` would otherwise return the existing goal and the plan would silently inherit it.
 - `/ethos-cancel` is the way out: it clears the goal, leaves plan mode, disables Team, and clears `.ethos/state`.
-- A pass command — `/ethos-plan`, `/ethos-execute`, or `/ethos-review` — overwrites the recorded mode without stopping the loop behind it. The active goal still blocks a new autopilot, so the supported sequence is still `cancel → start`.
+- A pass command — `/ethos-plan`, `/ethos-swarm`, or `/ethos-review` — overwrites the recorded mode without stopping the loop behind it. The active goal still blocks a new autopilot, so the supported sequence is still `cancel → start`.
 
 ### Team tools are missing
 

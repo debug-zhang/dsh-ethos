@@ -63,7 +63,7 @@ test('compiled state service writes the documented JSON format', async () => {
   }
 })
 
-test('compiled command surface registers all 9 commands', async () => {
+test('compiled command surface registers all 8 commands', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-dist-'))
   try {
     const commands = new Map<string, CommandDefinition>()
@@ -97,7 +97,7 @@ test('compiled command surface registers all 9 commands', async () => {
     }
     const state = stateModule.createStateService(ctx)
     commandsModule.registerCommands(ctx, state)
-    assert.equal(commands.size, 9)
+    assert.equal(commands.size, 8)
 
     const messages: UserMessage[] = []
     const agent: AgentRef = {

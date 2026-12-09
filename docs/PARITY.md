@@ -31,11 +31,11 @@ DSH Ethos keeps 1–3 and replaces 4 with DSH-native primitives.
 | OMC | Ethos | DSH mechanism |
 |---|---|---|
 | plan / omc-plan | `ethos-plan` | plan mode + ambiguity gate + three perspectives + ask_user_question |
-| execute | `ethos-execute` | native tools + subagent + evidence matrix |
+| execute | `ethos-swarm` (single-lane mode) | native tools + subagent + evidence matrix |
 | review | `ethos-review` | parallel subagents on standards and intent |
-| verify | `ethos-execute` (evidence matrix) | `.ethos/verification/` plus the internal `ethos-verify` contract |
+| verify | `ethos-swarm` (evidence matrix) | `.ethos/verification/` plus the internal `ethos-verify` contract |
 | research | `ethos-research` | web tools + subagents |
-| tdd / sdd | `ethos-execute` test-first mode; spec sections in `ethos-plan` | discipline + spec artifacts |
+| tdd / sdd | `ethos-swarm` test-first mode (execute script); spec sections in `ethos-plan` | discipline + spec artifacts |
 | deep-interview | `ethos-plan` interview mode | ask_user_question + ambiguity scoring |
 | ralplan | `ethos-plan` three-perspective mode | planner/architect/critic subagents |
 | autopilot | `ethos-autopilot` | durable goal + phases + subagents |
@@ -44,7 +44,7 @@ DSH Ethos keeps 1–3 and replaces 4 with DSH-native primitives.
 | — (no OMC counterpart) | `ethos-swarm` | Team board + parallel subagent lanes + `send_message` + `ethos-verify` |
 | debug | `ethos-debug` | session/filesystem evidence |
 | deepinit | `ethos-init` | hierarchical AGENTS.md |
-| ai-slop-cleaner | `ethos-review` simplification axis + `ethos-execute` cleanup | deletion-first cleanup |
+| ai-slop-cleaner | `ethos-review` simplification axis + `ethos-swarm` cleanup | deletion-first cleanup |
 | pr | `ethos-pr` | diff, evidence, `gh`, and the Respond half for red CI, review threads, and conflicts |
 | skillify | `ethos-skillify` | write a DSH skill |
 | remember/recall/wiki | `ethos-remember` | `.ethos/` files |
@@ -110,7 +110,7 @@ DSH Ethos keeps 1–3 and replaces 4 with DSH-native primitives.
 Several DSH projects already explore this space, including `hawk2048/oh-my-dsh` (OMC-style skills and commands), `amplifthq/oh-my-dsh` (a curated distribution), `dsh-crew`, `dsh-ensemble`, `dsh-orchestrator`, and `dsh-council`. DSH Ethos does not compete on skill count or dispatcher breadth. Its differences are:
 
 1. **Tool-level role enforcement** through five child presets, not prompt-only role text.
-2. **Evidence gates**: the `ethos-execute` matrix plus `/ethos doctor`.
+2. **Evidence gates**: the swarm's evidence matrix plus `/ethos doctor`.
 3. **Auditable artifacts** under `.ethos/` for resume and review.
 4. **Curated skill set** to keep the catalog cheap.
 5. **No install-time build step and no dependencies**, so a GitHub install does not need `allowBuilds`.
