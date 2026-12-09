@@ -62,7 +62,7 @@ test('child preset descriptions say Ethos delegates them, and keep their names',
 
     const descriptionLine = /^ {8}description: (.+)$/m.exec(section)
     assert.ok(descriptionLine !== null, `preset-ethos-${preset} declares no description`)
-    assert.match(descriptionLine[1], /由 DSH Ethos 自动委派/)
+    assert.match(descriptionLine[1], /^由 DSH Ethos 自动委派，通常无需手动选择[：:]/)
   }
 })
 

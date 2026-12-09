@@ -13,6 +13,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { EXPECTED_COMMANDS } from '../src/lib/doctor.ts'
 import { loadSkillDefinitions } from '../src/lib/skills.ts'
 import { SCAFFOLD_DIRECTORIES, SCAFFOLD_FILES } from '../src/lib/state.ts'
 import type { Manifest } from './manifest.ts'
@@ -226,6 +227,7 @@ for (const definition of definitions) {
  * surviving skill would load, then fail on the missing command.
  */
 const REMOVED_CONCEPTS = [
+  '/ethos-execute',
   'ethos-team',
   'ethos-ralph',
   'ethos-ralplan',
@@ -250,12 +252,40 @@ function scanForRemovedConcepts(relative: string): void {
     }
     if (!entry.name.endsWith('.md') && !entry.name.endsWith('.ts')) continue
     const text = readFileSync(join(ROOT, child), 'utf8')
-    const hit = REMOVED_CONCEPTS.find(token => text.includes(token))
+    const hit = REMOVED_CONCEPTS.find(token => token === '/ethos-execute'
+      // A link to `skills/ethos-execute/SKILL.md` contains this substring; only
+      // a slash-prefixed command mention followed by a non-path character counts.
+      ? /\/ethos-execute(?![\w/-])/.test(text)
+      : text.includes(token))
     if (hit !== undefined) staleReferences.push(`${child}: ${hit}`)
   }
 }
 for (const surface of ['skills', 'src', 'docs', '.github']) scanForRemovedConcepts(surface)
+for (const file of ['README.md', 'README.zh.md', 'CONTRIBUTING.md']) {
+  const text = readFileSync(join(ROOT, file), 'utf8')
+  const hit = REMOVED_CONCEPTS.find(token => token === '/ethos-execute'
+    ? /\/ethos-execute(?![\w/-])/.test(text)
+    : text.includes(token))
+  if (hit !== undefined) staleReferences.push(`${file}: ${hit}`)
+}
 check(staleReferences.length === 0, 'no removed workflow named in skills or src', staleReferences.join('; '))
+
+/**
+ * The command count appears in user-facing prose as `commands=8` and
+ * `commands (8)`. Every occurrence must match the registered count, because a
+ * stale "9" is exactly how the previous release shipped a gate that could no
+ * longer pass.
+ */
+const commandCount = EXPECTED_COMMANDS.length
+const countDrift: string[] = []
+for (const surface of ['README.md', 'README.zh.md', 'CONTRIBUTING.md', ...readdirSync(join(ROOT, 'docs')).filter(name => name.endsWith('.md')).map(name => `docs/${name}`)]) {
+  const text = readFileSync(join(ROOT, surface), 'utf8')
+  for (const match of text.matchAll(/commands=(\d+)|commands \((\d+)\)/g)) {
+    const value = Number(match[1] ?? match[2])
+    if (value !== commandCount) countDrift.push(`${surface}: ${match[0]}`)
+  }
+}
+check(countDrift.length === 0, 'documented command count matches the registry', countDrift.join('; '))
 
 // --- documentation gate ----------------------------------------------------
 

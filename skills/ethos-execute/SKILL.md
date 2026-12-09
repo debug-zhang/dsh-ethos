@@ -8,6 +8,8 @@ whenToUse: Loaded by the swarm single-lane mode; there is no user command.
 
 This is the internal playbook for the swarm single-lane mode: `/ethos-swarm` loads it for a one-slice job, and there is no user entry point. Take an approved task to working code, then prove it with an evidence matrix. The author produces evidence; a separate verifier accepts it. Authors never issue their own PASS.
 
+When the swarm loads this playbook in single-lane mode, the independent verifier is **unconditional**: the Decision table row that limits verification to public-contract, security, manual, fixed-FAIL, or >3-file work applies only when this skill is used on its own. Under the swarm, every single-lane change gets a verifier verdict.
+
 ## When
 
 - Loaded by the swarm single-lane mode after `/ethos-plan` approval, an approved spec, or a clear task the user asked you to build now.

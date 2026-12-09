@@ -158,7 +158,7 @@ try {
       if (result.inject?.join(',') !== 'commands,skills') fail(`entry inject is ${JSON.stringify(result.inject)}`)
       if (result.apply !== 'function') fail(`entry apply is ${JSON.stringify(result.apply)}`)
       if (result.skills !== 14) fail(`apply registered ${result.skills} skills, expected 14`)
-      if (result.commands !== 8) fail(`apply registered ${result.commands} commands, expected 9`)
+      if (result.commands !== 8) fail(`apply registered ${result.commands} commands, expected 8`)
     }
   }
 

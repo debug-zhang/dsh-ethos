@@ -29,7 +29,7 @@ DSH Ethos is a DeepSeek Harness plugin bundle that brings [oh-my-claudecode](htt
 ## What it is
 
 - **14 curated skills** for planning, execution, review, verification, autonomous work, memory, and engineering discipline.
-- **9 `/ethos-*` commands** that wire each workflow into the live Session.
+- **8 `/ethos-*` commands** that wire each workflow into the live Session.
 - **6 agent presets** with capability-scoped tool sets, so a read-only reviewer cannot write or shell.
 - **An auditable `.ethos/` workspace** for plans, handoffs, specs, verification evidence, research, memory, and wiki pages.
 - **Zero runtime dependencies, no install-time build.** Prebuilt ESM ships in `dist/`, installable straight from GitHub.
@@ -111,7 +111,7 @@ Then:
 | Build it: one slice or many, always with an independent verifier | `/ethos-swarm <task>` |
 | Unattended run from an idea or an approved plan | `/ethos-autopilot [idea or plan]` |
 
-An approved plan ends with exactly one `Next: swarm | autopilot` line, so the planning turn recommends the path that fits. `/ethos-swarm` and `/ethos-autopilot` also start directly.
+An approved plan ends with exactly one `Next:` line — `Next: autopilot`, or `Next: swarm (<S> slices, disjoint write scopes)` — so the planning turn recommends the path that fits. `/ethos-swarm` and `/ethos-autopilot` also start directly.
 
 Natural language works too: "autopilot a REST API", "swarm the audit across src and docs" (the swarm requires the DSH Ethos preset). The skill descriptions carry the triggers.
 
@@ -128,7 +128,7 @@ Remove the bundle with `dsh plugin --profile <name> remove dsh-ethos`.
 | `/ethos-setup` | Create `.ethos/` and its local gitignore |
 | `/ethos-plan` | Enter plan mode, clarify, and end with one `Next:` line |
 | `/ethos-autopilot` | Run from an idea, or adopt the plan recorded in this session |
-| `/ethos-swarm` | Parallel lanes with disjoint write scopes and an independent verifier |
+| `/ethos-swarm` | The only build path: one lane or many, always with an independent verifier |
 | `/ethos-review` | Independent standards, intent, and simplification review |
 | `/ethos-remember` | Recall or record memory, notepad notes, or a wiki page |
 | `/ethos-cancel` | Clear goal, plan, team, and Ethos state |
@@ -170,7 +170,7 @@ The main preset exposes the five child presets through `allowedAgentPresets`, so
 
 ```mermaid
 flowchart TD
-  U[Human] --> C["/ethos-* commands (9)"]
+  U[Human] --> C["/ethos-* commands (8)"]
   C --> S["ethos-* skills (14)"]
   S --> P["subagent presets (5)"]
   S --> G["DSH goal"]
@@ -188,7 +188,7 @@ One host row registers the global skills, the command surface, per-session state
 
 ```text
 human
-  │  /ethos-* commands (9)
+  │  /ethos-* commands (8)
   ▼
 ethos-* skills (14)
   ├─ subagent presets (explore / plan / exec / review / verify)
@@ -265,7 +265,7 @@ A smaller catalog keeps routing cheap and each skill sharp. The parity matrix ex
 Yes. The presets provide `pwsh` on Windows and `bash` elsewhere; the two are mutually exclusive by platform.
 
 **Can I pin a version?**
-Yes: `dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.2.6` (or a commit SHA). Remove and re-add to change the pin.
+Yes: `dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.2.7` (or a commit SHA). Remove and re-add to change the pin.
 
 **Does it touch my global configuration?**
 No. It registers skills, commands, presets, and a state service in the profile; project artifacts go under `.ethos/`.
@@ -277,7 +277,7 @@ No. Install from GitHub; the repository is the source of truth.
 
 ## Troubleshooting
 
-- **`/ethos` is unknown** — the bundle is not active in this profile. Run `/ethos doctor`, and check the registration counts from `npm run check:pack` / `npm run verify:install` (`skills=14 commands=9`). A `--dump-config` row for `ethos-host` is not proof: 0.1.4 and 0.1.5 printed the row while registering nothing. Then restart the profile.
+- **`/ethos` is unknown** — the bundle is not active in this profile. Run `/ethos doctor`, and check the registration counts from `npm run check:pack` / `npm run verify:install` (`skills=14 commands=8`). A `--dump-config` row for `ethos-host` is not proof: 0.1.4 and 0.1.5 printed the row while registering nothing. Then restart the profile.
 - **The DSH Ethos preset is missing** — the patch layer did not load. Confirm the profile lists the bundle, and restart rather than only reloading the page.
 - **The follow-up turn did not start** — commands need an interactive Session; the command result says so explicitly instead of pretending success.
 - **A child preset fails to start on 0.1.2 or earlier** — upgrade to 0.1.3. Earlier releases omitted the required `tool-todo` configuration, so `ethos-plan`, `ethos-exec`, and `ethos-verify` could not be instantiated.

@@ -46,9 +46,9 @@ Variables:
 
 Four rules, evaluated in order; the first match wins and stops:
 
-- `A=false` → `Next: swarm (1 slice)`
+- `A=false` → `Next: swarm (1 slice)`. The swarm first turns the missing acceptance into a command or a named manual check; it does not build against an unobservable criterion.
 - `U=true` and `A=true` and `P=true` → `Next: autopilot`
-- `S>=2` and `W=true` and `D=true` and `A=true` → `Next: swarm (3 slices, disjoint write scopes)`
+- `S>=2` and `W=true` and `D=true` and `A=true` → `Next: swarm (<S> slices, disjoint write scopes)` with the real slice count, for example `Next: swarm (3 slices, disjoint write scopes)`
 - Otherwise → `Next: swarm (1 slice)`
 
 The two legal outputs are `Next: autopilot` and `Next: swarm (<S> slices, disjoint write scopes)` with the real slice count; a single slice is legal and written as `Next: swarm (1 slice)`, and swarm runs it in single-lane mode. `Next:` must be the last line of the plan body; comments and every other section go before it. The line is a suggestion: whichever command the user types is authoritative.

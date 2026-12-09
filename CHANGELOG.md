@@ -10,6 +10,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `/ethos-swarm` gains protocol v2: a whole-run acceptance suite written before spawning, per-task `START FROM`/border/`PUBLISH`/`RE-READ` briefs, verifier verdict artifacts, Lead-owned completion after a PASS artifact, a Lead run ledger, a liveness sweep with takeover, and a union diff audit. The command refuses only a readable `ethos` preset with a disabled `tool-subagent` row; `/ethos doctor` adds a `swarm lanes` row that FAILs that case and WARNs on a missing row (unknown naming), missing child `tool-subagent-control`, or an unreadable inventory. No new command, skill, preset, host tool, or dependency; a live swarm and token cost remain **not measured** (#16).
 
+## [0.2.7] - 2026-12-10
+
+### Fixed
+
+- 0.2.6 shipped with stale counts in user-facing text: `commands=9` and "three paths" survived in README, CONTRIBUTING, INSTALL, ARCHITECTURE, DETAIL and PARITY while the registry had 8 commands. Every occurrence now says 8 and every path paragraph says two. `scripts/check.ts` gained two guards so this cannot drift again: a documented `commands=N` or `commands (N)` that disagrees with `EXPECTED_COMMANDS`, and a `/ethos-execute` command mention in README, CONTRIBUTING, or docs.
+- Single-lane swarm produced no verdict artifact: the verifier was told to write `verdict-task-<N>-round-<R>.md`, but a single-lane run creates no task, so the closeout checked an empty set and could pass without an independent verdict. The single-lane run now writes `.ethos/verification/verdict-single-lane-round-<R>.md`, and the closeout and final verifier require it.
+- `ethos-execute`, loaded as the swarm's single-lane playbook, still said independent verification was conditional (public contract, security, manual row, fixed FAIL, >3 files). Under the swarm it is unconditional for every single-lane change, and the skill now states the override.
+- `ethos-plan` rule 3 hard-coded `(3 slices)` while the contract requires the real count; the README summarized the legal `Next:` forms as a literal that the evidence rule rejects. Both now use the `<S>` placeholder and list the two real forms.
+- `npm run check:pack` printed "expected 9" in its failure message while comparing against 8.
+- The child-preset English counterparts in the `agents.patch.yml` comment block lacked the delegation prefix, so switching the bundle to English would drop the warning.
+
+### Tests
+
+- 88 unit tests. The `Next:` test now asserts the exact legal forms and the `<S>` placeholder; the preset test anchors the full delegation prefix at the start of each description.
+
 ## [0.2.6] - 2026-12-10
 
 ### Changed
@@ -221,7 +236,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `.ethos/` artifact workspace for plans, handoffs, specs, verification, research, memory, and wiki.
 - Build-free, dependency-free GitHub installation for DSH `0.2.2-rc.5`.
 
-[Unreleased]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.6...HEAD
+[Unreleased]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.7...HEAD
+[0.2.7]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.6...v0.2.7
 [0.2.6]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.5...v0.2.6
 [0.2.5]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.3...v0.2.4

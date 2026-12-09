@@ -80,9 +80,9 @@ function ensureGoal(ctx: HostContext, agent: AgentRef, objective: string): GoalA
 /**
  * Modes that own a session loop.
  *
- * Only these refuse a second loop. `plan`, `execute`, `review`, and `remember`
- * are deliberately absent: the user surface is plan → execute / swarm /
- * autopilot, and review plus remember are passes the human drives one step at a
+ * Only these refuse a second loop. `plan`, `review`, and `remember`
+ * are deliberately absent: the user surface is plan → swarm / autopilot, and
+ * review plus remember are passes the human drives one step at a
  * time rather than loops that keep running on their own.
  */
 const LOOP_MODES: readonly string[] = Object.freeze(['autopilot', 'swarm'])

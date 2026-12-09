@@ -32,7 +32,7 @@ dsh-ethos/
 │  │  ├─ paths.ts        # package-root discovery for packaged assets
 │  │  ├─ skills.ts       # read skills/*/SKILL.md, register on ctx.skills
 │  │  ├─ state.ts        # .ethos paths, atomic JSON, scaffold, goal/plan/team reads
-│  │  ├─ commands.ts     # 9 /ethos-* commands, follow-up injection
+│  │  ├─ commands.ts     # 8 /ethos-* commands, follow-up injection
 │  │  ├─ doctor.ts       # live health check
 │  │  ├─ messages.ts     # user message + Agent#followup
 │  │  ├─ errors.ts       # the shared String(error?.message ?? error) helper
@@ -56,7 +56,7 @@ Activation order:
 
 1. Build the state service from `ctx` and optional config.
 2. Register every packaged skill on `ctx.skills`.
-3. Register the 9 commands on `ctx.commands`.
+3. Register the 8 commands on `ctx.commands`.
 4. Subscribe to `agent/created` for the prompt contribution.
 
 Each registration is wrapped in `ctx.effect` and returns a disposer, so unload removes everything the bundle added. The plugin does not register a tool, a guard, a turn-stopping listener, or a session projection.
