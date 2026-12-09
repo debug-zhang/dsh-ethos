@@ -243,10 +243,12 @@ export function registerCommands(ctx, state) {
         handler: ({ agent, rawInput }) => {
             const task = taskText(rawInput);
             const planMode = resolveService(ctx, agent, 'planMode');
-            let planNote = 'Plan mode service is unavailable; follow the skill manually.';
+            let planNote = 'The planMode service is unavailable in this composition; no write protection and no exit_plan_mode gate are active. Follow the skill read-only rules manually.';
+            let started = false;
             try {
                 if (planMode !== undefined) {
                     const result = planMode.set(agent, true);
+                    started = true;
                     planNote = result === 'committed'
                         ? 'Plan mode is on. Do not edit files until the user approves the plan.'
                         : 'Plan mode is queued for the next accepted step. Do not edit files until approval.';
@@ -258,6 +260,11 @@ export function registerCommands(ctx, state) {
             state.write(agent, { mode: 'plan', phase: 'planning', task: task === '' ? null : task });
             try {
                 deliverFollowup(agent, skillInvocation('ethos-plan', 'ethos-plan', task, planNote));
+                // A degraded start must not read like a success: the skill still runs
+                // read-only, but the plan-mode guard and the exit_plan_mode gate are real
+                // promises this composition cannot keep.
+                if (!started)
+                    return fail(`DSH Ethos plan started without plan mode. ${planNote}`);
                 return ok('DSH Ethos plan started. Plan mode is active; approval is required before implementation.');
             }
             catch (error) {

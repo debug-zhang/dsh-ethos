@@ -23,6 +23,14 @@ test('main preset declares the ethos composition', () => {
   assert.match(main, /maxDepth: 1/)
 })
 
+test('main preset mounts plan-mode at preset level', () => {
+  // The plugin must sit beside the other preset plugins: a nested group realm
+  // left `planMode` and `exit_plan_mode` unreachable from the live agent (#17).
+  assert.match(main, /^ {10}- id: plan-mode\n/m)
+  assert.equal(/- id: planning\n/.test(main), false, 'plan-mode must not sit inside a planning group')
+  assert.equal(/isolate:\n {14}planMode: true/.test(main), false, 'planMode must not be isolated in a group realm')
+})
+
 test('child patch declares five capability-scoped presets', () => {
   for (const preset of ['explore', 'plan', 'exec', 'review', 'verify']) {
     assert.match(children, new RegExp(`id: preset-ethos-${preset}\\n`))

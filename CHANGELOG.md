@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-09
+
+### Fixed
+
+- `/ethos-plan` no longer claims that plan mode started when the `planMode` service cannot be resolved. It returns an error naming the missing service, while still injecting the skill turn so the read-only planning work can continue (#17).
+- The main preset mounts `@deepseek-ai/dsh-plan-mode` directly in its plugin list instead of inside a `planning` group realm, so the `planMode` service and the `exit_plan_mode` tool are reachable from the live agent (#17).
+
+### Tests
+
+- 81 unit tests: the degraded `/ethos-plan` path returns an error and never prints "Plan mode is active"; the main preset must keep `plan-mode` at preset level with no `planning` group.
+
 ## [0.2.2] - 2026-12-08
 
 ### Fixed
@@ -171,7 +182,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `.ethos/` artifact workspace for plans, handoffs, specs, verification, research, memory, and wiki.
 - Build-free, dependency-free GitHub installation for DSH `0.2.2-rc.5`.
 
-[Unreleased]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/debug-zhang/dsh-ethos/compare/v0.1.7...v0.2.0
