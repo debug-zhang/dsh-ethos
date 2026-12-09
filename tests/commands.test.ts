@@ -213,6 +213,26 @@ test('/ethos-plan selects plan mode and starts the skill turn', () => {
   }
 })
 
+test('/ethos-plan refuses to claim plan mode when the service is missing', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+  try {
+    const harness = createHarness(directory)
+    harness.services.planMode = undefined
+    const result = harness.call('ethos-plan', { agent: harness.agent, rawInput: 'add a cache' })
+    assert.equal(result.kind, 'error')
+    assert.match(result.text, /without plan mode/)
+    assert.match(result.text, /planMode service is unavailable/)
+    assert.doesNotMatch(result.text, /Plan mode is active/)
+    assert.equal(harness.getPlan(), false)
+    // The skill turn still starts; only the plan-mode promise is withdrawn.
+    assert.equal(harness.messages.length, 1)
+    assert.match(harness.messages[0].content[0].text, /follow it exactly/)
+    assert.equal(harness.state.read(harness.agent).mode, 'plan')
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
 test('/ethos-plan follow-up message satisfies the DSH user-message contract', () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
   try {

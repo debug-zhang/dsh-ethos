@@ -108,7 +108,10 @@ test('compiled command surface registers all 9 commands', async () => {
     }
     const result = commands.get('ethos-plan')?.handler({ agent, rawInput: 'port it' })
     assert.ok(result !== undefined && !(result instanceof Promise))
-    assert.equal(result.kind, 'success')
+    // This harness mounts no planMode service, so the command reports a degraded
+    // start: the skill turn is still injected, the plan-mode promise is not made.
+    assert.equal(result.kind, 'error')
+    assert.match(result.text, /without plan mode/)
     assert.equal(messages.length, 1)
     assert.equal(messages[0].role, 'user')
   } finally {
