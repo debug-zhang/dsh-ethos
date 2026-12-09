@@ -19,6 +19,7 @@ A swarm is several workers on independent slices, a verifier in the room from th
 
 - **One slice:** the Lead implements it directly, or delegates it to one `ethos-exec` worker, then a separate `ethos-verify` child must return the verdict. Do not open a parallel lane and do not create a Team board task. The author never signs off on its own work. This degenerate swarm is the single-lane mode that loads the `ethos-execute` playbook.
 - **Single-lane verdict artifact:** there is no task number, so the verifier writes `.ethos/verification/verdict-single-lane-round-<R>.md` and replies `VERDICT: PASS lane=single round=<n>`. The closeout checks that file the same way it checks a task verdict; a missing file is not a pass.
+- **Single-lane waits.** After spawning the verifier, call `wait_agent` until it finishes, then read the verdict file. Do not end the turn or send a final answer before that: the verifier runs in the background, and a turn that ends first leaves the run without a closeout. Multi-lane runs may end the turn while lanes work, but they too must not answer finally before the verdicts and the handoff exist.
 - **Two or more slices:** the flow below runs unchanged — one worker per slice, a verifier in the room from the start, the Team board as the blackboard, and the Lead as the only integrator.
 
 ## Preflight
@@ -122,7 +123,7 @@ There is no board file. Do not create `.ethos/swarm/board.md`, do not add a boar
 2. Run the liveness sweep below, then check that every completed task has a PASS verdict artifact, and that single-lane mode has `verdict-single-lane-round-<R>.md`. Complete any task whose PASS artifact checks out; `reopen` a completed task with no PASS artifact and run it again.
 3. The Lead applies shared-file and integration changes, runs the build, and checks `git status --porcelain -- dist`.
 4. Spawn a fresh verifier for the final diff. Do not reuse the in-loop verifier's context. It re-runs the non-rewriting part of the acceptance suite, checks the baseline predates the changes, checks that every completed task has a `verdict-task-<N>-round-<R>.md` PASS artifact (or `verdict-single-lane-round-<R>.md` in single-lane mode), and checks that `git status --porcelain` lists only expected files; it checks the build only through `git status --porcelain -- dist` and the artifacts.
-5. Write `.ethos/handoffs/swarm-final.md`: what shipped, task ids and owners, evidence paths, verdicts, residual risks, and anything unverified.
+5. Write `.ethos/handoffs/swarm-final.md`: what shipped, task ids and owners, evidence paths, verdicts, residual risks, and anything unverified. Every mode writes it, including single-lane runs with no task ids; a run whose turn ended before this file exists is not done.
 6. Do not claim success from a worker's self-report, and do not treat a missing artifact as a pass.
 
 ## Liveness sweep and takeover
