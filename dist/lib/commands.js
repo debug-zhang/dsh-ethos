@@ -356,10 +356,11 @@ export function registerCommands(ctx, state) {
             if (presetId !== 'ethos') {
                 return fail(`/ethos-swarm requires the DSH Ethos preset (current: ${presetId ?? 'unknown'}); switch the session preset and retry.`);
             }
-            // A readable main preset without the worker tool cannot spawn a lane at
-            // all, so refuse before any side effect. Every weaker composition finding
-            // is a WARN reported by `/ethos doctor`: the lane handshake is the final
-            // check, and this gate must not kill a profile it cannot observe fully.
+            // A readable main preset with a disabled worker row cannot spawn a lane
+            // at all, so refuse before any side effect. A missing row is only a WARN:
+            // a renamed row cannot be distinguished from an absent one, and the lane
+            // handshake is the final check. This gate must not kill a profile it
+            // cannot observe fully.
             const composition = await auditSwarmComposition(ctx);
             if (composition.status === 'FAIL') {
                 return fail('/ethos-swarm cannot verify lane roles: the ethos preset has a disabled @deepseek-ai/dsh-tool-subagent row; repair the profile or reinstall dsh-ethos.');
