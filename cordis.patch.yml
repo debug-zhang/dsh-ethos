@@ -22,3 +22,14 @@
   name: '@deepseek-ai/dsh-subagent'
   config:
     maxActiveSubagents: 11
+
+# Fallback for #17. `dsh-plan-mode` injects tools, systemPrompt,
+# sessionProjections, and agents. Inside a preset (any preset, including the
+# base standard one) at least one of those is not visible at mount, so the
+# plugin is recorded as pending and never registers `exit_plan_mode` or the
+# `planMode` service. `dsh-web-app` disables this host row on the assumption
+# that presets own plan mode; they cannot, so the host plane provides it again.
+# The preset row stays in place and is still preferred through `agent.ctx.get`
+# when it is live.
+- id: plan-mode
+  disabled: false
