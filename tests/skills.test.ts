@@ -128,6 +128,7 @@ test('ethos-swarm carries the protocol v2 acceptance, verdict, ledger, and compl
     'RE-READ',
     'TAKEOVER',
     'Lead completes',
+    'do not call',
     'no dollar cap',
   ]) {
     assert.ok(swarm.content.includes(token), `ethos-swarm must mention ${token}`)

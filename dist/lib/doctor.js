@@ -96,15 +96,21 @@ function readableComposition(composition) {
 function hasEnabledModule(composition, moduleName) {
     return composition.rows.some(row => row.moduleName === moduleName && row.enabled !== false);
 }
+/** Whether any row names this module, enabled or not: the positive signal for a renamed-row check. */
+function hasModule(composition, moduleName) {
+    return composition.rows.some(row => row.moduleName === moduleName);
+}
 /**
  * Audit the swarm lane composition through the host preset inventory.
  *
  * The probe is deliberately fail-open. Only one finding is a hard failure: the
- * main `ethos` preset is readable and has no enabled worker-tool row, because
- * then a lane worker cannot be spawned at all. Everything the host cannot
- * observe (no inventory, a `broken` composition, an empty row list) and every
- * child-preset messaging gap is a warning: the host may still provide messaging
- * through another layer, and the lane handshake remains the final check.
+ * main `ethos` preset is readable and has a `tool-subagent` row that is
+ * disabled, because then a lane worker cannot be spawned. A missing row is a
+ * warning, not a failure: a renamed or differently flattened row cannot be
+ * distinguished from an absent one, and refusing a valid session is worse than
+ * deferring to the lane handshake. Everything the host cannot observe (no
+ * inventory, a `broken` composition, an empty row list) and every child-preset
+ * messaging gap is also a warning.
  */
 export async function auditSwarmComposition(ctx) {
     let inventory = [];
@@ -126,8 +132,11 @@ export async function auditSwarmComposition(ctx) {
     if (!readableComposition(ethos)) {
         return { status: 'WARN', detail: 'ethos composition unreadable' };
     }
+    if (!hasModule(ethos, SUBAGENT_MODULE)) {
+        return { status: 'WARN', detail: 'ethos composition has no tool-subagent row; cannot verify (unknown naming)' };
+    }
     if (!hasEnabledModule(ethos, SUBAGENT_MODULE)) {
-        return { status: 'FAIL', detail: 'ethos preset has no enabled tool-subagent row' };
+        return { status: 'FAIL', detail: 'ethos preset has a disabled tool-subagent row' };
     }
     const missing = [];
     for (const preset of SWARM_LANE_PRESETS) {

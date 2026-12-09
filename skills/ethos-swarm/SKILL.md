@@ -11,7 +11,7 @@ A swarm is several workers on independent slices, a verifier in the room from th
 ## When to use it
 
 - Use it for work with at least two independent slices, or for a read-only audit of two or more targets, when a single context or serial execution is the bottleneck. Start one worker per slice; the default is four workers plus one verifier when the task has four slices.
-- Fit test before spawning: every slice must have all four at once — (a) a write scope disjoint from every other lane, (b) an exact acceptance command the Lead fixed before spawning, (c) a `START FROM` anchor, and (d) a border map naming the shared files and interfaces around the slice. If any slice has no observable check or its borders are too wide, stop and use `ethos-execute` for sequential work, or `ethos-plan` when the split is still unclear.
+- Fit test before spawning: every slice must have all four at once — (a) a write scope disjoint from every other lane, (b) an exact acceptance check the Lead fixed before spawning — a command for a write lane, a named `path:line` evidence list for a no-shell audit lane — (c) a `START FROM` anchor, and (d) a border map naming the shared files and interfaces around the slice. If any slice has no observable check or its borders are too wide, stop and use `ethos-execute` for sequential work, or `ethos-plan` when the split is still unclear.
 - Do not use it for one file, a two-minute change, or work that cannot be split. One core change that touches every file, and a second step that needs the first step's output, are single-agent work; use `ethos-execute` or `ethos-review` instead.
 - One loop per session. Do not start a goal, a plan, or another loop while a swarm is running.
 
@@ -46,7 +46,7 @@ The baseline must predate every worker change; the verifier checks its contents 
 ## Create the tasks
 
 - One `team_task_create` per slice. The description is the whole brief, at most 2 KB; put evidence in files, not in the description.
-- Every task description carries the exact acceptance command(s), its `START FROM` anchor, and its borders by path. A command the verifier cannot re-run is not acceptance.
+- Every task description carries the exact acceptance check(s), its `START FROM` anchor, and its borders by path. A command or `path:line` evidence list the verifier cannot re-check is not acceptance.
 - A write task carries its `write_scopes`. An audit task carries none and says `read-only` in its subject and description.
 - `write_scopes` are workspace-relative prefixes, never absolute and never containing `..`. Make them disjoint. Overlap only produces a warning, not a lock.
 - Use `blocked_by` only for a real ordering dependency, and do not spawn a lane before its blockers are complete. Task readiness does not wake anyone.
@@ -61,7 +61,7 @@ READ: the whole repository; change nothing outside OWN
 START FROM: <file:line or evidence artifact that anchors this slice; do not re-derive it>
 BORDERS: <shared files and interfaces; Lead-owned, do not edit>
 NEVER: shared files; .ethos coordination artifacts; subagents; skipped or weakened tests; TODO/stub;
-       complete before the verifier passes; <explicitly forbidden paths>
+       call complete yourself (the Lead completes after the PASS artifact); <explicitly forbidden paths>
 DONE MEANS: <exact acceptance commands in the task description>; exit code 0;
        evidence at .ethos/verification/<lane>-task-<N>.log; every claim cites path:line;
        unmeasured numbers say "not measured"
@@ -112,7 +112,7 @@ There is no board file. Do not create `.ethos/swarm/board.md`, do not add a boar
 1. Run the union diff audit first: `git status --porcelain` covers staged and untracked paths, so do not rely on `git diff --name-only` alone. Every changed path must fall inside some lane's write scope or the Lead-owned shared files; an out-of-scope path stops the closeout until it is attributed.
 2. Run the liveness sweep below, then check that every completed task has a PASS verdict artifact. Complete any task whose PASS artifact checks out; `reopen` a completed task with no PASS artifact and run it again.
 3. The Lead applies shared-file and integration changes, runs the build, and checks `git status --porcelain -- dist`.
-4. Spawn a fresh verifier for the final diff. Do not reuse the in-loop verifier's context. It re-runs the non-rewriting part of the acceptance suite, checks the baseline predates the changes, and checks that `git status --porcelain` lists only expected files; it checks the build only through `git status --porcelain -- dist` and the artifacts.
+4. Spawn a fresh verifier for the final diff. Do not reuse the in-loop verifier's context. It re-runs the non-rewriting part of the acceptance suite, checks the baseline predates the changes, checks that every completed task has a `verdict-task-<N>-round-<R>.md` PASS artifact, and checks that `git status --porcelain` lists only expected files; it checks the build only through `git status --porcelain -- dist` and the artifacts.
 5. Write `.ethos/handoffs/swarm-final.md`: what shipped, task ids and owners, evidence paths, verdicts, residual risks, and anything unverified.
 6. Do not claim success from a worker's self-report, and do not treat a missing artifact as a pass.
 
@@ -120,7 +120,7 @@ There is no board file. Do not create `.ethos/swarm/board.md`, do not add a boar
 
 Run `team_task_list` plus `list_agents` at every milestone and before final verification. `inactive` is not a verdict: it only means no turn is executing.
 
-- An `in_progress` task whose owner is inactive and has no PASS artifact: message the owner first and ask. If it does not answer, the owner may `release`; the Lead may `reassign` it to a new worker. Do not `reopen` it: `reopen` applies only to `completed` tasks.
+- An `in_progress` task whose owner is inactive and has no PASS artifact: message the owner first and ask. If it answers, the owner `release`s the task; if it stays silent, the Lead `reassign`s it to a new worker. Do not `reopen` it: `reopen` applies only to `completed` tasks.
 - A stuck or looping worker: ask the user to interrupt it from the Agents panel. The replacement gets a `TAKEOVER` brief: read the evidence and diff already on disk, do not revert landed work, re-run every claim the previous lane made, then follow the worker loop. Check the diff for half-written work.
 - Task changes do not wake anyone, so a sweep is an explicit call at each milestone, not a subscription.
 
@@ -140,6 +140,6 @@ Run `team_task_list` plus `list_agents` at every milestone and before final veri
 
 ## Cost and limits
 
-Parallelism costs tokens; the exact multiplier for this harness is **not measured**. There is no dollar cap, no token budget, and no 90% wind-down: the only stop rules are executable — lane count (four workers plus one verifier by default), 10 active children, three verifier rounds per task, the task count, and a user wall-clock deadline recorded in `swarm-run.md`.
+Parallelism costs tokens; the exact multiplier for this harness is **not measured**. There is no dollar cap, no token budget, and no 90% wind-down: the only stop rules are executable — one worker per slice (four workers plus one verifier by default), 10 active children, three verifier rounds per task, one task per slice (the board's 256-task limit is a hard cap, not a target), and a user wall-clock deadline recorded in `swarm-run.md`; when the deadline passes, stop starting new lanes and finish the handoff.
 
 There is no per-agent sandbox, no public channel, and no cross-family reviewer: the workspace is shared, write scopes are advisory, and the verifier's shell can write, so the union diff audit is the boundary check. The profile has one provider (`deepseek-official`); the verifier is independent in procedure, not in statistical terms. A live swarm is the acceptance test for this protocol: the repository's static checks exercise the command and the preset composition, not a running swarm, so runtime behavior and token cost are **not measured** here.

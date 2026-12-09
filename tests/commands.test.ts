@@ -310,6 +310,7 @@ const LEAD_NOTE_MARKERS = [
   'verdict',
   'liveness',
   'Lead',
+  'no lane calls complete',
 ]
 
 test('/ethos-swarm enables Team mode, records the mode, and starts the skill turn', async () => {
@@ -354,7 +355,7 @@ test('/ethos-swarm starts when the composition inventory reports every lane row'
   }
 })
 
-test('/ethos-swarm refuses a main preset without an enabled tool-subagent row', async () => {
+test('/ethos-swarm refuses a main preset with a disabled tool-subagent row', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
   try {
     const harness = createHarness(directory)
@@ -369,11 +370,19 @@ test('/ethos-swarm refuses a main preset without an enabled tool-subagent row', 
 
     const result = await harness.callAsync('ethos-swarm', { agent: harness.agent, rawInput: 'audit src' })
     assert.equal(result.kind, 'error')
-    assert.equal(result.text, '/ethos-swarm cannot verify lane roles: the ethos preset has no enabled @deepseek-ai/dsh-tool-subagent row; repair the profile or reinstall dsh-ethos.')
+    assert.equal(result.text, '/ethos-swarm cannot verify lane roles: the ethos preset has a disabled @deepseek-ai/dsh-tool-subagent row; repair the profile or reinstall dsh-ethos.')
     // A refused gate must not arm anything it cannot verify.
     assert.equal(harness.getTeam(), false)
     assert.equal(harness.messages.length, 0)
     assert.equal(harness.state.read(harness.agent).mode, 'idle')
+
+    // A missing row is not a positive failure: a renamed row must not refuse a valid session.
+    useComposition(harness, fullComposition().map(composition => composition.id === 'ethos'
+      ? { ...composition, rows: [{ moduleName: SUBAGENT_CONTROL_MODULE, enabled: true }] }
+      : composition))
+    const missing = await harness.callAsync('ethos-swarm', { agent: harness.agent, rawInput: 'audit src' })
+    assert.equal(missing.kind, 'success')
+    assert.equal(harness.getTeam(), true)
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }

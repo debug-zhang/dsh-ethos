@@ -313,6 +313,13 @@ test('doctor reports the swarm composition as PASS or WARN without failing', asy
       expected: /^WARN swarm lanes: composition inventory unavailable$/m,
     },
     {
+      name: 'main preset without a worker-tool row',
+      inventory: fullComposition().map(composition => composition.id === 'ethos'
+        ? { ...composition, rows: [{ moduleName: SUBAGENT_CONTROL_MODULE, enabled: true }] }
+        : composition),
+      expected: /^WARN swarm lanes: ethos composition has no tool-subagent row; cannot verify \(unknown naming\)$/m,
+    },
+    {
       name: 'main preset composition broken',
       inventory: fullComposition().map(composition => composition.id === 'ethos'
         ? { ...composition, broken: 'composition read failed' }
@@ -360,7 +367,7 @@ test('doctor reports the swarm composition as PASS or WARN without failing', asy
   }
 })
 
-test('doctor fails the swarm lanes row when the main preset has no enabled worker tool', async () => {
+test('doctor fails the swarm lanes row when the main preset has a disabled worker tool', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-golden-'))
   try {
     const inventory = fullComposition().map(composition => composition.id === 'ethos'
@@ -375,7 +382,7 @@ test('doctor fails the swarm lanes row when the main preset has no enabled worke
     const state = createStateService(ctx)
     const report = await runDoctor(ctx, state, fakeAgent(directory))
     const text = report.lines.join('\n')
-    assert.match(text, /^FAIL swarm lanes: ethos preset has no enabled tool-subagent row$/m)
+    assert.match(text, /^FAIL swarm lanes: ethos preset has a disabled tool-subagent row$/m)
     // Every other row is healthy, so `ok: false` is attributable to this FAIL.
     assert.doesNotMatch(text, /^FAIL (?!swarm lanes)/m, text)
     assert.equal(report.ok, false)
