@@ -23,12 +23,13 @@ test('main preset declares the ethos composition', () => {
   assert.match(main, /maxDepth: 1/)
 })
 
-test('main preset mounts plan-mode at preset level', () => {
+test('main preset mounts plan-mode at preset level with a row-level isolate', () => {
   // The plugin must sit beside the other preset plugins: a nested group realm
   // left `planMode` and `exit_plan_mode` unreachable from the live agent (#17).
-  assert.match(main, /^ {10}- id: plan-mode\n/m)
+  // The row still declares its own isolate realm, because the preset registry
+  // rejects a service that a preset publishes into the root realm.
+  assert.match(main, /^ {10}- id: plan-mode\n {12}name: '@deepseek-ai\/dsh-plan-mode'\n {12}isolate:\n {14}planMode: true\n/m)
   assert.equal(/- id: planning\n/.test(main), false, 'plan-mode must not sit inside a planning group')
-  assert.equal(/isolate:\n {14}planMode: true/.test(main), false, 'planMode must not be isolated in a group realm')
 })
 
 test('child patch declares five capability-scoped presets', () => {
