@@ -522,23 +522,6 @@ test('/ethos-swarm refuses a second swarm that the old goal and plan checks let 
   }
 })
 
-test('/ethos-execute still follows an approved plan', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
-  try {
-    const harness = createHarness(directory)
-    const planned = harness.call('ethos-plan', { agent: harness.agent, rawInput: 'add a cache' })
-    assert.equal(planned.kind, 'success')
-    harness.messages.length = 0
-
-    const executed = harness.call('ethos-execute', { agent: harness.agent, rawInput: 'add a cache' })
-    assert.equal(executed.kind, 'success')
-    assert.equal(harness.messages.length, 1)
-    assert.equal(harness.state.read(harness.agent).mode, 'execute')
-  } finally {
-    rmSync(directory, { recursive: true, force: true })
-  }
-})
-
 test('/ethos-autopilot refuses an active goal when the mode was overwritten', () => {
   const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
   try {
@@ -734,7 +717,6 @@ const COMMAND_SURFACE = {
   'ethos-plan': { description: 'Enter plan mode and run the ethos-plan workflow', hint: '<task>' },
   'ethos-autopilot': { description: 'Run end-to-end autonomy from an idea or an adopted approved plan', hint: '<idea or plan>' },
   'ethos-swarm': { description: 'Enable Team mode and run a parallel swarm with an independent verifier', hint: '<task>' },
-  'ethos-execute': { description: 'Carry an approved task through to verified code with an evidence matrix', hint: '<task>' },
   'ethos-review': { description: 'Review a change on standards, intent, and simplification axes', hint: '[target]' },
   'ethos-remember': { description: 'Review durable project knowledge and update .ethos memory', hint: '[note]' },
   'ethos-cancel': { description: 'Stop Ethos modes, clear the goal, plan, and Team selections', hint: null },
@@ -852,7 +834,6 @@ test('/ethos-plan reports a queued plan-mode selection', () => {
  */
 const COMMAND_SKILL_MAP: Record<string, string> = {
   'ethos-plan': 'ethos-plan',
-  'ethos-execute': 'ethos-execute',
   'ethos-swarm': 'ethos-swarm',
   'ethos-autopilot': 'ethos-autopilot',
   'ethos-review': 'ethos-review',

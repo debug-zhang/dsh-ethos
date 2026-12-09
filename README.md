@@ -16,7 +16,7 @@
   <img alt="Runtime dependencies: 0" src="https://img.shields.io/badge/runtime%20dependencies-0-2ea043">
 </p>
 
-> Three paths: plan → execute / swarm / autopilot. Roles are enforced by tool boundaries, and "done" requires evidence.
+> Two paths: plan → swarm / autopilot. Roles are enforced by tool boundaries, and "done" requires evidence.
 
 DSH Ethos is a DeepSeek Harness plugin bundle that brings [oh-my-claudecode](https://github.com/Yeachan-Heo/oh-my-claudecode)'s workflow protocol to DSH-native primitives. It does not emulate Claude Code Stop hooks, MCP tool bridges, tmux workers, or a statusline. DSH owns goals, plan mode, Team, and subagents; Ethos owns the protocol, the presets, and the artifacts.
 
@@ -72,7 +72,7 @@ DSH Ethos is a DeepSeek Harness plugin bundle that brings [oh-my-claudecode](htt
 | Difference | How it works |
 |---|---|
 | Roles are enforced, not requested | Five subagent presets compose their tools; read-only roles receive no write, edit, or shell |
-| Completion needs evidence | `/ethos-execute` requires an evidence matrix with commands, exit codes, and artifacts; a claim without an artifact is not a PASS |
+| Completion needs evidence | `/ethos-swarm` requires an evidence matrix with commands, exit codes, and artifacts; a claim without an artifact is not a PASS |
 | State is auditable | Plans, handoffs, verification, memory, and wiki live under `.ethos/` in the project |
 | Curated, not maximal | 14 skills keep the catalog cheap and the workflows sharp |
 | Zero-build install | Prebuilt ESM in `dist/`, no dependencies, no `prepare`; a GitHub install needs no `allowBuilds` |
@@ -107,12 +107,11 @@ Then:
 
 | Path | Start with |
 |---|---|
-| Plan first, then pick the next step | `/ethos-plan <task>` |
-| Carry an approved plan to verified code | `/ethos-execute [task]` |
-| Parallel slices, disjoint write scopes, independent verifier | `/ethos-swarm <task>` |
+| Plan first, then hand the plan to the swarm | `/ethos-plan <task>` |
+| Build it: one slice or many, always with an independent verifier | `/ethos-swarm <task>` |
 | Unattended run from an idea or an approved plan | `/ethos-autopilot [idea or plan]` |
 
-An approved plan ends with exactly one `Next: execute | swarm | autopilot` line, so the planning turn recommends the path that fits. `/ethos-swarm` and `/ethos-autopilot` also start directly.
+An approved plan ends with exactly one `Next: swarm | autopilot` line, so the planning turn recommends the path that fits. `/ethos-swarm` and `/ethos-autopilot` also start directly.
 
 Natural language works too: "autopilot a REST API", "swarm the audit across src and docs" (the swarm requires the DSH Ethos preset). The skill descriptions carry the triggers.
 
@@ -128,24 +127,23 @@ Remove the bundle with `dsh plugin --profile <name> remove dsh-ethos`.
 | `/ethos doctor` | Health check for presets, skills, commands, swarm lanes, state, git, and optional `gh` |
 | `/ethos-setup` | Create `.ethos/` and its local gitignore |
 | `/ethos-plan` | Enter plan mode, clarify, and end with one `Next:` line |
-| `/ethos-execute` | Carry an approved task to verified code with an evidence matrix |
 | `/ethos-autopilot` | Run from an idea, or adopt the plan recorded in this session |
 | `/ethos-swarm` | Parallel lanes with disjoint write scopes and an independent verifier |
 | `/ethos-review` | Independent standards, intent, and simplification review |
 | `/ethos-remember` | Recall or record memory, notepad notes, or a wiki page |
 | `/ethos-cancel` | Clear goal, plan, team, and Ethos state |
 
-`/ethos-review` is the side path: the execute and autopilot flows use it on their own, and you can run it directly when you want a second opinion.
+`/ethos-review` is the side path: the swarm and autopilot flows use it on their own, and you can run it directly when you want a second opinion.
 
 <a id="skills" name="skills"></a>
 
 ## Skills
 
-**Three paths** — [plan](skills/ethos-plan/SKILL.md), [execute](skills/ethos-execute/SKILL.md), [swarm](skills/ethos-swarm/SKILL.md), [autopilot](skills/ethos-autopilot/SKILL.md).
+**Two paths** — [plan](skills/ethos-plan/SKILL.md), [swarm](skills/ethos-swarm/SKILL.md), [autopilot](skills/ethos-autopilot/SKILL.md). The [execute](skills/ethos-execute/SKILL.md) skill is the swarm's single-slice script; it has no command of its own.
 
 **Memory** — [remember](skills/ethos-remember/SKILL.md): recall, write, and lint in one place.
 
-**Review and verification** — [review](skills/ethos-review/SKILL.md) is the independent pass; [verify](skills/ethos-verify/SKILL.md) is the internal read-only contract that execute and the verifier children load (no command).
+**Review and verification** — [review](skills/ethos-review/SKILL.md) is the independent pass; [verify](skills/ethos-verify/SKILL.md) is the internal read-only contract that the swarm and the verifier children load (no command).
 
 **Engineering discipline** — [debug](skills/ethos-debug/SKILL.md), [research](skills/ethos-research/SKILL.md), [pr](skills/ethos-pr/SKILL.md), [init](skills/ethos-init/SKILL.md), [skillify](skills/ethos-skillify/SKILL.md).
 
@@ -164,7 +162,7 @@ Remove the bundle with `dsh plugin --profile <name> remove dsh-ethos`.
 | `ethos-review` | Read-only review | No write, edit, or shell |
 | `ethos-verify` | Verification | Shell, read-only filesystem, jobs, todo; can load skills |
 
-The main preset exposes the five child presets through `allowedAgentPresets`, so the model chooses `agent_preset` per task instead of relying on a prompt-only boundary. `subagent` calls that omit `agent_preset` default to `ethos-exec`.
+The main preset exposes the five child presets through `allowedAgentPresets`, so the model chooses `agent_preset` per task instead of relying on a prompt-only boundary. `subagent` calls that omit `agent_preset` default to `ethos-exec`. Every child preset's description starts with 由 DSH Ethos 自动委派，通常无需手动选择 — you pick the main **DSH Ethos** preset and the orchestration chooses the child.
 
 <a id="architecture" name="architecture"></a>
 
@@ -267,7 +265,7 @@ A smaller catalog keeps routing cheap and each skill sharp. The parity matrix ex
 Yes. The presets provide `pwsh` on Windows and `bash` elsewhere; the two are mutually exclusive by platform.
 
 **Can I pin a version?**
-Yes: `dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.2.5` (or a commit SHA). Remove and re-add to change the pin.
+Yes: `dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.2.6` (or a commit SHA). Remove and re-add to change the pin.
 
 **Does it touch my global configuration?**
 No. It registers skills, commands, presets, and a state service in the profile; project artifacts go under `.ethos/`.

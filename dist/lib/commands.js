@@ -188,7 +188,7 @@ function formatStatus(state, agent) {
         `Goal: ${goal} | Plan: ${status.planActive ? 'on' : 'off'} | Team: ${status.teamActive ? 'on' : 'off'}`,
         `Artifacts: ${status.root}`,
         `State: ${status.statePath}`,
-        'Paths: /ethos-plan → /ethos-execute | /ethos-swarm | /ethos-autopilot; /ethos-swarm and /ethos-autopilot also start directly.',
+        'Paths: /ethos-plan → /ethos-swarm | /ethos-autopilot; /ethos-swarm and /ethos-autopilot also start directly.',
         'Utilities: /ethos-setup, /ethos-remember, /ethos-review, /ethos-cancel. Health: /ethos doctor.',
     ].join('\n');
 }
@@ -393,27 +393,6 @@ export function registerCommands(ctx, state) {
             }
             catch (error) {
                 return fail(`swarm armed but the follow-up turn could not start: ${describeError(error)}`);
-            }
-        },
-    });
-    register({
-        name: 'ethos-execute',
-        description: 'Carry an approved task through to verified code with an evidence matrix',
-        input: { hint: '<task>' },
-        handler: ({ agent, rawInput }) => {
-            const task = taskText(rawInput);
-            const planNote = releasePlanMode(ctx, agent);
-            if (typeof planNote !== 'string')
-                return planNote;
-            const current = state.read(agent);
-            const kept = task === '' ? current.task : task;
-            state.write(agent, { mode: 'execute', phase: 'build', task: kept });
-            try {
-                deliverFollowup(agent, skillInvocation('ethos-execute', 'ethos-execute', kept ?? '', planNote));
-                return ok('DSH Ethos execute started. The evidence matrix is the exit condition.');
-            }
-            catch (error) {
-                return fail(`execute armed but the follow-up turn could not start: ${describeError(error)}`);
             }
         },
     });

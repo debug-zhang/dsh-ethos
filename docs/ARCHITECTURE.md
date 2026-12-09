@@ -179,7 +179,7 @@ user text or /ethos-* command
 ## Public contracts
 
 - Preset ids: `ethos`, `ethos-explore`, `ethos-plan`, `ethos-exec`, `ethos-review`, `ethos-verify`.
-- Commands: `/ethos`, `/ethos-setup`, `/ethos-plan`, `/ethos-execute`, `/ethos-swarm`, `/ethos-autopilot`, `/ethos-remember`, `/ethos-review`, `/ethos-cancel`; `/ethos doctor` is the `/ethos` sub-argument.
+- Commands: `/ethos`, `/ethos-setup`, `/ethos-plan`, `/ethos-swarm`, `/ethos-autopilot`, `/ethos-remember`, `/ethos-review`, `/ethos-cancel`; `/ethos doctor` is the `/ethos` sub-argument.
 - Skills: the 14 `ethos-*` names under `skills/`.
 - State schema: `version: 1`, keyed by session id, fields add-only.
 - Environment: `ETHOS_STATE_DIR`.

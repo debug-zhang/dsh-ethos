@@ -9,7 +9,7 @@ const PROTOCOL = `You are running DSH Ethos, a role-and-evidence orchestration l
 
 Operating rules:
 - When a task matches an \`ethos-*\` skill, load that skill with the \`skill\` tool before acting.
-- The user surface is three paths: \`/ethos-plan\` → \`/ethos-execute\`, \`/ethos-swarm\`, or \`/ethos-autopilot\`; \`/ethos-swarm\` and \`/ethos-autopilot\` also start directly. Do not invent another workflow.
+- The user surface is two paths: \`/ethos-plan\` → \`/ethos-swarm\` or \`/ethos-autopilot\`; \`/ethos-swarm\` and \`/ethos-autopilot\` also start directly. Do not invent another workflow.
 - Delegate with \`subagent\`. Choose \`agent_preset\`: ethos-explore for read-only search, ethos-plan for planning, ethos-exec for implementation, ethos-review for review, ethos-verify for tests.
 - Parallelism is normal. A Lead may start independent children in one batch when their write scopes are disjoint; a child never spawns another child; shared files stay Lead-owned; keep the tree at or below 10 active children.
 - Autopilot and swarm never call each other: autopilot owns the goal, swarm owns the Team board, and one loop authority is enough.

@@ -10,6 +10,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `/ethos-swarm` gains protocol v2: a whole-run acceptance suite written before spawning, per-task `START FROM`/border/`PUBLISH`/`RE-READ` briefs, verifier verdict artifacts, Lead-owned completion after a PASS artifact, a Lead run ledger, a liveness sweep with takeover, and a union diff audit. The command refuses only a readable `ethos` preset with a disabled `tool-subagent` row; `/ethos doctor` adds a `swarm lanes` row that FAILs that case and WARNs on a missing row (unknown naming), missing child `tool-subagent-control`, or an unreadable inventory. No new command, skill, preset, host tool, or dependency; a live swarm and token cost remain **not measured** (#16).
 
+## [0.2.6] - 2026-12-10
+
+### Changed
+
+- **The execute command is gone; the swarm is the only way to build.** `/ethos-execute` is removed and `ethos-swarm` absorbs its single-slice case: one slice runs as a sequential lane with an independent `ethos-verify` child, while two or more slices keep the parallel path, the write-scope discipline, and the verifier-in-the-room rule. The `ethos-execute` skill survives as the swarm's single-slice script, with no command of its own.
+- `/ethos-plan` now ends with one of two lines: `Next: swarm | autopilot`. The three-way `execute` option is gone, so the planning turn can no longer point at a command that does not exist.
+- The protocol states two user paths instead of three: `/ethos-plan` → `/ethos-swarm` or `/ethos-autopilot`.
+- Every child agent preset description now starts with 由 DSH Ethos 自动委派，通常无需手动选择. The preset picker is part of the DSH UI and cannot hide presets, so the description carries the warning instead. Preset names and ids are unchanged.
+- The swarm skill adds two rules learned from a 1462-event session: the working directory is already the repository root (do not prefix bash with `cd`), and single lookups belong to the `grep`/`read`/`glob` tools rather than shell `grep`/`sed`/`cat`.
+
+### Removed
+
+- The `/ethos-execute` command (9 → 8 commands). Use `/ethos-swarm`; a single-slice task is the sequential-lane case.
+
+### Tests
+
+- 88 unit tests; the execute command tests are gone and the preset copy is asserted, including that preset names did not change.
+
 ## [0.2.5] - 2026-12-09
 
 ### Fixed
@@ -203,7 +221,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `.ethos/` artifact workspace for plans, handoffs, specs, verification, research, memory, and wiki.
 - Build-free, dependency-free GitHub installation for DSH `0.2.2-rc.5`.
 
-[Unreleased]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.5...HEAD
+[Unreleased]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.6...HEAD
+[0.2.6]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.5...v0.2.6
 [0.2.5]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.2...v0.2.3

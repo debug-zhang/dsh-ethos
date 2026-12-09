@@ -141,11 +141,11 @@ test('ethos-verify names the swarm verdict artifact', () => {
   assert.match(verify.content, /verdict-task-<N>-round-<R>\.md/)
 })
 
-test('ethos-plan ends with exactly one of the three Next recommendations', () => {
+test('ethos-plan ends with exactly one of the two Next recommendations', () => {
   const plan = DEFINITIONS.find(definition => definition.name === 'ethos-plan')
   assert.ok(plan !== undefined)
-  assert.match(plan.content, /Next: execute/)
   assert.match(plan.content, /Next: autopilot/)
   assert.match(plan.content, /Next: swarm \(/)
+  assert.equal(plan.content.includes('Next: execute'), false)
   assert.match(plan.content, /last line/i)
 })

@@ -12,7 +12,7 @@ One loop authority: the DSH goal. Autopilot and swarm never invoke each other; w
 
 - `/ethos-autopilot` receives a fresh idea, or follows a `/ethos-plan` approval from this session.
 - A multi-phase task should run unattended with one goal and one evidence trail.
-- One small edit: use execute. Parallel writable slices are a separate entry; autopilot does not call swarm.
+- One small edit: use swarm in single-lane mode. Parallel writable slices are a separate entry; autopilot does not call swarm.
 
 ## Decision table
 
