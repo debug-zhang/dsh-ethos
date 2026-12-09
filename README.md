@@ -125,7 +125,7 @@ Remove the bundle with `dsh plugin --profile <name> remove dsh-ethos`.
 | Command | Purpose |
 |---|---|
 | `/ethos` | Show mode, goal, plan, team, and artifact paths |
-| `/ethos doctor` | Health check for presets, skills, commands, state, git, and optional `gh` |
+| `/ethos doctor` | Health check for presets, skills, commands, swarm lanes, state, git, and optional `gh` |
 | `/ethos-setup` | Create `.ethos/` and its local gitignore |
 | `/ethos-plan` | Enter plan mode, clarify, and end with one `Next:` line |
 | `/ethos-execute` | Carry an approved task to verified code with an evidence matrix |

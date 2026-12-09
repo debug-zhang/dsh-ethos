@@ -6,7 +6,7 @@
  * to the live Agent so the model loads the matching skill and starts a turn.
  */
 
-import { EXPECTED_COMMANDS, runDoctor } from './doctor.ts'
+import { EXPECTED_COMMANDS, auditSwarmComposition, runDoctor } from './doctor.ts'
 import { describeError } from './errors.ts'
 import { deliverFollowup } from './messages.ts'
 import { resolveService } from './services.ts'
@@ -379,6 +379,15 @@ export function registerCommands(ctx: HostContext, state: StateService): Dispose
         return fail(`/ethos-swarm requires the DSH Ethos preset (current: ${presetId ?? 'unknown'}); switch the session preset and retry.`)
       }
 
+      // A readable main preset without the worker tool cannot spawn a lane at
+      // all, so refuse before any side effect. Every weaker composition finding
+      // is a WARN reported by `/ethos doctor`: the lane handshake is the final
+      // check, and this gate must not kill a profile it cannot observe fully.
+      const composition = await auditSwarmComposition(ctx)
+      if (composition.status === 'FAIL') {
+        return fail('/ethos-swarm cannot verify lane roles: the ethos preset has a disabled @deepseek-ai/dsh-tool-subagent row; repair the profile or reinstall dsh-ethos.')
+      }
+
       const planNote = releasePlanMode(ctx, agent)
       if (typeof planNote !== 'string') return planNote
 
@@ -391,7 +400,14 @@ export function registerCommands(ctx: HostContext, state: StateService): Dispose
       }
 
       state.write(agent, { mode: 'swarm', phase: 'fanout', task })
-      const leadNote = 'Team mode is on. You are the thin lead: capture the baseline, slice the work, create Team tasks with disjoint write scopes for write lanes and no write scope for audit lanes, spawn one worker per independent slice, up to 4 workers, and 1 verifier together, then end your turn. Workers inherit this session\'s model. Do not create a goal, another loop, or a plan. The verifier is independent and the author must not complete before PASS.'
+      const leadNote = [
+        'Team mode is on. You are the thin lead: write .ethos/verification/swarm-acceptance.md before you spawn and keep .ethos/verification/swarm-run.md as the run ledger, one row per task/owner/status/verdict/evidence,',
+        'slice the work with disjoint write scopes for write lanes and no write scope for audit lanes, and give every task its exact acceptance command plus a START FROM anchor,',
+        'spawn one worker per independent slice, up to 4 workers, and 1 verifier together, then end your turn,',
+        'the verifier writes verdict-task-<N>-round-<R>.md and is independent; no lane calls complete, and the Lead completes each task only after its PASS verdict,',
+        'run the liveness sweep with team_task_list and list_agents before integration.',
+        'Workers inherit this session\'s model. Do not create a goal, another loop, or a plan.',
+      ].join(' ')
       const note = [leadNote, planNote].filter(part => part !== '').join('\n\n')
       try {
         deliverFollowup(agent, skillInvocation('ethos-swarm', 'ethos-swarm', task, note))

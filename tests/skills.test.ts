@@ -115,6 +115,32 @@ test('ethos-verify stays a compressed internal contract', () => {
   assert.match(verify.content, /artifact/i)
 })
 
+test('ethos-swarm carries the protocol v2 acceptance, verdict, ledger, and completion rules', () => {
+  const swarm = DEFINITIONS.find(definition => definition.name === 'ethos-swarm')
+  assert.ok(swarm !== undefined)
+  for (const token of [
+    'swarm-acceptance.md',
+    'verdict-task-',
+    'swarm-run.md',
+    'START FROM',
+    'BORDERS',
+    'PUBLISH',
+    'RE-READ',
+    'TAKEOVER',
+    'Lead completes',
+    'do not call',
+    'no dollar cap',
+  ]) {
+    assert.ok(swarm.content.includes(token), `ethos-swarm must mention ${token}`)
+  }
+})
+
+test('ethos-verify names the swarm verdict artifact', () => {
+  const verify = DEFINITIONS.find(definition => definition.name === 'ethos-verify')
+  assert.ok(verify !== undefined)
+  assert.match(verify.content, /verdict-task-<N>-round-<R>\.md/)
+})
+
 test('ethos-plan ends with exactly one of the three Next recommendations', () => {
   const plan = DEFINITIONS.find(definition => definition.name === 'ethos-plan')
   assert.ok(plan !== undefined)

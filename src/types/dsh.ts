@@ -62,10 +62,24 @@ export interface AgentTeamsService {
   setEnabled(agent: AgentRef, active: boolean): Promise<void>
 }
 
-/** `agentPresets` service: preset catalogue and per-session selection. */
+/** `agentPresets` service: preset catalogue, per-session selection, composition. */
 export interface AgentPresetsService {
   list(): Promise<Array<{ id: string }>>
   presetForSession(session: SessionRef): string | undefined
+  /**
+   * Composition inventory for every preset, when the host can report it.
+   *
+   * Optional on purpose: an older host has no inventory, and a missing method
+   * must degrade to a warning rather than a failed lookup. `broken` marks a
+   * preset whose composition could not be read; `rows` lists the flattened
+   * module rows, where `enabled` is forced to a boolean by group flattening but
+   * may still be `'conditional'` for a preset-level row.
+   */
+  compositionInventory?(): Promise<ReadonlyArray<{
+    id: string
+    broken?: string
+    rows: ReadonlyArray<{ moduleName: string; enabled: boolean | 'conditional' }>
+  }>>
 }
 
 /** `workingDirectory` service: the workspace root chosen by the session. */

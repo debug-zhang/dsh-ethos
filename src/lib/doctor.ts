@@ -10,7 +10,7 @@ import { accessSync, constants, existsSync, readdirSync, readFileSync } from 'no
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 
-import type { AgentRef, HostContext } from '../types/dsh.ts'
+import type { AgentPresetsService, AgentRef, HostContext, ServiceResolver } from '../types/dsh.ts'
 import { describeError } from './errors.ts'
 import { loadSkillDefinitions } from './skills.ts'
 import { SCAFFOLD_FILES } from './state.ts'
@@ -83,6 +83,111 @@ export const EXPECTED_COMMANDS: readonly string[] = Object.freeze([
   'ethos-cancel',
 ])
 
+/** Module rows the swarm lanes depend on: the worker tool and its messaging. */
+const SUBAGENT_MODULE = '@deepseek-ai/dsh-tool-subagent'
+const SUBAGENT_CONTROL_MODULE = '@deepseek-ai/dsh-tool-subagent-control'
+
+/** Child presets a swarm lane runs under; the main `ethos` preset is checked apart. */
+const SWARM_LANE_PRESETS: readonly string[] = Object.freeze(
+  EXPECTED_PRESETS.filter(id => id !== 'ethos'),
+)
+
+/** Composition inventory element, derived from the optional host method. */
+type CompositionInventory = Awaited<
+  ReturnType<NonNullable<AgentPresetsService['compositionInventory']>>
+>
+type PresetComposition = CompositionInventory[number]
+
+/** Verdict of the composition audit; only `FAIL` blocks a command. */
+export interface SwarmCompositionAudit {
+  status: 'PASS' | 'WARN' | 'FAIL'
+  detail: string
+}
+
+/**
+ * A composition is readable only when the inventory returned actual rows.
+ *
+ * `broken` and an empty row list both mean "not readable", not "missing rows":
+ * an unreadable inventory must never be reported as a missing module.
+ */
+function readableComposition(
+  composition: PresetComposition | undefined,
+): composition is PresetComposition {
+  return composition !== undefined
+    && composition.broken === undefined
+    && Array.isArray(composition.rows)
+    && composition.rows.length > 0
+}
+
+/** One enabled row is enough; a duplicate disabled row must not mask it. */
+function hasEnabledModule(composition: PresetComposition, moduleName: string): boolean {
+  return composition.rows.some(row => row.moduleName === moduleName && row.enabled !== false)
+}
+
+/** Whether any row names this module, enabled or not: the positive signal for a renamed-row check. */
+function hasModule(composition: PresetComposition, moduleName: string): boolean {
+  return composition.rows.some(row => row.moduleName === moduleName)
+}
+
+/**
+ * Audit the swarm lane composition through the host preset inventory.
+ *
+ * The probe is deliberately fail-open. Only one finding is a hard failure: the
+ * main `ethos` preset is readable and has a `tool-subagent` row that is
+ * disabled, because then a lane worker cannot be spawned. A missing row is a
+ * warning, not a failure: a renamed or differently flattened row cannot be
+ * distinguished from an absent one, and refusing a valid session is worse than
+ * deferring to the lane handshake. Everything the host cannot observe (no
+ * inventory, a `broken` composition, an empty row list) and every child-preset
+ * messaging gap is also a warning.
+ */
+export async function auditSwarmComposition(ctx: ServiceResolver): Promise<SwarmCompositionAudit> {
+  let inventory: CompositionInventory = []
+  try {
+    const presets = ctx.get('agentPresets')
+    if (presets === undefined || presets.compositionInventory === undefined) {
+      return { status: 'WARN', detail: 'composition inventory unavailable' }
+    }
+    inventory = await presets.compositionInventory()
+  } catch {
+    // A host that throws is a host that cannot be observed, not a broken bundle.
+    return { status: 'WARN', detail: 'composition inventory unavailable' }
+  }
+  if (!Array.isArray(inventory)) {
+    return { status: 'WARN', detail: 'composition inventory unavailable' }
+  }
+
+  const ethos = inventory.find(composition => composition.id === 'ethos')
+  if (!readableComposition(ethos)) {
+    return { status: 'WARN', detail: 'ethos composition unreadable' }
+  }
+  if (!hasModule(ethos, SUBAGENT_MODULE)) {
+    return { status: 'WARN', detail: 'ethos composition has no tool-subagent row; cannot verify (unknown naming)' }
+  }
+  if (!hasEnabledModule(ethos, SUBAGENT_MODULE)) {
+    return { status: 'FAIL', detail: 'ethos preset has a disabled tool-subagent row' }
+  }
+
+  const missing: string[] = []
+  for (const preset of SWARM_LANE_PRESETS) {
+    const composition = inventory.find(entry => entry.id === preset)
+    if (!readableComposition(composition)) {
+      return {
+        status: 'WARN',
+        detail: `${preset} composition unreadable; the lane handshake is the final check`,
+      }
+    }
+    if (!hasEnabledModule(composition, SUBAGENT_CONTROL_MODULE)) missing.push(preset)
+  }
+  if (missing.length > 0) {
+    return {
+      status: 'WARN',
+      detail: `${missing.join(', ')} missing tool-subagent-control; the lane handshake is the final check`,
+    }
+  }
+  return { status: 'PASS', detail: `${SWARM_LANE_PRESETS.length} child presets have messaging` }
+}
+
 /** Lines plus the overall verdict rendered by `/ethos doctor`. */
 export interface DoctorReport {
   lines: string[]
@@ -124,6 +229,11 @@ export async function runDoctor(
   } catch (error) {
     add('WARN', 'presets', describeError(error))
   }
+
+  // A composition WARN is honesty about what the host can observe; only a
+  // readable main preset without the worker tool is a hard failure.
+  const swarmLanes = await auditSwarmComposition(ctx)
+  add(swarmLanes.status, 'swarm lanes', swarmLanes.detail)
 
   try {
     const layout = state.paths(agent)

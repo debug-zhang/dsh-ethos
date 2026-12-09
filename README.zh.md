@@ -125,7 +125,7 @@ dsh plugin --profile <name> add /absolute/path/to/dsh-ethos
 | 命令 | 作用 |
 |---|---|
 | `/ethos` | 显示模式、goal、plan、Team 与产物路径 |
-| `/ethos doctor` | 健康检查：preset、技能、命令、状态、git 与可选 `gh` |
+| `/ethos doctor` | 健康检查：preset、技能、命令、swarm lanes、状态、git 与可选 `gh` |
 | `/ethos-setup` | 创建 `.ethos/` 与本地 gitignore |
 | `/ethos-plan` | 进入 plan mode，澄清需求，最后给出一行 `Next:` |
 | `/ethos-execute` | 把已批准的任务做到验证完成，产出证据矩阵 |

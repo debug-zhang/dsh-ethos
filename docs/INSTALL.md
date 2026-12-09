@@ -153,7 +153,7 @@ Use the **DSH Ethos** preset for the intended role-enforced workflows. `/ethos-s
 
 - Team tools appear only while Team mode is enabled. Run `/ethos-swarm`, or enable Team in the Session UI.
 - Team is a subagent-tree feature; a profile without `agentTeams`/`tool-agent-team` cannot use it.
-- Swarm lanes need the child presets' `tool-subagent-control`. The repository's `tests/presets.test.ts` checks the source patch; `/ethos doctor` does not inspect child tools, so a profile override that removes it is only visible when a lane's handshake fails.
+- Swarm lanes need the child presets' `tool-subagent-control`. The repository's `tests/presets.test.ts` checks the source patch; `/ethos doctor` reads the preset composition and reports `FAIL swarm lanes` when the readable `ethos` preset has a disabled `tool-subagent` row; a missing row (unknown naming), a child preset without `tool-subagent-control`, or an unavailable inventory is `WARN swarm lanes`. A profile override that removes child messaging is therefore visible before a run; the lane handshake remains the final check.
 
 ### The follow-up turn did not start
 
