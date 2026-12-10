@@ -231,8 +231,8 @@ flowchart TB
   U(["Human"]) --> CMD["/ethos-* commands (8)"]
   HOST -.-> CMD
   HOST -.-> SKL["ethos-* skills (14)"]
-  CMD -->|"one follow-up turn"| PROTO["session plane: protocol + state context"]
-  PROTO -->|"the model loads a skill"| SKL
+  CMD -->|"one follow-up turn"| LEAD["session plane: the Lead, protocol + state context"]
+  LEAD -->|"the model loads a skill"| SKL
 
   subgraph CHILD["child presets"]
     RO["explore, plan, review: read-only"]
@@ -244,17 +244,20 @@ flowchart TB
   NATIVE["DSH native state: goal, plan mode, Team board"]
   CMD -->|"may set them"| NATIVE
   SKL -.->|"drives and reads"| NATIVE
-  HOST -.->|"agent/created: ethos sessions only"| PROTO
+  HOST -.->|"agent/created: ethos sessions only"| LEAD
 
-  subgraph RECORD["project artifacts"]
-    ST["state: mode and phase"]
-    ART["plans, handoffs, evidence"]
-  end
+  ST["state: mode and phase"]
   CMD -->|"writes the mode"| ST
-  CHILD -->|"their tools write"| RECORD
 ```
 
-一个 host 行（`ethos-host`，`dist/index.js`）在 profile 内注册 8 个命令、14 个技能与状态服务；`agent/created` 监听只为 preset 是 `ethos` 的 Session 附加协议与状态上下文。命令不直接驱动模型：由状态服务写入 mode，按需触碰原生服务，再注入一轮 follow-up，告诉模型该加载哪个技能。真正干活的是 5 个子 preset，工具清单就是角色边界。goal、plan mode、Team board 由 DSH 持有，Ethos 只读，不复制进 `.ethos/`。更细的实现说明见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+| 产物 | 写入者 |
+|---|---|
+| `.ethos/state/` | 命令处理器，经状态服务落盘 |
+| `.ethos/plans/`、`.ethos/handoffs/` | Lead —— 主 `ethos` 会话 |
+| `.ethos/verification/` | `ethos-verify` 子代理写判定与矩阵；Lead 写验收套件、run ledger 与 handoff |
+| goal、plan mode、Team board | 由 DSH 持有；命令按需设置，Ethos 不复制进 `.ethos/` |
+
+一个 host 行（`ethos-host`，`dist/index.js`）在 profile 内注册 8 个命令、14 个技能与状态服务；`agent/created` 监听只为 preset 是 `ethos` 的 Session 附加协议与状态上下文。命令不直接驱动模型：由状态服务写入 mode，按需触碰原生服务，再注入一轮 follow-up，告诉模型该加载哪个技能。**Lead 就是主 `ethos` 会话**——它加载技能、派发 5 个子 preset、并整合它们返回的结果；工具清单就是角色边界。图里只画只有一个作者的写入，其余写入者见上方表格；goal、plan mode、Team board 由 DSH 持有。更细的实现说明见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
 <details>
 <summary>ASCII 版</summary>
@@ -265,12 +268,12 @@ one ethos-host row registers commands (8), skills (14), and the state service
   ▼
 human ─▶ /ethos-* commands (8)
   │
+  ├─ writes the mode ───────▶ state: mode and phase
+  │
   ├─ may set them ──────────▶ DSH native state: goal · plan mode · Team board
   │                             ▲ owned by DSH, not copied into the artifacts
   │
-  ├─ writes the mode ───────▶ project artifacts: state (mode, phase)
-  │
-  └─ one follow-up turn ─▶ session plane: protocol + state context
+  └─ one follow-up turn ─▶ session plane: the Lead, protocol + state context
                                 │ the model loads a skill
                                 ▼
                            ethos-* skills (14)
@@ -278,8 +281,7 @@ human ─▶ /ethos-* commands (8)
                                 │                ├─ explore, plan, review: read-only
                                 │                ├─ exec: shell, write, edit
                                 │                └─ verify: shell, read-only files
-                                │
-                                └─ writes plans, handoffs, evidence ─▶ project artifacts
+                                └┈ drives and reads the native state
 ```
 
 </details>

@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Both READMEs gain a usage-flow diagram (entry choice, verifier, evidence gate, rework loop) and a rebuilt architecture diagram (host plane registration, session plane protocol, child presets as tool boundaries, DSH-native state, project artifacts), each with an ASCII fallback and the identical markdown block in both languages.
 - `/ethos-swarm` gains protocol v2: a whole-run acceptance suite written before spawning, per-task `START FROM`/border/`PUBLISH`/`RE-READ` briefs, verifier verdict artifacts, Lead-owned completion after a PASS artifact, a Lead run ledger, a liveness sweep with takeover, and a union diff audit. The command refuses only a readable `ethos` preset with a disabled `tool-subagent` row; `/ethos doctor` adds a `swarm lanes` row that FAILs that case and WARNs on a missing row (unknown naming), missing child `tool-subagent-control`, or an unreadable inventory. No new command, skill, preset, host tool, or dependency; a live swarm and token cost remain **not measured** (#16).
 
+### Fixed
+
+- `docs/DETAIL.md` and `docs/DETAIL.zh.md` now list the same nine command lines. The Chinese page carried `/ethos-remember` and the English page did not, so the two in-product detail pages disagreed about the command surface.
+- The architecture diagram no longer claims a writer it cannot draw. The ambiguous `their tools write` edge left a subgraph that also holds the read-only roles, and naming the Lead on that edge did not fix the source. The graph now carries only the artifact write that has one author — the command writing `state` — and the writer mapping for plans, handoffs, and verdicts moved to a table below it. The graph is smaller than before: 741.8 × 932 units against 852 × 1110. Every fan-in split that sourced the artifact edges from two graph depths measured 1095–1624 units wide; the measurements are recorded in `.ethos/verification/diagram-layout-measurements.txt`.
+
 ### Tests
 
 - The existing icon test now pins the 36×36 pixel size, the 36-unit viewBox, and the absence of a `<rect>` tile as well as `<image>`, `<style>`, script, and `foreignObject`; the test count stays at 89.

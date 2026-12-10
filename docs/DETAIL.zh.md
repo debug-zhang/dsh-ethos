@@ -16,10 +16,14 @@ DSH Ethos 是一个 DeepSeek Harness bundle，为多智能体工作提供**角�
 
 ```text
 /ethos                 # 状态
+/ethos doctor          # 健康检查
 /ethos-setup           # 创建 .ethos/
 /ethos-plan <task>     # 先计划
 /ethos-swarm <task>    # 动手实现，校验者签字
-/ethos-remember <note> # 沉淀
+/ethos-autopilot       # 无人值守跑完，或接管已批准的计划
+/ethos-review          # 独立评审
+/ethos-remember [note] # 回忆，或沉淀记忆、notepad、wiki 页
+/ethos-cancel          # 清空 goal、plan、Team 与 Ethos 状态
 ```
 
 也可以用自然语言触发技能。技能描述里带有触发词，模型通过 `skill` 工具加载。
@@ -49,7 +53,7 @@ dsh plugin --profile <name> remove dsh-ethos
 
 - 需要具备 `commands` 与 `skills` 服务的 profile（Web / Desktop / Standard 一类）；纯 headless 或极简 SDK profile 可能不激活 host 插件。
 - `agent_preset` 选择只对 in-process spawn 生效；fork 与外部 subagent 后端不接受 preset 选择。
-- 子 preset 不包含技能加载工具，子代理只接收自包含简报。
+- 子 preset 不包含技能加载工具，唯一例外是 `ethos-verify`，它加载验证契约；其余子代理只接收自包含简报。
 - 命令输出目前只有英文。
 - 未实现 HUD；DSH 的 GoalBar、Team 面板、Trajectory 已覆盖实时可见性。
 - 未做浏览器内 Slot 视觉验证；插件详情页与图标以实际安装为准。

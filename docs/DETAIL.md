@@ -16,9 +16,14 @@ After installing, create a Session, select the **DSH Ethos** preset, and run:
 
 ```text
 /ethos                 # status
+/ethos doctor          # health check
 /ethos-setup           # create .ethos/
 /ethos-plan <task>     # plan first
 /ethos-swarm <task>    # build it; the verifier signs off
+/ethos-autopilot       # unattended run, or adopt an approved plan
+/ethos-review          # independent second opinion
+/ethos-remember [note] # recall, or record memory, notepad notes, or a wiki page
+/ethos-cancel          # clear goal, plan, team, and Ethos state
 ```
 
 Skills also trigger from natural language. Their descriptions carry the trigger words, and the model loads them with the `skill` tool.
