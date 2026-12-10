@@ -8,7 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The plugin icon is redrawn to the DSH artwork reference that ships with the `dsh-doc` skill (`references/artwork.md`): a 36-unit, tile-free hexagon seal with a white check, so Plugin Manager draws the surrounding frame itself and the mark stays legible at row size. The previous 128-unit artwork baked in its own rounded tile and carried the check as a 3.5-unit stroke, which lands under one pixel at the 30 px row render and reads as a dark tile inside the manager's lighter frame. Rendered in a headless browser at 30/36/64/96/128 px in both themes, and beside the old icon and three installed plugin icons at 30/36/64 px; the live Plugin Manager row was not exercised.
+- Both READMEs gain a usage-flow diagram (entry choice, verifier, evidence gate, rework loop) and a rebuilt architecture diagram (host plane registration, session plane protocol, child presets as tool boundaries, DSH-native state, project artifacts), each with an ASCII fallback and the identical markdown block in both languages.
 - `/ethos-swarm` gains protocol v2: a whole-run acceptance suite written before spawning, per-task `START FROM`/border/`PUBLISH`/`RE-READ` briefs, verifier verdict artifacts, Lead-owned completion after a PASS artifact, a Lead run ledger, a liveness sweep with takeover, and a union diff audit. The command refuses only a readable `ethos` preset with a disabled `tool-subagent` row; `/ethos doctor` adds a `swarm lanes` row that FAILs that case and WARNs on a missing row (unknown naming), missing child `tool-subagent-control`, or an unreadable inventory. No new command, skill, preset, host tool, or dependency; a live swarm and token cost remain **not measured** (#16).
+
+### Tests
+
+- The existing icon test now pins the 36×36 pixel size, the 36-unit viewBox, and the absence of a `<rect>` tile as well as `<image>`, `<style>`, script, and `foreignObject`; the test count stays at 89.
 
 ## [0.2.8] - 2026-12-10
 

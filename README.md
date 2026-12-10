@@ -51,6 +51,7 @@ DSH Ethos is a DeepSeek Harness plugin bundle that brings [oh-my-claudecode](htt
 - [Commands](#commands)
 - [Skills](#skills)
 - [Presets](#presets)
+- [Usage flow](#usage-flow)
 - [Architecture](#architecture)
 - [Artifacts](#artifacts)
 - [Relationship to oh-my-claudecode](#oh-my-claudecode)
@@ -166,38 +167,119 @@ Remove the bundle with `dsh plugin --profile <name> remove dsh-ethos`.
 
 The main preset exposes the five child presets through `allowedAgentPresets`, so the model chooses `agent_preset` per task instead of relying on a prompt-only boundary. `subagent` calls that omit `agent_preset` default to `ethos-exec`. Every child preset's description starts with 由 DSH Ethos 自动委派，通常无需手动选择 — you pick the main **DSH Ethos** preset and the orchestration chooses the child.
 
-<a id="architecture" name="architecture"></a>
+<a id="usage-flow" name="usage-flow"></a>
 
-## Architecture
+## Usage flow
+
+Pick the entry that matches the work. The entry decides who does the work; it never changes what counts as done — every path ends at the same gate, an independent verifier and evidence you can open.
 
 ```mermaid
 flowchart TD
-  U[Human] --> C["/ethos-* commands (8)"]
-  C --> S["ethos-* skills (14)"]
-  S --> P["subagent presets (5)"]
-  S --> G["DSH goal"]
-  S --> PM["DSH plan mode"]
-  S --> T["DSH Team"]
-  P --> W["shell / filesystem / web tools"]
-  S --> E[".ethos/ artifacts"]
-  W --> E
+  T(["Task or idea"]) --> CLEAR{"Scope clear?"}
+  CLEAR -->|"no"| PLAN["/ethos-plan: clarify, end with one Next: line"]
+  PLAN --> OK{"Plan approved?"}
+  OK -->|"not yet"| PLAN
+  CLEAR -->|"yes"| PICK{"How much work?"}
+  OK -->|"yes"| PICK
+  PICK -->|"one slice"| S1["/ethos-swarm: single lane"]
+  PICK -->|"many slices"| S2["/ethos-swarm: parallel lanes"]
+  PICK -->|"unattended"| AP["/ethos-autopilot: six phases"]
+  S1 --> V["independent verifier"]
+  S2 --> V
+  AP --> V
+  V --> EV{"evidence matrix and verdict file exist?"}
+  EV -->|"yes"| DONE(["handoff written, goal or team tasks complete"])
+  EV -->|"no"| FIX["fix the real failure, re-run"]
+  FIX --> V
 ```
 
-One host row registers the global skills, the command surface, per-session state, and the prompt contribution. A single `agent/created` listener attaches the protocol and state context to Sessions whose preset is `ethos`. Deeper detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+`/ethos-swarm` needs the **DSH Ethos** preset and refuses a Standard Session; `/ethos-autopilot` also runs under Standard, because the goal tool is available there, but only the Ethos presets expose the child roles. Both build paths want a project workspace from `/ethos-setup`. `/ethos-plan` is the only entry that stops and waits for your approval — plan mode stays on until you approve, and the turn ends with exactly one `Next:` line — while `/ethos-autopilot` may ask one clarifying question when the idea is vague. `/ethos-swarm` sizes itself to the work and fixes its own failures inside the run; `/ethos-autopilot` walks six phases to the same gate; `/ethos-review` runs the same standards pass on demand, outside the build path. A PASS without an artifact in `.ethos/verification/` is not a PASS.
 
 <details>
 <summary>ASCII version</summary>
 
 ```text
-human
-  │  /ethos-* commands (8)
+task or idea
+  │
+  ├─ scope clear? ─ no ─▶ /ethos-plan: clarify, ends with one Next: line
+  │                        not yet ─▶ revise, stay in plan mode
+  │                        approved ─▶ how much work?
+  │
+  └─ yes ─▶ how much work?
+              │
+              ├─ one slice ────▶ /ethos-swarm: single lane
+              ├─ many slices ──▶ /ethos-swarm: parallel lanes
+              └─ unattended ───▶ /ethos-autopilot: six phases
+                                   │
+                                   ▼
+                    independent verifier
+                                   │
+              evidence matrix and verdict file exist?
+                 ├─ yes ──▶ handoff written, goal or team tasks complete
+                 └─ no ───▶ fix the real failure, then re-run the verifier
+```
+
+</details>
+
+<a id="architecture" name="architecture"></a>
+
+## Architecture
+
+```mermaid
+flowchart TB
+  HOST["one ethos-host row: registers commands, skills, and the state service"]
+  U(["Human"]) --> CMD["/ethos-* commands (8)"]
+  HOST -.-> CMD
+  HOST -.-> SKL["ethos-* skills (14)"]
+  CMD -->|"one follow-up turn"| PROTO["session plane: protocol + state context"]
+  PROTO -->|"the model loads a skill"| SKL
+
+  subgraph CHILD["child presets"]
+    RO["explore, plan, review: read-only"]
+    EX["exec: shell, write, edit"]
+    VF["verify: shell, read-only files"]
+  end
+  SKL -->|"subagent"| CHILD
+
+  NATIVE["DSH native state: goal, plan mode, Team board"]
+  CMD -->|"may set them"| NATIVE
+  SKL -.->|"drives and reads"| NATIVE
+  HOST -.->|"agent/created: ethos sessions only"| PROTO
+
+  subgraph RECORD["project artifacts"]
+    ST["state: mode and phase"]
+    ART["plans, handoffs, evidence"]
+  end
+  CMD -->|"writes the mode"| ST
+  CHILD -->|"their tools write"| RECORD
+```
+
+One host row (`ethos-host`, `dist/index.js`) registers the 8 commands, the 14 skills, and the state service for the whole profile; the `agent/created` listener attaches the protocol and state context only to Sessions whose preset is `ethos`. Commands never drive the model directly: the state service records the mode, the command optionally touches a native service, and it injects one follow-up turn that tells the model which skill to load. The five child presets do the work, and their tool list is the role. Goal, plan mode, and Team board stay owned by DSH — Ethos reads them and does not copy them into `.ethos/`. Deeper detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+<details>
+<summary>ASCII version</summary>
+
+```text
+one ethos-host row registers commands (8), skills (14), and the state service
+  │  and attaches the protocol to ethos sessions through agent/created
   ▼
-ethos-* skills (14)
-  ├─ subagent presets (explore / plan / exec / review / verify)
-  ├─ DSH goal, plan mode, Team
-  └─ .ethos/ artifacts
-        ▲
-        └── shell / filesystem / web tools
+human ─▶ /ethos-* commands (8)
+  │
+  ├─ may set them ──────────▶ DSH native state: goal · plan mode · Team board
+  │                             ▲ owned by DSH, not copied into the artifacts
+  │
+  ├─ writes the mode ───────▶ project artifacts: state (mode, phase)
+  │
+  └─ one follow-up turn ─▶ session plane: protocol + state context
+                                │ the model loads a skill
+                                ▼
+                           ethos-* skills (14)
+                                ├─ subagent ─▶ child presets
+                                │                ├─ explore, plan, review: read-only
+                                │                ├─ exec: shell, write, edit
+                                │                └─ verify: shell, read-only files
+                                │
+                                └─ writes plans, handoffs, evidence ─▶ project artifacts
 ```
 
 </details>

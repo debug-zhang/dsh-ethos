@@ -54,7 +54,16 @@ test('manifest files exist', () => {
 test('icon is a small SVG', () => {
   const icon = join(ROOT, 'icon.svg')
   assert.ok(statSync(icon).size < 256 * 1024)
-  assert.match(readFileSync(icon, 'utf8'), /^<svg\b/)
+  const svg = readFileSync(icon, 'utf8')
+  assert.match(svg, /^<svg\b/)
+  // Plugin Manager draws the surrounding tile, so the artwork is authored on the
+  // documented 36-unit canvas; a 128-unit, tile-bearing background regresses to a
+  // dark blob in light theme and renders the check sub-pixel at row size.
+  assert.match(svg, /width="36" height="36"/)
+  assert.match(svg, /viewBox="0 0 36 36"/)
+  // The export contract is self-contained geometry: no baked tile, no raster, no
+  // stylesheet, no script, and no foreignObject.
+  assert.doesNotMatch(svg, /<(?:rect|image|style|script|foreignObject)\b/)
 })
 
 test('locale files carry the bundle display metadata', () => {
