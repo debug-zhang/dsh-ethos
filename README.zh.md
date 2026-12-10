@@ -51,6 +51,7 @@ DSH Ethos 是一个 DeepSeek Harness 插件 bundle，把 [oh-my-claudecode](http
 - [命令](#commands)
 - [技能](#skills)
 - [Preset](#presets)
+- [使用流程](#usage-flow)
 - [架构](#architecture)
 - [产物](#artifacts)
 - [与 oh-my-claudecode 的关系](#oh-my-claudecode)
@@ -166,38 +167,119 @@ dsh plugin --profile <name> add /absolute/path/to/dsh-ethos
 
 主 preset 通过 `allowedAgentPresets` 暴露 5 个子 preset，模型按任务选择 `agent_preset`，而不是只靠提示词约束。未指定 `agent_preset` 的 `subagent` 默认使用 `ethos-exec`。每个子 preset 的描述都以「由 DSH Ethos 自动委派，通常无需手动选择」开头——你只需要选主 preset **DSH Ethos**，角色由编排层决定。
 
-<a id="architecture" name="architecture"></a>
+<a id="usage-flow" name="usage-flow"></a>
 
-## 架构
+## 使用流程
+
+按体量挑入口。入口决定谁来做，不改变什么算完成——所有路径都收在同一个关卡：一个独立验证者，以及能打开的证据。
 
 ```mermaid
 flowchart TD
-  U[Human] --> C["/ethos-* commands (8)"]
-  C --> S["ethos-* skills (14)"]
-  S --> P["subagent presets (5)"]
-  S --> G["DSH goal"]
-  S --> PM["DSH plan mode"]
-  S --> T["DSH Team"]
-  P --> W["shell / filesystem / web tools"]
-  S --> E[".ethos/ artifacts"]
-  W --> E
+  T(["Task or idea"]) --> CLEAR{"Scope clear?"}
+  CLEAR -->|"no"| PLAN["/ethos-plan: clarify, end with one Next: line"]
+  PLAN --> OK{"Plan approved?"}
+  OK -->|"not yet"| PLAN
+  CLEAR -->|"yes"| PICK{"How much work?"}
+  OK -->|"yes"| PICK
+  PICK -->|"one slice"| S1["/ethos-swarm: single lane"]
+  PICK -->|"many slices"| S2["/ethos-swarm: parallel lanes"]
+  PICK -->|"unattended"| AP["/ethos-autopilot: six phases"]
+  S1 --> V["independent verifier"]
+  S2 --> V
+  AP --> V
+  V --> EV{"evidence matrix and verdict file exist?"}
+  EV -->|"yes"| DONE(["handoff written, goal or team tasks complete"])
+  EV -->|"no"| FIX["fix the real failure, re-run"]
+  FIX --> V
 ```
 
-一个 host 行注册全局技能、命令面、按 Session 的状态与提示词贡献。唯一的 `agent/created` 监听只为 preset 是 `ethos` 的 Session 附加协议与状态上下文。更细的实现说明见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+`/ethos-swarm` 需要 **DSH Ethos** preset，并会拒绝 Standard Session；`/ethos-autopilot` 在 Standard 下也能跑（那里有 goal 工具），但只有 Ethos preset 才提供子角色。两条路径都建议先跑 `/ethos-setup` 建好项目工作区。`/ethos-plan` 是唯一会停下来等你批准的入口——plan mode 保持到你批准，结束时只留一行 `Next:`；想法模糊时 `/ethos-autopilot` 会先问一个澄清问题。`/ethos-swarm` 按体量自动选单通道或多通道，并在本轮内修掉自己的失败；`/ethos-autopilot` 走完六个阶段，收在同一个关卡；`/ethos-review` 在动手路径之外，按需跑同一套标准。没有落在 `.ethos/verification/` 的产物，就不算 PASS。
 
 <details>
 <summary>ASCII 版</summary>
 
 ```text
-human
-  │  /ethos-* commands (8)
+task or idea
+  │
+  ├─ scope clear? ─ no ─▶ /ethos-plan: clarify, ends with one Next: line
+  │                        not yet ─▶ revise, stay in plan mode
+  │                        approved ─▶ how much work?
+  │
+  └─ yes ─▶ how much work?
+              │
+              ├─ one slice ────▶ /ethos-swarm: single lane
+              ├─ many slices ──▶ /ethos-swarm: parallel lanes
+              └─ unattended ───▶ /ethos-autopilot: six phases
+                                   │
+                                   ▼
+                    independent verifier
+                                   │
+              evidence matrix and verdict file exist?
+                 ├─ yes ──▶ handoff written, goal or team tasks complete
+                 └─ no ───▶ fix the real failure, then re-run the verifier
+```
+
+</details>
+
+<a id="architecture" name="architecture"></a>
+
+## 架构
+
+```mermaid
+flowchart TB
+  HOST["one ethos-host row: registers commands, skills, and the state service"]
+  U(["Human"]) --> CMD["/ethos-* commands (8)"]
+  HOST -.-> CMD
+  HOST -.-> SKL["ethos-* skills (14)"]
+  CMD -->|"one follow-up turn"| PROTO["session plane: protocol + state context"]
+  PROTO -->|"the model loads a skill"| SKL
+
+  subgraph CHILD["child presets"]
+    RO["explore, plan, review: read-only"]
+    EX["exec: shell, write, edit"]
+    VF["verify: shell, read-only files"]
+  end
+  SKL -->|"subagent"| CHILD
+
+  NATIVE["DSH native state: goal, plan mode, Team board"]
+  CMD -->|"may set them"| NATIVE
+  SKL -.->|"drives and reads"| NATIVE
+  HOST -.->|"agent/created: ethos sessions only"| PROTO
+
+  subgraph RECORD["project artifacts"]
+    ST["state: mode and phase"]
+    ART["plans, handoffs, evidence"]
+  end
+  CMD -->|"writes the mode"| ST
+  CHILD -->|"their tools write"| RECORD
+```
+
+一个 host 行（`ethos-host`，`dist/index.js`）在 profile 内注册 8 个命令、14 个技能与状态服务；`agent/created` 监听只为 preset 是 `ethos` 的 Session 附加协议与状态上下文。命令不直接驱动模型：由状态服务写入 mode，按需触碰原生服务，再注入一轮 follow-up，告诉模型该加载哪个技能。真正干活的是 5 个子 preset，工具清单就是角色边界。goal、plan mode、Team board 由 DSH 持有，Ethos 只读，不复制进 `.ethos/`。更细的实现说明见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+
+<details>
+<summary>ASCII 版</summary>
+
+```text
+one ethos-host row registers commands (8), skills (14), and the state service
+  │  and attaches the protocol to ethos sessions through agent/created
   ▼
-ethos-* skills (14)
-  ├─ subagent presets (explore / plan / exec / review / verify)
-  ├─ DSH goal, plan mode, Team
-  └─ .ethos/ artifacts
-        ▲
-        └── shell / filesystem / web tools
+human ─▶ /ethos-* commands (8)
+  │
+  ├─ may set them ──────────▶ DSH native state: goal · plan mode · Team board
+  │                             ▲ owned by DSH, not copied into the artifacts
+  │
+  ├─ writes the mode ───────▶ project artifacts: state (mode, phase)
+  │
+  └─ one follow-up turn ─▶ session plane: protocol + state context
+                                │ the model loads a skill
+                                ▼
+                           ethos-* skills (14)
+                                ├─ subagent ─▶ child presets
+                                │                ├─ explore, plan, review: read-only
+                                │                ├─ exec: shell, write, edit
+                                │                └─ verify: shell, read-only files
+                                │
+                                └─ writes plans, handoffs, evidence ─▶ project artifacts
 ```
 
 </details>

@@ -1,18 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="DSH Ethos">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0f1c24"/>
-      <stop offset="1" stop-color="#16313a"/>
-    </linearGradient>
-    <linearGradient id="gate" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#5eead4"/>
-      <stop offset="1" stop-color="#fbbf24"/>
-    </linearGradient>
-  </defs>
-  <rect x="4" y="4" width="120" height="120" rx="26" fill="url(#bg)" stroke="#2dd4bf" stroke-opacity=".35" stroke-width="2"/>
-  <path d="M34 38h60" stroke="url(#gate)" stroke-width="9" stroke-linecap="round"/>
-  <path d="M34 62h44" stroke="url(#gate)" stroke-width="9" stroke-linecap="round" opacity=".85"/>
-  <path d="M34 86h60" stroke="url(#gate)" stroke-width="9" stroke-linecap="round" opacity=".7"/>
-  <circle cx="96" cy="88" r="10" fill="#0f1c24" stroke="#5eead4" stroke-width="5"/>
-  <path d="m92 88 3 3 6-7" fill="none" stroke="#5eead4" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" role="img" aria-label="DSH Ethos" xmlns="http://www.w3.org/2000/svg"><path d="M28 18L23 9.3397H13L8 18L13 26.6603H23L28 18Z" fill="url(#ethos_icon_g)"/><path d="M13 18.2L15.7 20.9L22.4 14.2" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><defs><linearGradient id="ethos_icon_g" x1="18" y1="9.34" x2="18" y2="26.66" gradientUnits="userSpaceOnUse"><stop stop-color="#2BBFB2"/><stop offset="1" stop-color="#0A6B68"/></linearGradient></defs></svg>

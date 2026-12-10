@@ -46,6 +46,12 @@ dsh plugin --profile ethos-test add /absolute/path/to/dsh-ethos
 
 Every `tool-todo` block must set `allowParallelInProgress` explicitly; DSH has no default and refuses to load a composition that omits it. `scripts/preset-lint.ts` scans every patch file declared in `package.json#dsh.bundle.patch`, and both the unit tests and `scripts/check.ts` run it.
 
+### Artwork and diagrams
+
+- `icon.svg` follows the DSH artwork reference that ships with the installed `dsh-doc` skill (`references/artwork.md`): a 36×36 `viewBox`, no self-drawn tile or background because Plugin Manager draws the frame, one dominant subject, restrained colour, and self-contained geometry with no `<style>`, script, `<image>`, or `foreignObject`. The icon test pins the canvas and rejects a baked `<rect>` tile; keep the mark legible at the 30 px row render when you change it.
+- The two README diagrams ship as the identical markdown block in both languages: edit the English source and copy the block verbatim, ASCII fallback included. Use only the GitHub-safe mermaid subset — quoted labels, `-->|"label"|`, `-.->`, `-.->|"label"|`, subgraphs, no `classDef`, no `%%{init}%%`, no `<br/>`, no raw HTML — and keep the `commands (8)` token in step with the registry, because `scripts/check.ts` reads that token; the `skills (14)` token is not gated, so it is prose you must keep true yourself.
+- Render both diagrams before opening a pull request. A scratch mermaid bundle outside the repository is enough; do not add a renderer dependency, because `scripts/check.ts` bounds `devDependencies` to TypeScript and `@types/node`.
+
 ## Before opening a pull request
 
 ```sh
