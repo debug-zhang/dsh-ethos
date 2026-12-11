@@ -231,8 +231,8 @@ flowchart TB
   U(["Human"]) --> CMD["/ethos-* commands (8)"]
   HOST -.-> CMD
   HOST -.-> SKL["ethos-* skills (14)"]
-  CMD -->|"one follow-up turn"| PROTO["session plane: protocol + state context"]
-  PROTO -->|"the model loads a skill"| SKL
+  CMD -->|"one follow-up turn"| LEAD["session plane: the Lead, protocol + state context"]
+  LEAD -->|"the model loads a skill"| SKL
 
   subgraph CHILD["child presets"]
     RO["explore, plan, review: read-only"]
@@ -244,17 +244,20 @@ flowchart TB
   NATIVE["DSH native state: goal, plan mode, Team board"]
   CMD -->|"may set them"| NATIVE
   SKL -.->|"drives and reads"| NATIVE
-  HOST -.->|"agent/created: ethos sessions only"| PROTO
+  HOST -.->|"agent/created: ethos sessions only"| LEAD
 
-  subgraph RECORD["project artifacts"]
-    ST["state: mode and phase"]
-    ART["plans, handoffs, evidence"]
-  end
+  ST["state: mode and phase"]
   CMD -->|"writes the mode"| ST
-  CHILD -->|"their tools write"| RECORD
 ```
 
-One host row (`ethos-host`, `dist/index.js`) registers the 8 commands, the 14 skills, and the state service for the whole profile; the `agent/created` listener attaches the protocol and state context only to Sessions whose preset is `ethos`. Commands never drive the model directly: the state service records the mode, the command optionally touches a native service, and it injects one follow-up turn that tells the model which skill to load. The five child presets do the work, and their tool list is the role. Goal, plan mode, and Team board stay owned by DSH — Ethos reads them and does not copy them into `.ethos/`. Deeper detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+| Artifact | Written by |
+|---|---|
+| `.ethos/state/` | the command handler, through the state service |
+| `.ethos/plans/`, `.ethos/handoffs/` | the Lead — the main `ethos` session |
+| `.ethos/verification/` | an `ethos-verify` child writes the verdict and matrix; the Lead writes the acceptance suite, the run ledger, and the handoff |
+| goal, plan mode, Team board | DSH owns them; commands may set them, and Ethos never copies them into `.ethos/` |
+
+One host row (`ethos-host`, `dist/index.js`) registers the 8 commands, the 14 skills, and the state service for the whole profile; the `agent/created` listener attaches the protocol and state context only to Sessions whose preset is `ethos`. Commands never drive the model directly: the state service records the mode, the command optionally touches a native service, and it injects one follow-up turn that tells the model which skill to load. **The Lead is the main `ethos` session** — it loads the skill, spawns the five child presets, and integrates what they return, while their tool list is the role. The graph carries only the write that has one author; the rest of the writer mapping is the table above, and goal, plan mode, and Team board stay owned by DSH. Deeper detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 <details>
 <summary>ASCII version</summary>
@@ -265,12 +268,12 @@ one ethos-host row registers commands (8), skills (14), and the state service
   ▼
 human ─▶ /ethos-* commands (8)
   │
+  ├─ writes the mode ───────▶ state: mode and phase
+  │
   ├─ may set them ──────────▶ DSH native state: goal · plan mode · Team board
   │                             ▲ owned by DSH, not copied into the artifacts
   │
-  ├─ writes the mode ───────▶ project artifacts: state (mode, phase)
-  │
-  └─ one follow-up turn ─▶ session plane: protocol + state context
+  └─ one follow-up turn ─▶ session plane: the Lead, protocol + state context
                                 │ the model loads a skill
                                 ▼
                            ethos-* skills (14)
@@ -278,8 +281,7 @@ human ─▶ /ethos-* commands (8)
                                 │                ├─ explore, plan, review: read-only
                                 │                ├─ exec: shell, write, edit
                                 │                └─ verify: shell, read-only files
-                                │
-                                └─ writes plans, handoffs, evidence ─▶ project artifacts
+                                └┈ drives and reads the native state
 ```
 
 </details>
