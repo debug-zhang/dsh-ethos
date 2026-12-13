@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 
-import { lintPresetPatches } from '../scripts/preset-lint.ts'
+import { lintPresetPatches, patchFilesFromManifest } from '../scripts/preset-lint.ts'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const manifest = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
@@ -134,4 +134,18 @@ test('every tool-todo block configures allowParallelInProgress', () => {
 test('the rejected oh-my-dsh name does not appear in the composition', () => {
   assert.equal(main.includes('oh-my-dsh'), false)
   assert.equal(children.includes('oh-my-dsh'), false)
+})
+
+test('the retired office package is replaced by the document row', () => {
+  // DSH 0.3.0-rc.1 no longer ships `@deepseek-ai/dsh-tool-office`; a single
+  // stale row fails the whole composition at load. The replacement is the
+  // `tool-document` row declared by the 0.3.0-rc.1 standard preset.
+  const patchFiles = patchFilesFromManifest(manifest)
+  assert.ok(patchFiles.length > 0, 'the manifest must declare bundle patch files')
+  for (const relative of patchFiles) {
+    const text = readFileSync(join(ROOT, relative), 'utf8')
+    assert.equal(text.includes('dsh-tool-office'), false, `${relative} names the retired dsh-tool-office package`)
+    assert.equal(/- id: tool-office\b/.test(text), false, `${relative} declares a retired tool-office row`)
+  }
+  assert.match(main, /- id: tool-document\n\s+name: '@deepseek-ai\/dsh-tool-document'/)
 })

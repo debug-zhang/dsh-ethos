@@ -23,13 +23,14 @@
   config:
     maxActiveSubagents: 11
 
-# Fallback for #17. `dsh-plan-mode` injects tools, systemPrompt,
-# sessionProjections, and agents. Inside a preset (any preset, including the
-# base standard one) at least one of those is not visible at mount, so the
-# plugin is recorded as pending and never registers `exit_plan_mode` or the
-# `planMode` service. `dsh-web-app` disables this host row on the assumption
-# that presets own plan mode; they cannot, so the host plane provides it again.
-# The preset row stays in place and is still preferred through `agent.ctx.get`
-# when it is live.
+# Plan-mode fallback. On DSH 0.2.x a preset-level `dsh-plan-mode` row stayed
+# pending at mount (it injects tools, systemPrompt, sessionProjections, and
+# agents), so the host plane had to provide the service again (#17). On
+# 0.3.0-rc.1 a preset row does activate: the `ethos` preset reports no failed or
+# pending rows and registers its own isolated `planMode`. `dsh-web-app` still
+# disables this host row on the assumption that presets own plan mode, so the
+# host plane keeps re-enabling it for every preset that mounts no copy (chat,
+# minimal, …) and as the fallback `/ethos-plan` resolves when the Agent scope
+# has none. The preset row stays preferred through `agent.ctx.get` when live.
 - id: plan-mode
   disabled: false

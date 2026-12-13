@@ -11,7 +11,7 @@ test('manifest describes a prebuilt DSH bundle', () => {
   assert.equal(manifest.name, 'dsh-ethos')
   assert.equal(manifest.type, 'module')
   assert.equal(manifest.private, false)
-  assert.equal(manifest.engines?.dsh, '>=0.2.2-rc.5 <0.3.0')
+  assert.equal(manifest.engines?.dsh, '^0.3.0-rc.1')
   assert.equal(manifest.dependencies, undefined)
   assert.equal(manifest.peerDependencies, undefined)
   assert.equal(manifest.bin, undefined)

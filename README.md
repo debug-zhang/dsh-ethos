@@ -12,7 +12,7 @@
   <a href="https://github.com/debug-zhang/dsh-ethos/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/debug-zhang/dsh-ethos/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/debug-zhang/dsh-ethos/releases"><img alt="Release" src="https://img.shields.io/github/v/tag/debug-zhang/dsh-ethos?label=release&color=blue"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/debug-zhang/dsh-ethos"></a>
-  <img alt="DSH" src="https://img.shields.io/badge/DSH-%3E%3D0.2.2--rc.5%20%3C0.3.0-4b5563">
+  <img alt="DSH" src="https://img.shields.io/badge/DSH-%5E0.3.0--rc.1-4b5563">
   <img alt="Runtime dependencies: 0" src="https://img.shields.io/badge/runtime%20dependencies-0-2ea043">
 </p>
 
@@ -83,7 +83,7 @@ DSH Ethos is a DeepSeek Harness plugin bundle that brings [oh-my-claudecode](htt
 
 ## Quick start
 
-**Requirements:** DeepSeek Harness `0.2.2-rc.5` (same minor series) and `pnpm` on `PATH`.
+**Requirements:** DeepSeek Harness `0.3.0-rc.1` or a later 0.3.x, and `pnpm` on `PATH`.
 
 Install into a DSH profile. Replace `<name>` with your profile (`web`, `desktop`, `tui`, …):
 
@@ -351,7 +351,7 @@ A smaller catalog keeps routing cheap and each skill sharp. The parity matrix ex
 Yes. The presets provide `pwsh` on Windows and `bash` elsewhere; the two are mutually exclusive by platform.
 
 **Can I pin a version?**
-Yes: `dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.2.8` (or a commit SHA). Remove and re-add to change the pin.
+Yes: `dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.2.9` (or a commit SHA). Remove and re-add to change the pin.
 
 **Does it touch my global configuration?**
 No. It registers skills, commands, presets, and a state service in the profile; project artifacts go under `.ethos/`.
@@ -374,7 +374,7 @@ More in [docs/INSTALL.md](docs/INSTALL.md#troubleshooting).
 
 ## Compatibility
 
-- **DSH**: `>=0.2.2-rc.5 <0.3.0` (`engines.dsh`). An incompatible range refuses to install and start.
+- **DSH**: `^0.3.0-rc.1` (`engines.dsh`). An incompatible range refuses to install and start.
 - **Profiles**: any profile that provides the `commands` and `skills` services, such as Web, Desktop, and Standard.
 - **Platforms**: macOS and Linux use `bash`; Windows uses `pwsh`.
 - **Node**: no runtime dependency; the package ships compiled JavaScript that runs wherever DSH runs. Development (tests and `scripts/check.ts`, which execute TypeScript directly) needs Node `>=22.18`, which `engines.node` records for source installs.

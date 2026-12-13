@@ -140,6 +140,28 @@ function releasePlanMode(ctx, agent) {
         return fail(`Plan mode is on and could not be turned off: ${describeError(error)}`);
     }
 }
+/**
+ * Render the outcome of `planMode.set(agent, true)`.
+ *
+ * DSH 0.3.0-rc.1 reports four outcomes: `committed` (logged now), `queued`
+ * (applied at the next accepted in-turn pre-step), `cancelled` (an opposite
+ * pending selection was cleared and the logged state already matches), and
+ * `noop` (the requested state was already selected). Only `queued` waits; the
+ * other three mean plan mode is on now, so a host that returns an unknown value
+ * is described generically rather than mislabelled as queued.
+ */
+function planModeNote(result) {
+    switch (result) {
+        case 'queued':
+            return 'Plan mode is queued for the next accepted step. Do not edit files until approval.';
+        case 'cancelled':
+            return 'A pending plan-mode exit was cancelled; plan mode stays on. Do not edit files until the user approves the plan.';
+        case 'noop':
+            return 'Plan mode is already on. Do not edit files until the user approves the plan.';
+        default:
+            return 'Plan mode is on. Do not edit files until the user approves the plan.';
+    }
+}
 /** How long a recorded plan task stays adoptable by `/ethos-autopilot`. */
 const PLAN_ADOPTION_WINDOW_MS = 24 * 60 * 60 * 1000;
 /**
@@ -249,9 +271,7 @@ export function registerCommands(ctx, state) {
                 if (planMode !== undefined) {
                     const result = planMode.set(agent, true);
                     started = true;
-                    planNote = result === 'committed'
-                        ? 'Plan mode is on. Do not edit files until the user approves the plan.'
-                        : 'Plan mode is queued for the next accepted step. Do not edit files until approval.';
+                    planNote = planModeNote(result);
                 }
             }
             catch (error) {

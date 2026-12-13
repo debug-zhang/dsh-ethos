@@ -12,7 +12,7 @@
   <a href="https://github.com/debug-zhang/dsh-ethos/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/debug-zhang/dsh-ethos/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/debug-zhang/dsh-ethos/releases"><img alt="Release" src="https://img.shields.io/github/v/tag/debug-zhang/dsh-ethos?label=release&color=blue"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/debug-zhang/dsh-ethos"></a>
-  <img alt="DSH" src="https://img.shields.io/badge/DSH-%3E%3D0.2.2--rc.5%20%3C0.3.0-4b5563">
+  <img alt="DSH" src="https://img.shields.io/badge/DSH-%5E0.3.0--rc.1-4b5563">
   <img alt="Runtime dependencies: 0" src="https://img.shields.io/badge/runtime%20dependencies-0-2ea043">
 </p>
 
@@ -83,7 +83,7 @@ DSH Ethos 是一个 DeepSeek Harness 插件 bundle，把 [oh-my-claudecode](http
 
 ## 快速开始
 
-**要求**：DeepSeek Harness `0.2.2-rc.5`（同一 minor 系列），`pnpm` 在 `PATH` 中。
+**要求**：DeepSeek Harness `0.3.0-rc.1` 或更新的 0.3.x，`pnpm` 在 `PATH` 中。
 
 装进一个 DSH profile。把 `<name>` 换成你的 profile（`web`、`desktop`、`tui` 等）：
 
@@ -351,7 +351,7 @@ DSH 生态里已经有 `oh-my-dsh`、`dsh-crew`、`dsh-ensemble`、`dsh-orchestr
 支持。preset 在 Windows 上提供 `pwsh`，其他平台提供 `bash`，二者按平台互斥。
 
 **能固定版本吗？**
-可以：`dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.2.8`（或 commit SHA）。改 pin 时先 remove 再 add。
+可以：`dsh plugin --profile <name> add github:debug-zhang/dsh-ethos#v0.2.9`（或 commit SHA）。改 pin 时先 remove 再 add。
 
 **会改我的全局配置吗？**
 不会。它在 profile 里注册技能、命令、preset 与状态服务；项目产物写入 `.ethos/`。
@@ -374,7 +374,7 @@ DSH 生态里已经有 `oh-my-dsh`、`dsh-crew`、`dsh-ensemble`、`dsh-orchestr
 
 ## 兼容性
 
-- **DSH**：`>=0.2.2-rc.5 <0.3.0`（`engines.dsh`）。不兼容的范围会拒绝安装与启动。
+- **DSH**：`^0.3.0-rc.1`（`engines.dsh`）。不兼容的范围会拒绝安装与启动。
 - **Profile**：任何提供 `commands` 与 `skills` 服务的 profile，例如 Web、Desktop、Standard。
 - **平台**：macOS 与 Linux 用 `bash`，Windows 用 `pwsh`。
 - **Node**：无运行时依赖；包内是预编译 JavaScript，凡能跑 DSH 的环境都能加载。开发（直接执行 TypeScript 的测试与 `scripts/check.ts`）需要 Node `>=22.18`，源码安装时以 `engines.node` 声明。

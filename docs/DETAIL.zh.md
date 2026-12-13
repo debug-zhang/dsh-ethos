@@ -37,7 +37,7 @@ DSH Ethos 是一个 DeepSeek Harness bundle，为多智能体工作提供**角�
 
 ## 安装要求
 
-- DeepSeek Harness `0.2.2-rc.5` 或同一 minor 系列（`engines.dsh` 已声明）。
+- DeepSeek Harness `0.3.0-rc.1` 或更新的 0.3.x（`engines.dsh` 已声明）。
 - `pnpm` 在 `PATH` 中（`dsh plugin` 使用）。
 - 无 `prepare`、无安装期构建：预编译 `dist/` 随包发布；无运行时依赖，GitHub 直装不需要 `allowBuilds`。
 

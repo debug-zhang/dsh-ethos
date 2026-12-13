@@ -11,14 +11,14 @@ body:
     id: ethos-version
     attributes:
       label: DSH Ethos version
-      placeholder: 0.1.3
+      placeholder: 0.2.9
     validations:
       required: true
   - type: input
     id: dsh-version
     attributes:
       label: DeepSeek Harness version
-      placeholder: 0.2.2-rc.5
+      placeholder: 0.3.0-rc.1
     validations:
       required: true
   - type: dropdown
