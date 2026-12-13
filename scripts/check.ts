@@ -150,10 +150,10 @@ check(todoBlocks.length >= 4, 'tool-todo blocks declared', String(todoBlocks.len
 for (const issue of todoIssues) check(false, 'tool-todo config', issue)
 
 /**
- * DSH 0.3.0-rc.1 dropped `@deepseek-ai/dsh-tool-office`. A bundle patch that
- * still names the package or declares its row is rejected at load time, taking
- * every preset in that file with it, so the retired names are checked across
- * every declared patch file rather than only the one that used to carry them.
+ * DSH 0.3.0-rc.1 dropped `@deepseek-ai/dsh-tool-office`. A preset whose row
+ * still names the package cannot mount (only that preset fails, but the file is
+ * still wrong to ship), so the retired names are checked across every declared
+ * patch file rather than only the one that used to carry them.
  */
 const retiredOfficeReferences: string[] = []
 for (const relative of patchFilesFromManifest(manifest)) {

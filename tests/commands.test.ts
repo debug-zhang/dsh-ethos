@@ -819,9 +819,9 @@ test('/ethos-plan reports every planMode.set outcome without mislabelling it', (
   const cases = [
     { result: 'queued', pattern: /Plan mode is queued for the next accepted step/ },
     { result: 'committed', pattern: /Plan mode is on\. Do not edit files/ },
-    { result: 'noop', pattern: /Plan mode is already on\. Do not edit files/ },
+    { result: 'noop', pattern: /Plan mode is already selected; no change was needed\./ },
     { result: 'cancelled', pattern: /A pending plan-mode exit was cancelled; plan mode stays on\./ },
-    { result: 'future-outcome', pattern: /Plan mode is on\. Do not edit files/ },
+    { result: 'future-outcome', pattern: /Plan mode was selected\. Do not edit files/ },
   ]
   const directories: string[] = []
   try {

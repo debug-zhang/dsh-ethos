@@ -168,20 +168,23 @@ function releasePlanMode(ctx: HostContext, agent: AgentRef): CommandResult | str
  * DSH 0.3.0-rc.1 reports four outcomes: `committed` (logged now), `queued`
  * (applied at the next accepted in-turn pre-step), `cancelled` (an opposite
  * pending selection was cleared and the logged state already matches), and
- * `noop` (the requested state was already selected). Only `queued` waits; the
- * other three mean plan mode is on now, so a host that returns an unknown value
- * is described generically rather than mislabelled as queued.
+ * `noop` (the requested state was already selected — possibly still pending).
+ * Only `queued` is described as waiting; `noop` stays neutral because the state
+ * may be pending rather than logged, so a host that returns an unknown value is
+ * described generically rather than mislabelled.
  */
 function planModeNote(result: string): string {
   switch (result) {
+    case 'committed':
+      return 'Plan mode is on. Do not edit files until the user approves the plan.'
     case 'queued':
       return 'Plan mode is queued for the next accepted step. Do not edit files until approval.'
     case 'cancelled':
       return 'A pending plan-mode exit was cancelled; plan mode stays on. Do not edit files until the user approves the plan.'
     case 'noop':
-      return 'Plan mode is already on. Do not edit files until the user approves the plan.'
+      return 'Plan mode is already selected; no change was needed. Do not edit files until the user approves the plan.'
     default:
-      return 'Plan mode is on. Do not edit files until the user approves the plan.'
+      return 'Plan mode was selected. Do not edit files until the user approves the plan.'
   }
 }
 

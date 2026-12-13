@@ -12,9 +12,11 @@
  * declaration survives `--dump-config` and `apply()` still counts the skills.
  * The script therefore also boots the same throwaway profile with a probe
  * plugin mounted in its host layer, then asserts every preset composes (6 ethos
- * presets among 11 profile presets, 14 skills and 8 commands), the `ethos`
- * composition keeps its 28 rows and its document tool, and no revision leaks a
- * service. A preset that never starts can never be reported as a pass.
+ * presets among 11 profile presets), the `ethos` composition keeps its 28 rows
+ * and its document tool, no revision leaks a service, and the live skills
+ * registry exposes the 14 packaged `ethos-*` skills — so a host row that only
+ * applies in a fake context cannot pass either. A preset that never starts can
+ * never be reported as a pass.
  *
  * It is not part of any CI gate because CI does not install the DSH CLI. Exit
  * codes: 0 verified, 1 failed, 2 skipped. A skip prints `SKIP: <reason>` and is
@@ -77,11 +79,13 @@ interface ProbeInspection {
 interface ProbeReport {
   presets: ProbePreset[]
   inspections: ProbeInspection[]
+  skills: string[]
 }
 
 interface ProbeOutcome {
   presets: number
   ethosRows: number
+  skills: number
 }
 
 /** `DSH_HOME` may only point under the OS temporary directory. */
@@ -236,12 +240,17 @@ const PROBE_PATCH_BLOCK = "- insert:\n    - id: preset-probe\n      name: './pro
  */
 const PROBE_MODULE = `import fs from 'node:fs'
 export const name = 'ethos-preset-probe'
-export const inject = ['agentPresets']
+export const inject = ['agentPresets', 'skills']
 export function apply(ctx) {
   setTimeout(() => {
     Promise.resolve()
       .then(() => ctx.agentPresets.compositionInventory())
       .then((presets) => Promise.resolve(ctx.agentPresets.inspectCompositions()).then((inspections) => ({ presets, inspections })))
+      .then((report) => Promise.resolve(ctx.skills.list({})).then((skills) => ({
+        presets: report.presets,
+        inspections: report.inspections,
+        skills: skills.map((skill) => skill.name),
+      })))
       .then((report) => {
         fs.writeFileSync(process.env.PROBE_OUT, JSON.stringify(report))
         setTimeout(() => process.exit(0), 300)
@@ -316,9 +325,14 @@ function parseProbeReport(text: string): ProbeReport {
   const parsed: unknown = JSON.parse(text)
   if (!isRecord(parsed)) throw new Error('preset probe report is not a JSON object')
   if ('error' in parsed) throw new Error(`preset probe failed: ${String(parsed.error)}`)
+  const skills = readArray(parsed.skills, 'preset probe report skills').map((name, index) => {
+    if (typeof name !== 'string' || name === '') throw new Error(`preset probe skill ${index} is not a name`)
+    return name
+  })
   return {
     presets: readArray(parsed.presets, 'preset probe report presets').map(parseProbePreset),
     inspections: readArray(parsed.inspections, 'preset probe report inspections').map(parseProbeInspection),
+    skills,
   }
 }
 
@@ -357,7 +371,11 @@ function verifyProbeReport(text: string): ProbeOutcome {
       throw new Error(`preset ${entry.id} leaked services: ${entry.leakedServices.map(String).join(', ')}`)
     }
   }
-  return { presets: report.presets.length, ethosRows: ethos.rowCount }
+  const liveSkills = report.skills.filter(name => name.startsWith('ethos-'))
+  if (liveSkills.length !== EXPECTED_SKILLS) {
+    throw new Error(`live skills registry exposes ${liveSkills.length} ethos-* skills, expected ${EXPECTED_SKILLS}`)
+  }
+  return { presets: report.presets.length, ethosRows: ethos.rowCount, skills: liveSkills.length }
 }
 
 function delay(milliseconds: number): Promise<void> {
@@ -545,7 +563,8 @@ async function main(): Promise<number> {
 
     console.log(
       `OK verify:install: profile=${PROFILE} skills=${counts.skills} commands=${counts.commands} `
-      + `presets=${presetIds.length} probe=ok probePresets=${probe.presets} ethosRows=${probe.ethosRows} host=${entryPath}`,
+      + `presets=${presetIds.length} probe=ok probePresets=${probe.presets} ethosRows=${probe.ethosRows} `
+      + `probeSkills=${probe.skills} host=${entryPath}`,
     )
     return 0
   } finally {
