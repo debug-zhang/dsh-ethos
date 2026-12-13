@@ -18,7 +18,7 @@ import { loadSkillDefinitions } from '../src/lib/skills.ts'
 import { SCAFFOLD_DIRECTORIES, SCAFFOLD_FILES } from '../src/lib/state.ts'
 import type { Manifest } from './manifest.ts'
 import { artifactTreeEntries } from './markdown.ts'
-import { lintPresetPatches } from './preset-lint.ts'
+import { lintPresetPatches, patchFilesFromManifest } from './preset-lint.ts'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const SKIPPED_ROOTS = new Set(['node_modules', '.git', 'dist', '.ethos'])
@@ -41,7 +41,7 @@ check(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(manifest.version ?? ''), 'packa
 const changelog = readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8')
 check(changelog.includes(`## [${manifest.version ?? ''}]`), 'CHANGELOG section for package version', manifest.version ?? '')
 check(manifest.type === 'module', 'ESM package')
-check(manifest.engines?.dsh === '>=0.2.2-rc.5 <0.3.0', 'engines.dsh', manifest.engines?.dsh ?? '')
+check(manifest.engines?.dsh === '^0.3.0-rc.1', 'engines.dsh', manifest.engines?.dsh ?? '')
 check(manifest.dependencies === undefined, 'no runtime dependencies')
 check(manifest.peerDependencies === undefined, 'no peer dependencies')
 check(manifest.bin === undefined, 'no standalone CLI')
@@ -148,6 +148,26 @@ check(!mainPatch.includes('\t') && !childPatch.includes('\t'), 'YAML uses spaces
 const { blocks: todoBlocks, issues: todoIssues } = lintPresetPatches(ROOT, manifest)
 check(todoBlocks.length >= 4, 'tool-todo blocks declared', String(todoBlocks.length))
 for (const issue of todoIssues) check(false, 'tool-todo config', issue)
+
+/**
+ * DSH 0.3.0-rc.1 dropped `@deepseek-ai/dsh-tool-office`. A preset whose row
+ * still names the package cannot mount (only that preset fails, but the file is
+ * still wrong to ship), so the retired names are checked across every declared
+ * patch file rather than only the one that used to carry them.
+ */
+const retiredOfficeReferences: string[] = []
+for (const relative of patchFilesFromManifest(manifest)) {
+  let text = ''
+  try {
+    text = readFileSync(join(ROOT, relative), 'utf8')
+  } catch {
+    retiredOfficeReferences.push(`${relative}: unreadable`)
+    continue
+  }
+  if (text.includes('dsh-tool-office')) retiredOfficeReferences.push(`${relative}: dsh-tool-office`)
+  if (/- id: tool-office\b/.test(text)) retiredOfficeReferences.push(`${relative}: tool-office row`)
+}
+check(retiredOfficeReferences.length === 0, 'no retired tool-office in bundle patches', retiredOfficeReferences.join('; '))
 
 const readmeFiles = (manifest.files ?? []).filter(entry => /^README.*\.md$/.test(entry)).sort()
 check(readmeFiles.length >= 2, 'bilingual README files', readmeFiles.join(', '))
@@ -403,6 +423,33 @@ for (const surface of ['README.md', 'README.zh.md']) {
     pins.length === 0 ? `${surface}: no #vX.Y.Z pin found` : `${surface}: ${pins.join(', ')} (package.json: ${pkgVersion})`,
   )
 }
+
+/**
+ * The DSH floor is prose in the documentation, not only `engines.dsh`, and a
+ * reader who follows the stale requirement installs a harness the bundle then
+ * refuses. `CHANGELOG.md` and `.github/release-notes/**` are historical records
+ * and are deliberately outside this surface list: keeping the old versions in
+ * them is their job.
+ */
+const documentedDshSurfaces = [
+  'README.md',
+  'README.zh.md',
+  'CONTRIBUTING.md',
+  ...readdirSync(join(ROOT, 'docs')).filter(name => name.endsWith('.md')).map(name => `docs/${name}`),
+  ...readdirSync(join(ROOT, '.github', 'ISSUE_TEMPLATE'))
+    .filter(name => name.endsWith('.yml'))
+    .map(name => `.github/ISSUE_TEMPLATE/${name}`),
+]
+const RETIRED_DSH_TEXT = ['0.2.2-rc.5', '>=0.2.2-rc.5 <0.3.0']
+const retiredDshDrift = documentedDshSurfaces
+  .filter(surface => RETIRED_DSH_TEXT.some(token => readFileSync(join(ROOT, surface), 'utf8').includes(token)))
+check(retiredDshDrift.length === 0, 'no retired DSH requirement documented', retiredDshDrift.join(', '))
+
+const SUPPORTED_DSH_RELEASE = '0.3.0-rc.1'
+const requiredDshSurfaces = ['README.md', 'README.zh.md', 'docs/INSTALL.md', 'docs/DETAIL.md', 'docs/DETAIL.zh.md']
+const missingDshRelease = requiredDshSurfaces
+  .filter(surface => !readFileSync(join(ROOT, surface), 'utf8').includes(SUPPORTED_DSH_RELEASE))
+check(missingDshRelease.length === 0, 'supported DSH release documented', missingDshRelease.join(', '))
 
 /**
  * Every `## [x.y.z]` section needs a link definition, and `[Unreleased]` must

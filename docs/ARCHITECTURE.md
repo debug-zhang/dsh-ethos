@@ -131,7 +131,7 @@ Both registrations are scoped to the Agent and disappear with it. Other presets 
 
 ### Main preset: `ethos`
 
-Copies the standard DSH tool surface (shell, filesystem, search, jobs, schedule, web, todo, ask-user, office, present, skill, plan, goal, compaction) and adds:
+Copies the standard DSH tool surface (shell, filesystem, search, jobs, schedule, web, todo, ask-user, document (`document_*` tools), present, skill, plan, goal, compaction) and adds:
 
 - a persona and agent instructions;
 - the `ethos` child-preset allowlist on `subagent`;

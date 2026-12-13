@@ -6,8 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.9] - 2026-12-13
+
 ### Changed
 
+- **DSH 0.3.0-rc.1 support; 0.2.x is dropped.** `engines.dsh` is now `^0.3.0-rc.1`, so installation and profile startup refuse an older harness. The bilingual READMEs, `docs/INSTALL.md`, and both detail pages name `0.3.0-rc.1` or a later 0.3.x as the requirement, and the DSH badge no longer advertises the 0.2.x range.
+- The main preset's office row moves to `tool-document` (`@deepseek-ai/dsh-tool-document`), the package DSH 0.3.0-rc.1 renamed it to. The retired `@deepseek-ai/dsh-tool-office` package no longer exists, and a single row naming it fails the whole preset composition, so the `ethos` preset could not mount at all on 0.3.0-rc.1; the renamed row restores the preset and its `document_*` tools.
+- `/ethos-plan` now maps all four `planMode.set()` outcomes instead of calling every non-`committed` outcome "queued". Only `queued` waits for the next accepted step; `cancelled` reports that a pending exit was cleared while the logged state matches, `noop` reports that no change was needed (the state may still be pending, so the note stays neutral), and an unknown value is described generically rather than mislabelled.
+- The `cordis.patch.yml` plan-mode fallback comment now records the measured 0.3.0-rc.1 behaviour — a preset-level `dsh-plan-mode` row does activate there — instead of the 0.2.x assumption that it could not.
 - The plugin icon is redrawn to the DSH artwork reference that ships with the `dsh-doc` skill (`references/artwork.md`): a 36-unit, tile-free hexagon seal with a white check, so Plugin Manager draws the surrounding frame itself and the mark stays legible at row size. The previous 128-unit artwork baked in its own rounded tile and carried the check as a 3.5-unit stroke, which lands under one pixel at the 30 px row render and reads as a dark tile inside the manager's lighter frame. Rendered in a headless browser at 30/36/64/96/128 px in both themes, and beside the old icon and three installed plugin icons at 30/36/64 px; the live Plugin Manager row was not exercised.
 - Both READMEs gain a usage-flow diagram (entry choice, verifier, evidence gate, rework loop) and a rebuilt architecture diagram (host plane registration, session plane protocol, child presets as tool boundaries, DSH-native state, project artifacts), each with an ASCII fallback and the identical markdown block in both languages.
 - `/ethos-swarm` gains protocol v2: a whole-run acceptance suite written before spawning, per-task `START FROM`/border/`PUBLISH`/`RE-READ` briefs, verifier verdict artifacts, Lead-owned completion after a PASS artifact, a Lead run ledger, a liveness sweep with takeover, and a union diff audit. The command refuses only a readable `ethos` preset with a disabled `tool-subagent` row; `/ethos doctor` adds a `swarm lanes` row that FAILs that case and WARNs on a missing row (unknown naming), missing child `tool-subagent-control`, or an unreadable inventory. No new command, skill, preset, host tool, or dependency; a live swarm and token cost remain **not measured** (#16).
@@ -19,7 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Tests
 
-- The existing icon test now pins the 36×36 pixel size, the 36-unit viewBox, and the absence of a `<rect>` tile as well as `<image>`, `<style>`, script, and `foreignObject`; the test count stays at 89.
+- A preset regression test asserts that every declared bundle patch omits `@deepseek-ai/dsh-tool-office` and the `tool-office` row and that the main preset mounts the `tool-document` row, so a retired package name cannot take the whole preset composition down again. The live `npm run verify:install` preset-composition probe boots a throwaway profile and fails if any preset reports a broken composition. 90 unit tests; CI pins `expected=90`.
+- The existing icon test now pins the 36×36 pixel size, the 36-unit viewBox, and the absence of a `<rect>` tile as well as `<image>`, `<style>`, script, and `foreignObject`.
 
 ## [0.2.8] - 2026-12-10
 
@@ -258,7 +265,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `.ethos/` artifact workspace for plans, handoffs, specs, verification, research, memory, and wiki.
 - Build-free, dependency-free GitHub installation for DSH `0.2.2-rc.5`.
 
-[Unreleased]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.8...HEAD
+[Unreleased]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.9...HEAD
+[0.2.9]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.8...v0.2.9
 [0.2.8]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.7...v0.2.8
 [0.2.7]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.6...v0.2.7
 [0.2.6]: https://github.com/debug-zhang/dsh-ethos/compare/v0.2.5...v0.2.6

@@ -811,18 +811,34 @@ test('a follow-up failure reports the error instead of claiming work started', (
   }
 })
 
-test('/ethos-plan reports a queued plan-mode selection', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+test('/ethos-plan reports every planMode.set outcome without mislabelling it', () => {
+  // DSH 0.3.0-rc.1 returns four outcomes. Only `queued` waits for a step;
+  // `cancelled` and `noop` mean plan mode is already on, so the pre-upgrade
+  // "anything but committed is queued" wording claimed a switch that did not
+  // happen (R4 in .ethos/plans/autopilot-expansion-technical.md).
+  const cases = [
+    { result: 'queued', pattern: /Plan mode is queued for the next accepted step/ },
+    { result: 'committed', pattern: /Plan mode is on\. Do not edit files/ },
+    { result: 'noop', pattern: /Plan mode is already selected; no change was needed\./ },
+    { result: 'cancelled', pattern: /A pending plan-mode exit was cancelled; plan mode stays on\./ },
+    { result: 'future-outcome', pattern: /Plan mode was selected\. Do not edit files/ },
+  ]
+  const directories: string[] = []
   try {
-    const harness = createHarness(directory)
-    harness.services.planMode = {
-      get: () => ({ active: false }),
-      set: (): string => 'queued',
+    for (const item of cases) {
+      const directory = mkdtempSync(join(tmpdir(), 'ethos-commands-'))
+      directories.push(directory)
+      const harness = createHarness(directory)
+      harness.services.planMode = {
+        get: () => ({ active: false }),
+        set: (): string => item.result,
+      }
+      harness.call('ethos-plan', { agent: harness.agent, rawInput: 'later' })
+      const text = String(harness.messages[0]?.content[0]?.text ?? '')
+      assert.match(text, item.pattern, `outcome ${item.result} was rendered as: ${text}`)
     }
-    harness.call('ethos-plan', { agent: harness.agent, rawInput: 'later' })
-    assert.match(harness.messages[0].content[0].text, /Plan mode is queued for the next accepted step/)
   } finally {
-    rmSync(directory, { recursive: true, force: true })
+    for (const directory of directories) rmSync(directory, { recursive: true, force: true })
   }
 })
 
