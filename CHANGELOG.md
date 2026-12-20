@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The repository is now licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE), replacing the MIT License. `package.json` declares `SEE LICENSE IN LICENSE`, and the README badges and license sections are updated in both languages. The upstream attribution in [NOTICE](NOTICE) remains in effect. MITNC-1.0 is a source-available custom license, not an OSI-approved open-source license.
+
 ## [0.2.9] - 2026-12-13
 
 ### Changed
