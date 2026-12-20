@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://github.com/debug-zhang/dsh-ethos/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/debug-zhang/dsh-ethos/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/debug-zhang/dsh-ethos/releases"><img alt="Release" src="https://img.shields.io/github/v/tag/debug-zhang/dsh-ethos?label=release&color=blue"></a>
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/debug-zhang/dsh-ethos"></a>
+  <a href="LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>
   <img alt="DSH" src="https://img.shields.io/badge/DSH-%5E0.3.0--rc.1-4b5563">
   <img alt="Runtime dependencies: 0" src="https://img.shields.io/badge/runtime%20dependencies-0-2ea043">
 </p>
@@ -413,7 +413,7 @@ Report vulnerabilities privately through GitHub Security Advisories; see [SECURI
 
 ## License
 
-MIT. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+MITNC-1.0 (MIT + NO CLAUDE). See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 ---
 

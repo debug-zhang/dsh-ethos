@@ -3,7 +3,7 @@
   "version": "0.2.9",
   "description": "Multi-agent orchestration for DeepSeek Harness: enforced roles, verification gates, and auditable state.",
   "type": "module",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "author": "debug-zhang",
   "repository": {
     "type": "git",
