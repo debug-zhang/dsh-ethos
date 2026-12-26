@@ -12,6 +12,7 @@
   <a href="https://github.com/debug-zhang/dsh-ethos/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/debug-zhang/dsh-ethos/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/debug-zhang/dsh-ethos/releases"><img alt="Release" src="https://img.shields.io/github/v/tag/debug-zhang/dsh-ethos?label=release&color=blue"></a>
   <a href="LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>
+  <!-- no-claude-badge:start --><a href="CLAUDE.md"><img alt="Anthropic Claude: Opted Out" src="https://img.shields.io/badge/Anthropic_Claude-Opted_Out-dc2626.svg"></a><!-- no-claude-badge:end -->
   <img alt="DSH" src="https://img.shields.io/badge/DSH-%5E0.3.0--rc.1-4b5563">
   <img alt="Runtime dependencies: 0" src="https://img.shields.io/badge/runtime%20dependencies-0-2ea043">
 </p>
